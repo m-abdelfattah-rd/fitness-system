@@ -115,6 +115,20 @@ private fun AppHome(vm: AppViewModel) {
     }
 }
 
+
+private fun String.toWesternDigits(): String = map { c ->
+    when (c) {
+        in '٠'..'٩' -> '0' + (c - '٠')
+        in '۰'..'۹' -> '0' + (c - '۰')
+        '٫' -> '.'
+        '٬' -> '\u0000'
+        else -> c
+    }
+}.joinToString("").replace("\u0000", "")
+
+private fun String.toDoubleOrNullAr(): Double? = toWesternDigits().replace(',', '.').toDoubleOrNull()
+private fun String.toIntOrNullAr(): Int? = toWesternDigits().toIntOrNull()
+
 private val OnboardingDraftSaver = listSaver<OnboardingState, String>(
     save = { listOf(it.sex, it.birthYear, it.heightCm, it.activity, it.goal) },
     restore = { OnboardingState(it[0], it[1], it[2], it[3], it[4]) }
@@ -125,8 +139,8 @@ fun OnboardingScreen(vm: AppViewModel) {
     OnboardingForm { state ->
         vm.saveProfile(
             sex = state.sex,
-            birthYear = state.birthYear.toIntOrNull() ?: 2003,
-            heightCm = state.heightCm.toDoubleOrNull() ?: 175.0,
+            birthYear = state.birthYear.toIntOrNullAr() ?: 2003,
+            heightCm = state.heightCm.toDoubleOrNullAr() ?: 175.0,
             activity = state.activity,
             goal = state.goal
         )
@@ -159,7 +173,7 @@ fun TodayScreen(vm: AppViewModel) {
     val usualNote by vm.usualMealNote.collectAsStateWithLifecycle()
 
     val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return
-    val weight = weights.firstOrNull()?.weightKg ?: 80.0
+    val weight = weights.firstOrNull()?.weightKg ?: run { Text("سجّل وزنك الأول عشان نحسب هدفك بدقة"); return }
     val targetAndMacros = vm.computedTarget(p, weight)
     val target = targetAndMacros.first
     val macros = targetAndMacros.second
@@ -255,7 +269,7 @@ fun AddFoodForm(
             kcal100 = sel.kcal100.toInt(),
             gramsText = grams,
             meal = meal,
-            kcalForGrams = (sel.kcal100 * (grams.toDoubleOrNull() ?: 0.0) / 100.0).toInt(),
+            kcalForGrams = (sel.kcal100 * (grams.toDoubleOrNullAr() ?: 0.0) / 100.0).toInt(),
             valueKind = sel.kind,
             sourceLabel = sel.sourceLabel,
             sourceNote = sel.sourceNote,
@@ -278,7 +292,7 @@ fun AddFoodForm(
         onMeal = { meal = it; mealPickedManually = true },
         onSave = {
             val f = sel
-            val g = grams.toDoubleOrNull() ?: 0.0
+            val g = grams.toDoubleOrNullAr() ?: 0.0
             if (f != null && g.isFinite() && g > 0) {
                 onSaveFood(f, g, meal)
                 selectedFoodId = null
@@ -337,18 +351,18 @@ fun WeightScreen(vm: AppViewModel) {
         onBmr = { bmr = it },
         onPickImage = { picker.launch("image/*") },
         onSave = {
-            val w = weight.toDoubleOrNull()
+            val w = weight.toDoubleOrNullAr()
             if (!saving && w != null && w > 20) {
                 val attachedImage = imageUri
                 val entry = WeightEntryEntity(
                     id = UUID.randomUUID().toString(),
                     dateEpochDay = LocalDate.now().toEpochDay(),
                     weightKg = w,
-                    bodyFatPct = fat.toDoubleOrNull(),
-                    musclePct = muscle.toDoubleOrNull(),
-                    waterPct = water.toDoubleOrNull(),
-                    boneKg = bone.toDoubleOrNull(),
-                    bmrKcal = bmr.toIntOrNull(),
+                    bodyFatPct = fat.toDoubleOrNullAr(),
+                    musclePct = muscle.toDoubleOrNullAr(),
+                    waterPct = water.toDoubleOrNullAr(),
+                    boneKg = bone.toDoubleOrNullAr(),
+                    bmrKcal = bmr.toIntOrNullAr(),
                     source = if (attachedImage != null) "HUAWEI_IMAGE" else "MANUAL",
                     reportImageUri = attachedImage
                 )
