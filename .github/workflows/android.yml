@@ -74,6 +74,44 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Summarize unit test results
+        if: always()
+        run: |
+          dir=app/build/test-results/testDebugUnitTest
+          {
+            echo "### Unit tests"
+            echo ""
+            if compgen -G "$dir/*.xml" > /dev/null; then
+              count_attr() {
+                grep -ho "$1=\"[0-9]*\"" "$dir"/*.xml 2>/dev/null | sed 's/[^0-9]//g' | awk '{s+=$1} END {print s+0}'
+              }
+              echo "- tests: $(count_attr tests || true)"
+              echo "- failures: $(count_attr failures || true)"
+              echo "- errors: $(count_attr errors || true)"
+              echo "- skipped: $(count_attr skipped || true)"
+              failed=$(awk '
+                /<testcase / {
+                  n=""; c="";
+                  if (match($0, /name="[^"]*"/)) n=substr($0, RSTART+6, RLENGTH-7);
+                  if (match($0, /classname="[^"]*"/)) c=substr($0, RSTART+11, RLENGTH-12);
+                  cur=c "." n;
+                }
+                /<failure|<error/ { if (cur != "") { print "- " cur; cur="" } }
+              ' "$dir"/*.xml 2>/dev/null | sort -u || true)
+              if [ -n "$failed" ]; then
+                echo ""
+                echo "#### Failing tests"
+                echo ""
+                printf '%s\n' "$failed"
+              else
+                echo ""
+                echo "No failing tests."
+              fi
+            else
+              echo "No unit test result files found."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload screenshots and test reports
         if: always()
         uses: actions/upload-artifact@v4
