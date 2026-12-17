@@ -49,3 +49,19 @@ Repository copies are placed in `team/skills/<name>/SKILL.md` when a full source
 | android-screenshot-testing | https://www.skills.sh/sunfmin/android-screenshot-testing/android-screenshot-testing | https://github.com/sunfmin/android-screenshot-testing | sunfmin | not stated | copied — SKILL.md at the repository root |
 | setting-up-host-vs-device-tests | https://www.skills.sh/skydoves/android-testing-skills/setting-up-host-vs-device-tests | https://github.com/skydoves/android-testing-skills | skydoves | Apache-2.0 | copied — compose/setup/setting-up-host-vs-device-tests/SKILL.md |
 
+## Batch 3 — native Copilot skills (`.github/skills/`)
+
+Copilot reads `.github/skills/<category>/<name>/SKILL.md` automatically, so the Android skills were copied there too. Each file keeps its original frontmatter and opens with two lines naming the source repository and the license. The index is `.github/skills/INDEX.md`.
+
+| Repository | License | Skills copied |
+|---|---|---|
+| https://github.com/GuillemRoca/agent-skills-android | MIT (Copyright (c) 2026 Guillem Roca) | 30 |
+| https://github.com/krutikJain/android-agent-skills | MIT (Copyright (c) 2026 android-agent-skills contributors) | 34 |
+| https://github.com/vennamprasad/Awesome-Android-AI-Agent-Skills | MIT (Copyright (c) 2026 Prasad Vennam) | 82 |
+| https://github.com/joeldenke/android-ai | **not stated** — no LICENSE file, `license: null` in the GitHub API, no license section in the README | **0 — refused** |
+
+- **joeldenke/android-ai refused.** No license means all rights reserved by default, so none of its 27 skills were copied.
+- **Name collision.** `android-accessibility` exists in both vennamprasad and GuillemRoca. The GuillemRoca copy is stored as `accessibility/android-accessibility-guillemroca/` so neither is dropped.
+- **Blocked in this project (copied with a warning banner, listed in the INDEX "Blocked" table):** android-camerax-mlkit (ML Kit), android-firebase-engagement (Firebase), android-gemini-nano (AICore), android-google-workspace-expert (play-services-auth), android-health-connect (distributed via Google Play), android-in-app-updates-review (Play Core), android-location-maps (Play Services location + Maps SDK), android-passkeys-credential-manager (Play Services Credential provider), android-play-billing (billingclient), android-wear-os-compose (Wear OS).
+- **Scope.** Only `SKILL.md` was copied, not sibling `references/` or `examples/` folders some skills link to; each body stands on its own.
+- **License check.** No GPL or AGPL text was found in any copied file, and no file carries its own license header that differs from its repository license.
