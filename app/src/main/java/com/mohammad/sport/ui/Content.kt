@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -38,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -175,12 +177,13 @@ fun AddFoodContent(
     onSave: () -> Unit,
     onBack: () -> Unit
 ) {
+    val focusManager = LocalFocusManager.current
     var reviewExpanded by remember { mutableStateOf(false) }
     var noteExpanded by remember(state.selected?.name, state.selected?.sourceLabel) { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxSize().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("إضافة أكل", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         state.datasetError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-        state.datasetVersion?.let { Text("إصدار قاعدة الأكل: $it", fontSize = 11.sp) }
+        state.datasetVersion?.let { Text("إصدار قاعدة الأكل: \u2066$it\u2069", fontSize = 11.sp) }
         if (state.needsReview.isNotEmpty() && state.selected == null) {
             TextButton(onClick = { reviewExpanded = !reviewExpanded }) {
                 Text(if (reviewExpanded) "إخفاء قائمة المراجعة" else "أصناف قديمة محتاجة تأكيد (${state.needsReview.size})")
@@ -202,7 +205,10 @@ fun AddFoodContent(
         if (selected == null) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(state.candidates) { c ->
-                    Card(Modifier.fillMaxWidth().testTag("food-candidate-${c.id}").clickable { onPick(c) }) {
+                    Card(Modifier.fillMaxWidth().testTag("food-candidate-${c.id}").clickable {
+                        focusManager.clearFocus()
+                        onPick(c)
+                    }) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(c.name, fontWeight = FontWeight.Medium)
@@ -215,8 +221,8 @@ fun AddFoodContent(
                 }
             }
         } else {
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Card(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(selected.name, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text(foodNumber(selected.exactKcal100) + " سعرة / 100 جم", fontSize = 12.sp)
                     selected.valueKind?.let { kind ->
