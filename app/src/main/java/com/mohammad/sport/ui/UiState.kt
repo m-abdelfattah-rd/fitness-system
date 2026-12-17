@@ -1,5 +1,7 @@
 package com.mohammad.sport.ui
 
+import com.mohammad.sport.data.ProfileEntity
+
 data class OnboardingState(
     val sex: String = "MALE",
     val birthYear: String = "2003",
@@ -62,4 +64,9 @@ data class WeightState(
     val history: List<String> = emptyList()
 )
 
-data class BackupState(val message: String = "")
+sealed interface ProfileLoadState {
+    data object Loading : ProfileLoadState
+    data class Loaded(val profile: ProfileEntity?) : ProfileLoadState
+}
+
+data class BackupState(val message: String = "", val isError: Boolean = false)
