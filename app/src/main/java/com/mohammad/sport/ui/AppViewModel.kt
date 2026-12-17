@@ -175,9 +175,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             foods = db.foodDao().all(),
             meals = db.mealDao().all(),
             weights = db.weightDao().all(),
-            datasetVersion = db.foodDatasetDao().get()?.version
+            datasetVersion = db.foodDatasetDao().get()?.version,
+            usualMeal = usualMealStore.backupItems()
         ))
     }
 
-    suspend fun importJson(text: String) = Backup.restore(db, text)
+    suspend fun importJson(text: String) {
+        Backup.restore(db, text, usualMealStore)
+        usualCount.value = usualMealStore.count()
+    }
 }

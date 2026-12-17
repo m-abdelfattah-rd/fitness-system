@@ -227,6 +227,7 @@ fun AddFoodForm(
     var selectedFoodId by rememberSaveable { mutableStateOf<String?>(null) }
     var grams by rememberSaveable { mutableStateOf("") }
     var meal by rememberSaveable { mutableStateOf(suggestedMeal()) }
+    var mealPickedManually by rememberSaveable { mutableStateOf(false) }
 
     val candidates = remember(query, foods) {
         if (query.isBlank()) emptyList() else FoodParser.parse(query, foods, 8)
@@ -261,10 +262,10 @@ fun AddFoodForm(
         onPick = { c ->
             selectedFoodId = c.id
             grams = foodNumber(c.exactGrams)
-            meal = suggestedMeal()
+            if (!mealPickedManually) meal = suggestedMeal()
         },
         onGrams = { grams = it },
-        onMeal = { meal = it },
+        onMeal = { meal = it; mealPickedManually = true },
         onSave = {
             val f = sel
             val g = grams.toDoubleOrNull() ?: 0.0
@@ -273,6 +274,8 @@ fun AddFoodForm(
                 selectedFoodId = null
                 query = ""
                 grams = ""
+                mealPickedManually = false
+                meal = suggestedMeal()
             }
         },
         onBack = { selectedFoodId = null }
