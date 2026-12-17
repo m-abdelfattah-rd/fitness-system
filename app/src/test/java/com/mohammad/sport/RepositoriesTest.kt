@@ -100,6 +100,8 @@ class RepositoriesTest {
             )
         )
 
+        assertEquals(1, db.foodSearchDao().searchOff("\"عدس\"", 20).size)
+        assertEquals(1, db.foodSearchDao().searchUsda("\"عدس\"", 20).size)
         val results = FoodSearchRepository(db).search("عدس مطبوخ")
         assertEquals(setOf("OPEN_FOOD_FACTS", "USDA"), results.map { it.source }.toSet())
         assertEquals(2, results.size)

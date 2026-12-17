@@ -272,10 +272,29 @@ abstract class AppDb : RoomDatabase() {
         }
 
         internal val ftsSyncCallback = object : RoomDatabase.Callback() {
-            override fun onCreate(db: SupportSQLiteDatabase) {
-                createFtsSyncTriggers(db, "off_product", "off_product_fts", listOf("name", "brand"))
-                createFtsSyncTriggers(db, "usda_food", "usda_food_fts", listOf("description"))
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                ensureFtsSyncTriggers(db, "off_product", "off_product_fts", listOf("name", "brand"))
+                ensureFtsSyncTriggers(db, "usda_food", "usda_food_fts", listOf("description"))
             }
+        }
+
+        private fun ensureFtsSyncTriggers(
+            db: SupportSQLiteDatabase,
+            contentTable: String,
+            ftsTable: String,
+            columns: List<String>
+        ) {
+            val query = """
+                SELECT 1 FROM sqlite_master
+                WHERE type = 'trigger'
+                    AND name IN (
+                        'room_fts_content_sync_${ftsTable}_AFTER_INSERT',
+                        '${ftsTable}_after_insert'
+                    )
+                LIMIT 1
+            """.trimIndent()
+            val hasInsertTrigger = db.query(query).use { it.moveToFirst() }
+            if (!hasInsertTrigger) createFtsSyncTriggers(db, contentTable, ftsTable, columns)
         }
 
         private fun createFtsSyncTriggers(
