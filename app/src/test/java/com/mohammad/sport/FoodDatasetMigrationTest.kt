@@ -1,6 +1,7 @@
 package com.mohammad.sport
 
 import android.content.Context
+import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
@@ -17,6 +18,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -106,6 +108,18 @@ class FoodDatasetMigrationTest {
             assertEquals(1, countFtsMatches(db, "updated"))
             sqlDb.execSQL("DELETE FROM off_product WHERE barcode = 'w5-test'")
             assertEquals(0, countFtsMatches(db, "updated"))
+
+            sqlDb.execSQL(
+                "INSERT INTO fast_session (started_at, expected_end, status, local_date) VALUES (10, 20, 'active', '2026-01-01')"
+            )
+            assertThrows(SQLiteConstraintException::class.java) {
+                sqlDb.execSQL(
+                    "INSERT INTO fast_session (started_at, expected_end, status, local_date) VALUES (20, 30, 'active', '2026-01-02')"
+                )
+            }
+            sqlDb.execSQL(
+                "INSERT INTO fast_session (started_at, expected_end, status, local_date) VALUES (30, 40, 'completed', '2026-01-03')"
+            )
 
             FoodDatasetUpgrade.install(db, legacy + listOf(unmatched, ambiguous), testCatalog)
             assertEquals("2026-12-17.1", db.foodDatasetDao().get()?.version)

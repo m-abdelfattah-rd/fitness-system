@@ -223,10 +223,28 @@ abstract class AppDb : RoomDatabase() {
                             ON UPDATE NO ACTION ON DELETE NO ACTION
                     )""".trimIndent()
                 )
-                db.execSQL(
-                    "CREATE UNIQUE INDEX idx_one_active ON fast_session(status) WHERE status = 'active'"
-                )
                 db.execSQL("CREATE INDEX idx_fast_date ON fast_session(local_date)")
+                db.execSQL(
+                    """CREATE TRIGGER fast_session_single_active_before_insert
+                        BEFORE INSERT ON fast_session
+                        WHEN NEW.status = 'active'
+                            AND EXISTS (SELECT 1 FROM fast_session WHERE status = 'active')
+                        BEGIN
+                            SELECT RAISE(ABORT, 'Only one fasting session may be active');
+                        END""".trimIndent()
+                )
+                db.execSQL(
+                    """CREATE TRIGGER fast_session_single_active_before_update
+                        BEFORE UPDATE OF status ON fast_session
+                        WHEN NEW.status = 'active'
+                            AND EXISTS (
+                                SELECT 1 FROM fast_session
+                                WHERE status = 'active' AND id != OLD.id
+                            )
+                        BEGIN
+                            SELECT RAISE(ABORT, 'Only one fasting session may be active');
+                        END""".trimIndent()
+                )
                 db.execSQL(
                     """CREATE TABLE fast_day_log (
                         id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
