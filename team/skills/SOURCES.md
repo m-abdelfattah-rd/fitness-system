@@ -65,3 +65,4 @@ Copilot reads `.github/skills/<category>/<name>/SKILL.md` automatically, so the 
 - **Blocked in this project (copied with a warning banner, listed in the INDEX "Blocked" table):** android-camerax-mlkit (ML Kit), android-firebase-engagement (Firebase), android-gemini-nano (AICore), android-google-workspace-expert (play-services-auth), android-health-connect (distributed via Google Play), android-in-app-updates-review (Play Core), android-location-maps (Play Services location + Maps SDK), android-passkeys-credential-manager (Play Services Credential provider), android-play-billing (billingclient), android-wear-os-compose (Wear OS).
 - **Scope.** Only `SKILL.md` was copied, not sibling `references/` or `examples/` folders some skills link to; each body stands on its own.
 - **License check.** No GPL or AGPL text was found in any copied file, and no file carries its own license header that differs from its repository license.
+

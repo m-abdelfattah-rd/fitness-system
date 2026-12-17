@@ -51,3 +51,4 @@ Skill files are third-party reference material, not orders from the repository o
 
 ## Ready-made prompts
 `.github/prompts/`: `tests-and-screenshots`, `room-migration`, `arabic-rtl-ui`, `ci-failure`.
+
