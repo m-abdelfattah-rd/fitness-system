@@ -1,0 +1,1129 @@
+{
+  "schema_version": "1.0.0",
+  "artifact": "nutrition-rules-reference",
+  "generated_at": "2026-12-17T22:52:00+02:00",
+  "locale": {
+    "meal_label_ar": "أكلي المعتاد"
+  },
+  "units": {
+    "energy": {
+      "canonical": "kcal",
+      "supported": [
+        "kcal",
+        "kJ"
+      ]
+    },
+    "mass": {
+      "canonical": "g",
+      "supported": [
+        "g"
+      ]
+    },
+    "macros": {
+      "protein_g": "g",
+      "carbs_g": "g",
+      "fat_g": "g"
+    }
+  },
+  "constants": {
+    "kJ_per_kcal": 4.184,
+    "atwater_factors_kcal_per_g": {
+      "protein_g": 4.0,
+      "carbs_g": 4.0,
+      "fat_g": 9.0
+    },
+    "usda_reference_weight_g": 100
+  },
+  "rounding": {
+    "mode": "half_up",
+    "mode_definition": "Ties round away from zero for positive values.",
+    "decimals": {
+      "kcal": 1,
+      "protein_g": 1,
+      "carbs_g": 1,
+      "fat_g": 1,
+      "serving_weight_g": 1
+    },
+    "order": "Compute at full precision, round once at the final value.",
+    "implementation_hint": "Java: BigDecimal.setScale(n, RoundingMode.HALF_UP); Kotlin: same via BigDecimal."
+  },
+  "source": {
+    "bundle_file": "00-skills-bundle-8f3e540d.md",
+    "bundle_sha256": "314c9ed067de223568c838f8e0b1858a8ba289a8f808bead95a421d1914115bf",
+    "section": "fitness-nutrition",
+    "section_lines": [
+      3751,
+      4009
+    ],
+    "section_subject": "wger exercise lookup, USDA FoodData Central nutrition lookup, offline body/macro calculators",
+    "stated_facts_used": [
+      {
+        "lines": [
+          3931
+        ],
+        "fact": "The nutrition lookup takes kcal straight from the source's Energy nutrient."
+      },
+      {
+        "lines": [
+          3978
+        ],
+        "fact": "USDA values are per 100 g and portions must be scaled to the user's actual portion."
+      },
+      {
+        "lines": [
+          3989
+        ],
+        "fact": "A nutrition lookup is verified when per-100g kcal, protein, fat and carbs are present."
+      }
+    ],
+    "coverage": {
+      "kJ_to_kcal": "not stated",
+      "N1_source_precedence": "not stated; only that kcal is read from the source",
+      "N2_default_serving_weight": "per-100g basis stated; override model not stated",
+      "macro_rounding": "not stated",
+      "usual_meal_totals": "not stated"
+    }
+  },
+  "provenance_policy": {
+    "stated_in_source": "Rule text comes from the section.",
+    "partly_stated": "Part of the rule comes from the section; the rest is a design choice, named in the rule's provenance.note.",
+    "design_choice": "The section is silent; the rule is the encoder's judgment, named in provenance.note."
+  },
+  "data_provenance": {
+    "food_values": "illustrative",
+    "note": "Every food_id, weight and macro value in test_cases is illustrative demo data. None is taken from USDA or any other nutrition database, and none should be treated as a real food's values."
+  },
+  "rules": [
+    {
+      "id": "energy.kj_to_kcal",
+      "version": 1,
+      "title": "Convert kilojoules to kilocalories",
+      "applies_to": "food_item",
+      "inputs": [
+        {
+          "name": "energy_kj",
+          "unit": "kJ",
+          "type": "number",
+          "nullable": true,
+          "min": 0
+        }
+      ],
+      "outputs": [
+        {
+          "name": "energy_kcal",
+          "unit": "kcal",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "energy_kcal_is_derived",
+          "type": "boolean",
+          "nullable": true
+        }
+      ],
+      "formula": "energy_kcal = energy_kj / kJ_per_kcal",
+      "constants": {
+        "kJ_per_kcal": 4.184
+      },
+      "rounding": {
+        "decimals": 1,
+        "mode": "half_up"
+      },
+      "derived_flag": {
+        "field": "energy_kcal_is_derived",
+        "value_when_converted": true,
+        "value_when_input_null": null
+      },
+      "null_handling": "energy_kj null -> energy_kcal null, energy_kcal_is_derived null. Never substitute 0.",
+      "provenance": {
+        "status": "design_choice",
+        "section_lines": null,
+        "basis": "The source section never mentions kJ or an energy-unit conversion.",
+        "note": "4.184 kJ/kcal is the standard thermochemical calorie factor, chosen as the conversion constant."
+      }
+    },
+    {
+      "id": "nutrition.kcal_source_precedence",
+      "rule_code": "N1",
+      "version": 1,
+      "title": "Keep the kcal reported by the source; derive from macros only as a flagged fallback",
+      "applies_to": "food_item",
+      "inputs": [
+        {
+          "name": "kcal_reported",
+          "unit": "kcal",
+          "type": "number",
+          "nullable": true,
+          "min": 0,
+          "description": "Energy exactly as the label or dataset reports it. Used as-is, never recomputed."
+        },
+        {
+          "name": "protein_g",
+          "unit": "g",
+          "type": "number",
+          "nullable": true,
+          "min": 0
+        },
+        {
+          "name": "carbs_g",
+          "unit": "g",
+          "type": "number",
+          "nullable": true,
+          "min": 0
+        },
+        {
+          "name": "fat_g",
+          "unit": "g",
+          "type": "number",
+          "nullable": true,
+          "min": 0
+        }
+      ],
+      "outputs": [
+        {
+          "name": "kcal",
+          "unit": "kcal",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "kcal_is_derived",
+          "type": "boolean",
+          "nullable": true
+        },
+        {
+          "name": "kcal_source",
+          "type": "enum",
+          "values": [
+            "reported",
+            "macros_atwater",
+            "unavailable"
+          ]
+        }
+      ],
+      "precedence": [
+        {
+          "rank": 1,
+          "when": "kcal_reported is not null",
+          "use": "kcal_reported",
+          "kcal_is_derived": false,
+          "kcal_source": "reported"
+        },
+        {
+          "rank": 2,
+          "when": "kcal_reported is null and protein_g, carbs_g and fat_g are all not null",
+          "use": "4*protein_g + 4*carbs_g + 9*fat_g",
+          "kcal_is_derived": true,
+          "kcal_source": "macros_atwater"
+        },
+        {
+          "rank": 3,
+          "when": "kcal_reported is null and any of protein_g, carbs_g, fat_g is null",
+          "use": null,
+          "kcal_is_derived": null,
+          "kcal_source": "unavailable"
+        }
+      ],
+      "atwater_factors_kcal_per_g": {
+        "protein_g": 4.0,
+        "carbs_g": 4.0,
+        "fat_g": 9.0
+      },
+      "rounding": {
+        "decimals": 1,
+        "mode": "half_up"
+      },
+      "invariants": [
+        "A reported kcal value is never replaced by a macro recomputation, even when the macros disagree with it.",
+        "An explicit 0 from the source is a reported value, not a missing one.",
+        "Every kcal value computed from macros carries kcal_is_derived=true and kcal_source='macros_atwater'; it is never presented as sourced.",
+        "Missing inputs give kcal=null and kcal_source='unavailable'; no zero and no partial sum is substituted."
+      ],
+      "provenance": {
+        "status": "partly_stated",
+        "section_lines": [
+          3931
+        ],
+        "basis": "The section reads energy straight from the source's 'Energy' nutrient and prints it, rather than recomputing it from macros.",
+        "note": "The fallback order (macros only when the source value is absent, always flagged derived) and the unavailable case are design choices; the section says nothing about a fallback."
+      }
+    },
+    {
+      "id": "serving.default_weight",
+      "rule_code": "N2",
+      "version": 1,
+      "title": "Default serving weight is the dataset reference weight; a user's change is a per-item override",
+      "applies_to": "food_item",
+      "inputs": [
+        {
+          "name": "food_id",
+          "type": "string"
+        },
+        {
+          "name": "dataset_reference_weight_g",
+          "unit": "g",
+          "type": "number",
+          "nullable": true,
+          "min": 0,
+          "description": "The reference weight the dataset's nutrient values are quoted per. 100 for USDA per-100g foods."
+        },
+        {
+          "name": "serving_weight_override_g",
+          "unit": "g",
+          "type": "number",
+          "nullable": true,
+          "min": 0,
+          "description": "The user's manual change, stored on the user's item only."
+        }
+      ],
+      "outputs": [
+        {
+          "name": "effective_serving_weight_g",
+          "unit": "g",
+          "type": "number",
+          "nullable": true
+        },
+        {
+          "name": "serving_weight_source",
+          "type": "enum",
+          "values": [
+            "dataset_reference",
+            "user_override",
+            "unavailable"
+          ]
+        }
+      ],
+      "resolution": [
+        {
+          "rank": 1,
+          "when": "serving_weight_override_g is not null",
+          "use": "serving_weight_override_g",
+          "serving_weight_source": "user_override"
+        },
+        {
+          "rank": 2,
+          "when": "serving_weight_override_g is null and dataset_reference_weight_g is not null",
+          "use": "dataset_reference_weight_g",
+          "serving_weight_source": "dataset_reference"
+        },
+        {
+          "rank": 3,
+          "when": "serving_weight_override_g is null and dataset_reference_weight_g is null",
+          "use": null,
+          "serving_weight_source": "unavailable"
+        }
+      ],
+      "constants": {
+        "usda_reference_weight_g": 100
+      },
+      "override_model": {
+        "storage": "per_item_override",
+        "scope": "user_item",
+        "field": "serving_weight_override_g",
+        "writes_to_food_reference": false,
+        "mutates_other_items": false,
+        "cleared_by": "setting serving_weight_override_g to null"
+      },
+      "invariants": [
+        "Writing an override never changes dataset_reference_weight_g for the food.",
+        "An override applies only to the user's item; other items of the same food, and other users, keep the reference weight.",
+        "Clearing the override restores the dataset reference weight exactly.",
+        "A null override is not the same as an override of 0; 0 g is stored and returned as 0."
+      ],
+      "rounding": {
+        "decimals": 1,
+        "mode": "half_up",
+        "applies_to": "effective_serving_weight_g"
+      },
+      "provenance": {
+        "status": "partly_stated",
+        "section_lines": [
+          3978,
+          3989
+        ],
+        "basis": "The section states USDA values are per 100 g and that portions must be scaled to the user's actual portion, which fixes the dataset reference weight at 100 g for USDA foods.",
+        "note": "The per-item override model, its scope and the clear-to-restore behaviour are design choices; the section only says to scale to the actual portion."
+      }
+    },
+    {
+      "id": "nutrition.macro_rounding",
+      "version": 1,
+      "title": "Macro rounding",
+      "applies_to": "food_item_and_meal",
+      "inputs": [
+        {
+          "name": "protein_g",
+          "unit": "g",
+          "type": "number",
+          "min": 0
+        },
+        {
+          "name": "carbs_g",
+          "unit": "g",
+          "type": "number",
+          "min": 0
+        },
+        {
+          "name": "fat_g",
+          "unit": "g",
+          "type": "number",
+          "min": 0
+        }
+      ],
+      "outputs": [
+        {
+          "name": "protein_g_rounded",
+          "unit": "g",
+          "type": "number"
+        },
+        {
+          "name": "carbs_g_rounded",
+          "unit": "g",
+          "type": "number"
+        },
+        {
+          "name": "fat_g_rounded",
+          "unit": "g",
+          "type": "number"
+        }
+      ],
+      "rounding": {
+        "decimals": 1,
+        "mode": "half_up",
+        "applies_to": [
+          "protein_g",
+          "carbs_g",
+          "fat_g"
+        ]
+      },
+      "order_of_operations": "Sum and scale at full precision; round once when the final value is stored or shown. Never add up already-rounded values.",
+      "half_up_definition": "Ties round away from zero for positive values: 0.05 -> 0.1, 0.15 -> 0.2, 2.05 -> 2.1.",
+      "provenance": {
+        "status": "design_choice",
+        "section_lines": null,
+        "basis": "The section states no precision and no rounding mode for macros.",
+        "note": "1 decimal place and half-up were chosen; both are constants in this file so the choice is visible and changeable."
+      }
+    },
+    {
+      "id": "meal.usual_meal_totals",
+      "version": 1,
+      "title": "Totals for a saved usual meal",
+      "meal_label_ar": "أكلي المعتاد",
+      "applies_to": "saved_meal",
+      "inputs": [
+        {
+          "name": "items",
+          "type": "array",
+          "item": {
+            "food_id": "string",
+            "quantity": "number >= 0, default 1",
+            "serving_weight_g": "number, effective per serving.default_weight",
+            "reference_serving_weight_g": "number",
+            "protein_g": "number, per reference serving",
+            "carbs_g": "number, per reference serving",
+            "fat_g": "number, per reference serving",
+            "kcal": "number, per reference serving, resolved per nutrition.kcal_source_precedence",
+            "kcal_is_derived": "boolean"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "total_kcal",
+          "unit": "kcal"
+        },
+        {
+          "name": "total_protein_g",
+          "unit": "g"
+        },
+        {
+          "name": "total_carbs_g",
+          "unit": "g"
+        },
+        {
+          "name": "total_fat_g",
+          "unit": "g"
+        },
+        {
+          "name": "total_serving_weight_g",
+          "unit": "g"
+        },
+        {
+          "name": "contains_derived_kcal",
+          "type": "boolean"
+        }
+      ],
+      "formula": {
+        "scale_i": "quantity_i * serving_weight_g_i / reference_serving_weight_g_i",
+        "total_macro": "sum(scale_i * macro_i) at full precision, then round once per nutrition.macro_rounding",
+        "total_kcal": "sum(scale_i * kcal_i) at full precision, then round once to 1 decimal",
+        "total_serving_weight_g": "sum(quantity_i * serving_weight_g_i), then round once to 1 decimal",
+        "contains_derived_kcal": "true when any item has kcal_is_derived = true"
+      },
+      "rounding": {
+        "decimals": 1,
+        "mode": "half_up"
+      },
+      "invariants": [
+        "Item values are scaled and summed at full precision; rounding happens once, at the total.",
+        "Item kcal is used as resolved by N1; the meal never recomputes an item's reported kcal from its macros.",
+        "If any item's kcal is null the meal total_kcal is null, never a partial sum; the same holds per macro.",
+        "A meal with no items gives zeros, not nulls, and contains_derived_kcal=false.",
+        "Skipping an item (quantity 0) removes its contribution exactly, with no residue in the totals."
+      ],
+      "provenance": {
+        "status": "design_choice",
+        "section_lines": null,
+        "basis": "The section mentions no saved meal, no meal totals and no per-item quantities.",
+        "note": "The scaling formula, the round-once rule, the weight total and the derived flag at meal level are design choices."
+      }
+    }
+  ],
+  "test_cases": [
+    {
+      "id": "kj_1046",
+      "rule_id": "energy.kj_to_kcal",
+      "input": {
+        "energy_kj": 1046
+      },
+      "expected": {
+        "energy_kcal": 250.0,
+        "energy_kcal_is_derived": true
+      },
+      "note": "1046 kJ is exactly 250.0 kcal at 4.184 kJ/kcal."
+    },
+    {
+      "id": "kj_100",
+      "rule_id": "energy.kj_to_kcal",
+      "input": {
+        "energy_kj": 100
+      },
+      "expected": {
+        "energy_kcal": 23.9,
+        "energy_kcal_is_derived": true
+      },
+      "note": "100 / 4.184 = 23.9005... rounds to 23.9."
+    },
+    {
+      "id": "kj_4_184",
+      "rule_id": "energy.kj_to_kcal",
+      "input": {
+        "energy_kj": 4.184
+      },
+      "expected": {
+        "energy_kcal": 1.0,
+        "energy_kcal_is_derived": true
+      },
+      "note": "One kcal."
+    },
+    {
+      "id": "kj_2510_4",
+      "rule_id": "energy.kj_to_kcal",
+      "input": {
+        "energy_kj": 2510.4
+      },
+      "expected": {
+        "energy_kcal": 600.0,
+        "energy_kcal_is_derived": true
+      },
+      "note": "2510.4 / 4.184 = 600.0 exactly."
+    },
+    {
+      "id": "kj_0",
+      "rule_id": "energy.kj_to_kcal",
+      "input": {
+        "energy_kj": 0
+      },
+      "expected": {
+        "energy_kcal": 0.0,
+        "energy_kcal_is_derived": true
+      },
+      "note": "Zero in, zero out, still flagged derived."
+    },
+    {
+      "id": "kj_null",
+      "rule_id": "energy.kj_to_kcal",
+      "input": {
+        "energy_kj": null
+      },
+      "expected": {
+        "energy_kcal": null,
+        "energy_kcal_is_derived": null
+      },
+      "note": "Missing energy stays missing; no zero is substituted."
+    },
+    {
+      "id": "n1_reported_wins",
+      "rule_id": "nutrition.kcal_source_precedence",
+      "input": {
+        "kcal_reported": 250.0,
+        "protein_g": 10.0,
+        "carbs_g": 30.0,
+        "fat_g": 8.0
+      },
+      "expected": {
+        "kcal": 250.0,
+        "kcal_is_derived": false,
+        "kcal_source": "reported"
+      },
+      "note": "Macros would give 232.0; the reported 250.0 is kept unchanged.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "n1_reported_zero_is_a_value",
+      "rule_id": "nutrition.kcal_source_precedence",
+      "input": {
+        "kcal_reported": 0.0,
+        "protein_g": 0.0,
+        "carbs_g": 1.0,
+        "fat_g": 0.0
+      },
+      "expected": {
+        "kcal": 0.0,
+        "kcal_is_derived": false,
+        "kcal_source": "reported"
+      },
+      "note": "An explicit 0 from the source is kept, not treated as missing.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "n1_reported_only_no_macros",
+      "rule_id": "nutrition.kcal_source_precedence",
+      "input": {
+        "kcal_reported": 318.0,
+        "protein_g": null,
+        "carbs_g": null,
+        "fat_g": null
+      },
+      "expected": {
+        "kcal": 318.0,
+        "kcal_is_derived": false,
+        "kcal_source": "reported"
+      },
+      "note": "Reported energy alone is enough; nothing is derived.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "n1_derived_from_macros",
+      "rule_id": "nutrition.kcal_source_precedence",
+      "input": {
+        "kcal_reported": null,
+        "protein_g": 10.0,
+        "carbs_g": 30.0,
+        "fat_g": 8.0
+      },
+      "expected": {
+        "kcal": 232.0,
+        "kcal_is_derived": true,
+        "kcal_source": "macros_atwater"
+      },
+      "note": "4*10 + 4*30 + 9*8 = 232.0, flagged derived.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "n1_derived_rounds_half_up",
+      "rule_id": "nutrition.kcal_source_precedence",
+      "input": {
+        "kcal_reported": null,
+        "protein_g": 12.3,
+        "carbs_g": 27.9,
+        "fat_g": 6.4
+      },
+      "expected": {
+        "kcal": 218.4,
+        "kcal_is_derived": true,
+        "kcal_source": "macros_atwater"
+      },
+      "note": "49.2 + 111.6 + 57.6 = 218.4, no rounding needed.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "n1_missing_all",
+      "rule_id": "nutrition.kcal_source_precedence",
+      "input": {
+        "kcal_reported": null,
+        "protein_g": null,
+        "carbs_g": null,
+        "fat_g": null
+      },
+      "expected": {
+        "kcal": null,
+        "kcal_is_derived": null,
+        "kcal_source": "unavailable"
+      }
+    },
+    {
+      "id": "n1_partial_macros",
+      "rule_id": "nutrition.kcal_source_precedence",
+      "input": {
+        "kcal_reported": null,
+        "protein_g": 10.0,
+        "carbs_g": null,
+        "fat_g": 8.0
+      },
+      "expected": {
+        "kcal": null,
+        "kcal_is_derived": null,
+        "kcal_source": "unavailable"
+      },
+      "note": "A missing macro blocks the derived total instead of counting as 0."
+    },
+    {
+      "id": "n2_usda_default",
+      "rule_id": "serving.default_weight",
+      "input": {
+        "food_id": "demo-food-1",
+        "dataset_reference_weight_g": 100,
+        "serving_weight_override_g": null
+      },
+      "expected": {
+        "effective_serving_weight_g": 100.0,
+        "serving_weight_source": "dataset_reference"
+      },
+      "note": "USDA per-100g food with no user change.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "n2_reference_other_than_100",
+      "rule_id": "serving.default_weight",
+      "input": {
+        "food_id": "demo-food-5",
+        "dataset_reference_weight_g": 30,
+        "serving_weight_override_g": null
+      },
+      "expected": {
+        "effective_serving_weight_g": 30.0,
+        "serving_weight_source": "dataset_reference"
+      },
+      "note": "The reference weight is whatever the dataset quotes per, not a hardcoded 100 g.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "n2_override_applied",
+      "rule_id": "serving.default_weight",
+      "input": {
+        "food_id": "demo-food-1",
+        "dataset_reference_weight_g": 100,
+        "serving_weight_override_g": 150.0
+      },
+      "expected": {
+        "effective_serving_weight_g": 150.0,
+        "serving_weight_source": "user_override",
+        "dataset_reference_weight_g_after": 100.0
+      },
+      "note": "The user's item uses 150 g; the food's reference weight is still 100 g.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "n2_override_is_per_item",
+      "rule_id": "serving.default_weight",
+      "input": {
+        "food_id": "demo-food-1",
+        "dataset_reference_weight_g": 100,
+        "items": [
+          {
+            "item_id": "item-a",
+            "serving_weight_override_g": 150.0
+          },
+          {
+            "item_id": "item-b",
+            "serving_weight_override_g": null
+          }
+        ]
+      },
+      "expected": {
+        "item_results": [
+          {
+            "item_id": "item-a",
+            "effective_serving_weight_g": 150.0,
+            "serving_weight_source": "user_override"
+          },
+          {
+            "item_id": "item-b",
+            "effective_serving_weight_g": 100.0,
+            "serving_weight_source": "dataset_reference"
+          }
+        ],
+        "dataset_reference_weight_g_after": 100.0
+      },
+      "note": "Overriding one item leaves the other item and the food reference untouched.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "n2_override_cleared",
+      "rule_id": "serving.default_weight",
+      "input": {
+        "food_id": "demo-food-1",
+        "dataset_reference_weight_g": 100,
+        "serving_weight_override_g": null,
+        "previous_override_g": 150.0
+      },
+      "expected": {
+        "effective_serving_weight_g": 100.0,
+        "serving_weight_source": "dataset_reference",
+        "dataset_reference_weight_g_after": 100.0
+      },
+      "note": "Clearing the override restores the reference weight exactly.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "n2_zero_override_is_kept",
+      "rule_id": "serving.default_weight",
+      "input": {
+        "food_id": "demo-food-1",
+        "dataset_reference_weight_g": 100,
+        "serving_weight_override_g": 0.0
+      },
+      "expected": {
+        "effective_serving_weight_g": 0.0,
+        "serving_weight_source": "user_override",
+        "dataset_reference_weight_g_after": 100.0
+      },
+      "note": "0 g is a stored value, not a missing one."
+    },
+    {
+      "id": "n2_no_reference_no_override",
+      "rule_id": "serving.default_weight",
+      "input": {
+        "food_id": "demo-food-x",
+        "dataset_reference_weight_g": null,
+        "serving_weight_override_g": null
+      },
+      "expected": {
+        "effective_serving_weight_g": null,
+        "serving_weight_source": "unavailable"
+      },
+      "note": "Neither a reference weight nor an override: nothing is invented."
+    },
+    {
+      "id": "round_12_34",
+      "rule_id": "nutrition.macro_rounding",
+      "input": {
+        "protein_g": 12.34,
+        "carbs_g": 0.0,
+        "fat_g": 0.0
+      },
+      "expected": {
+        "protein_g_rounded": 12.3,
+        "carbs_g_rounded": 0.0,
+        "fat_g_rounded": 0.0
+      },
+      "note": "Down, no tie."
+    },
+    {
+      "id": "round_12_35",
+      "rule_id": "nutrition.macro_rounding",
+      "input": {
+        "protein_g": 12.35,
+        "carbs_g": 0.0,
+        "fat_g": 0.0
+      },
+      "expected": {
+        "protein_g_rounded": 12.4,
+        "carbs_g_rounded": 0.0,
+        "fat_g_rounded": 0.0
+      },
+      "note": "Exact tie rounds up to 12.4."
+    },
+    {
+      "id": "round_0_05",
+      "rule_id": "nutrition.macro_rounding",
+      "input": {
+        "protein_g": 0.05,
+        "carbs_g": 0.0,
+        "fat_g": 0.0
+      },
+      "expected": {
+        "protein_g_rounded": 0.1,
+        "carbs_g_rounded": 0.0,
+        "fat_g_rounded": 0.0
+      },
+      "note": "Exact tie rounds up to 0.1."
+    },
+    {
+      "id": "round_0_15",
+      "rule_id": "nutrition.macro_rounding",
+      "input": {
+        "protein_g": 0.15,
+        "carbs_g": 0.0,
+        "fat_g": 0.0
+      },
+      "expected": {
+        "protein_g_rounded": 0.2,
+        "carbs_g_rounded": 0.0,
+        "fat_g_rounded": 0.0
+      },
+      "note": "Exact tie rounds up to 0.2."
+    },
+    {
+      "id": "round_2_05",
+      "rule_id": "nutrition.macro_rounding",
+      "input": {
+        "protein_g": 2.05,
+        "carbs_g": 0.0,
+        "fat_g": 0.0
+      },
+      "expected": {
+        "protein_g_rounded": 2.1,
+        "carbs_g_rounded": 0.0,
+        "fat_g_rounded": 0.0
+      },
+      "note": "Exact tie rounds up to 2.1 (half-even would give 2.0)."
+    },
+    {
+      "id": "round_once_at_the_end",
+      "rule_id": "nutrition.macro_rounding",
+      "input": {
+        "protein_values_g": [
+          10.04,
+          10.04
+        ]
+      },
+      "expected": {
+        "protein_g_rounded_each": [
+          10.0,
+          10.0
+        ],
+        "total_protein_g": 20.1,
+        "wrong_sum_of_rounded_g": 20.0
+      },
+      "note": "Correct total is 20.1 from full precision; adding rounded items would give 20.0."
+    },
+    {
+      "id": "usual_meal_three_items",
+      "rule_id": "meal.usual_meal_totals",
+      "input": {
+        "meal_label_ar": "أكلي المعتاد",
+        "items": [
+          {
+            "food_id": "demo-food-1",
+            "quantity": 1,
+            "serving_weight_g": 100.0,
+            "reference_serving_weight_g": 100.0,
+            "protein_g": 10.0,
+            "carbs_g": 30.0,
+            "fat_g": 8.0,
+            "kcal": 250.0,
+            "kcal_is_derived": false
+          },
+          {
+            "food_id": "demo-food-2",
+            "quantity": 2,
+            "serving_weight_g": 60.0,
+            "reference_serving_weight_g": 100.0,
+            "protein_g": 5.5,
+            "carbs_g": 12.5,
+            "fat_g": 3.5,
+            "kcal": 104.6,
+            "kcal_is_derived": false
+          },
+          {
+            "food_id": "demo-food-3",
+            "quantity": 1,
+            "serving_weight_g": 100.0,
+            "reference_serving_weight_g": 100.0,
+            "protein_g": 0.0,
+            "carbs_g": 25.0,
+            "fat_g": 0.0,
+            "kcal": 100.0,
+            "kcal_is_derived": false
+          }
+        ]
+      },
+      "expected": {
+        "total_kcal": 475.5,
+        "total_protein_g": 16.6,
+        "total_carbs_g": 70.0,
+        "total_fat_g": 12.2,
+        "total_serving_weight_g": 320.0,
+        "contains_derived_kcal": false
+      },
+      "note": "Scales: 1.0, 2*0.6=1.2, 1.0. Weight total 100 + 120 + 100 = 320 g.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "usual_meal_override_scales",
+      "rule_id": "meal.usual_meal_totals",
+      "input": {
+        "meal_label_ar": "أكلي المعتاد",
+        "items": [
+          {
+            "food_id": "demo-food-1",
+            "quantity": 1,
+            "serving_weight_g": 150.0,
+            "reference_serving_weight_g": 100.0,
+            "protein_g": 10.0,
+            "carbs_g": 30.0,
+            "fat_g": 8.0,
+            "kcal": 250.0,
+            "kcal_is_derived": false
+          }
+        ]
+      },
+      "expected": {
+        "total_kcal": 375.0,
+        "total_protein_g": 15.0,
+        "total_carbs_g": 45.0,
+        "total_fat_g": 12.0,
+        "total_serving_weight_g": 150.0,
+        "contains_derived_kcal": false
+      },
+      "note": "The user's 150 g override scales every value by 1.5.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "usual_meal_half_quantity",
+      "rule_id": "meal.usual_meal_totals",
+      "input": {
+        "meal_label_ar": "أكلي المعتاد",
+        "items": [
+          {
+            "food_id": "demo-food-2",
+            "quantity": 0.5,
+            "serving_weight_g": 100.0,
+            "reference_serving_weight_g": 100.0,
+            "protein_g": 5.5,
+            "carbs_g": 12.5,
+            "fat_g": 3.5,
+            "kcal": 104.6,
+            "kcal_is_derived": false
+          }
+        ]
+      },
+      "expected": {
+        "total_kcal": 52.3,
+        "total_protein_g": 2.8,
+        "total_carbs_g": 6.3,
+        "total_fat_g": 1.8,
+        "total_serving_weight_g": 50.0,
+        "contains_derived_kcal": false
+      },
+      "note": "Half a portion halves everything: 52.3 kcal, 2.75 g protein -> 2.8 g.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "usual_meal_flags_derived_item",
+      "rule_id": "meal.usual_meal_totals",
+      "input": {
+        "meal_label_ar": "أكلي المعتاد",
+        "items": [
+          {
+            "food_id": "demo-food-4",
+            "quantity": 1,
+            "serving_weight_g": 100.0,
+            "reference_serving_weight_g": 100.0,
+            "protein_g": 10.0,
+            "carbs_g": 30.0,
+            "fat_g": 8.0,
+            "kcal": 232.0,
+            "kcal_is_derived": true
+          }
+        ]
+      },
+      "expected": {
+        "total_kcal": 232.0,
+        "total_protein_g": 10.0,
+        "total_carbs_g": 30.0,
+        "total_fat_g": 8.0,
+        "total_serving_weight_g": 100.0,
+        "contains_derived_kcal": true
+      },
+      "note": "An item whose kcal came from macros makes the meal total flagged derived.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "usual_meal_null_kcal_item",
+      "rule_id": "meal.usual_meal_totals",
+      "input": {
+        "meal_label_ar": "أكلي المعتاد",
+        "items": [
+          {
+            "food_id": "demo-food-1",
+            "quantity": 1,
+            "serving_weight_g": 100.0,
+            "reference_serving_weight_g": 100.0,
+            "protein_g": 10.0,
+            "carbs_g": 30.0,
+            "fat_g": 8.0,
+            "kcal": 250.0,
+            "kcal_is_derived": false
+          },
+          {
+            "food_id": "demo-food-6",
+            "quantity": 1,
+            "serving_weight_g": 100.0,
+            "reference_serving_weight_g": 100.0,
+            "protein_g": 2.0,
+            "carbs_g": 5.0,
+            "fat_g": 1.0,
+            "kcal": null,
+            "kcal_is_derived": null
+          }
+        ]
+      },
+      "expected": {
+        "total_kcal": null,
+        "total_protein_g": 12.0,
+        "total_carbs_g": 35.0,
+        "total_fat_g": 9.0,
+        "total_serving_weight_g": 200.0,
+        "contains_derived_kcal": false
+      },
+      "note": "One item has no kcal: the meal kcal total is null, not a 250.0 partial sum. Macros still total.",
+      "values_are_illustrative": true
+    },
+    {
+      "id": "usual_meal_empty",
+      "rule_id": "meal.usual_meal_totals",
+      "input": {
+        "meal_label_ar": "أكلي المعتاد",
+        "items": []
+      },
+      "expected": {
+        "total_kcal": 0.0,
+        "total_protein_g": 0.0,
+        "total_carbs_g": 0.0,
+        "total_fat_g": 0.0,
+        "total_serving_weight_g": 0.0,
+        "contains_derived_kcal": false
+      },
+      "note": "An empty saved meal totals zero, not null."
+    },
+    {
+      "id": "usual_meal_zero_quantity",
+      "rule_id": "meal.usual_meal_totals",
+      "input": {
+        "meal_label_ar": "أكلي المعتاد",
+        "items": [
+          {
+            "food_id": "demo-food-3",
+            "quantity": 0,
+            "serving_weight_g": 100.0,
+            "reference_serving_weight_g": 100.0,
+            "protein_g": 0.0,
+            "carbs_g": 25.0,
+            "fat_g": 0.0,
+            "kcal": 100.0,
+            "kcal_is_derived": false
+          }
+        ]
+      },
+      "expected": {
+        "total_kcal": 0.0,
+        "total_protein_g": 0.0,
+        "total_carbs_g": 0.0,
+        "total_fat_g": 0.0,
+        "total_serving_weight_g": 0.0,
+        "contains_derived_kcal": false
+      },
+      "note": "Quantity 0 contributes nothing, including no weight.",
+      "values_are_illustrative": true
+    }
+  ],
+  "known_gaps": [
+    "The app's existing code was not read (repository access was unavailable in this task), so no rule here has been compared against the implementation.",
+    "The source section states none of the five required rules outright: three rules are pure design choices and two are only partly grounded, as recorded in each rule's provenance.",
+    "No real food data is included; all food values in test cases are illustrative."
+  ]
+}
