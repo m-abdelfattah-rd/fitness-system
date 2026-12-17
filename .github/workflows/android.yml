@@ -80,13 +80,26 @@ jobs:
           mkdir -p "$evidence"
           image="system-images;android-34;default;x86_64"
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "$image"
-          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name offline-proof --package "$image"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/fitness-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avd_path="$ANDROID_AVD_HOME/offline-proof.avd"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name offline-proof --package "$image" --path "$avd_path"
+          test -s "$avd_path/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/offline-proof.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$avd_path" > "$ANDROID_AVD_HOME/offline-proof.ini"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | tee "$evidence/avds.txt"
+          grep -Fx offline-proof "$evidence/avds.txt"
           test -c /dev/kvm
           sudo chmod a+rw /dev/kvm
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
           "$ANDROID_HOME/emulator/emulator" -avd offline-proof -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -gpu swiftshader_indirect -memory 2048 -cores 2 > "$evidence/emulator.log" 2>&1 &
           emulator_pid=$!
           trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          sleep 3
+          if ! kill -0 "$emulator_pid" 2>/dev/null; then cat "$evidence/emulator.log"; exit 1; fi
           timeout 150 adb wait-for-device
           for ((i=0; i<60; i++)); do
             if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = '1' ]; then break; fi
