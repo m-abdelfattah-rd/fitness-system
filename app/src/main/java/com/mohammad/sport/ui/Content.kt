@@ -24,6 +24,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -238,12 +239,15 @@ fun WeightContent(
 }
 
 @Composable
-fun BackupContent(state: BackupState, onExport: () -> Unit, onImport: () -> Unit) {
+fun BackupContent(state: BackupState, onExport: () -> Unit, onImport: () -> Unit, enabled: Boolean = true) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("النسخ الاحتياطي", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text("كل بياناتك على الموبايل بس. صدّر نسخة كل أسبوع واحفظها على اللابتوب أو جوجل درايف.", fontSize = 13.sp)
-        Button(onClick = onExport, modifier = Modifier.fillMaxWidth()) { Text("تصدير نسخة") }
-        Button(onClick = onImport, modifier = Modifier.fillMaxWidth()) { Text("استيراد نسخة") }
-        if (state.message.isNotBlank()) Text(state.message, fontSize = 13.sp)
+        Button(onClick = onExport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("تصدير نسخة") }
+        Button(onClick = onImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("استيراد نسخة") }
+        if (state.message.isNotBlank()) {
+            val color = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            Text(state.message, fontSize = 13.sp, color = color)
+        }
     }
 }
