@@ -1,0 +1,119 @@
+package com.mohammad.sport.data
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
+@Serializable
+data class ProfileDto(
+    val sex: String,
+    val birthYear: Int,
+    val heightCm: Double,
+    val activity: String,
+    val goal: String,
+    val targetKcalOverride: Int? = null
+)
+
+@Serializable
+data class FoodDto(
+    val id: String,
+    val nameAr: String,
+    val nameEn: String? = null,
+    val kcal100: Double,
+    val protein100: Double,
+    val carbs100: Double,
+    val fat100: Double,
+    val defaultPortionGrams: Double? = null,
+    val portionLabel: String? = null,
+    val source: String = "MANUAL",
+    val barcode: String? = null
+)
+
+@Serializable
+data class MealDto(
+    val id: String,
+    val dateEpochDay: Long,
+    val meal: String,
+    val foodId: String,
+    val grams: Double,
+    val loggedAt: Long
+)
+
+@Serializable
+data class WeightDto(
+    val id: String,
+    val dateEpochDay: Long,
+    val weightKg: Double,
+    val bodyFatPct: Double? = null,
+    val musclePct: Double? = null,
+    val waterPct: Double? = null,
+    val boneKg: Double? = null,
+    val bmrKcal: Int? = null,
+    val source: String = "MANUAL",
+    val reportImageUri: String? = null
+)
+
+@Serializable
+data class BackupFile(
+    val schema: Int = 1,
+    val app: String = "sport-system",
+    val exportedAt: Long = 0L,
+    val profile: ProfileDto? = null,
+    val foods: List<FoodDto> = emptyList(),
+    val meals: List<MealDto> = emptyList(),
+    val weights: List<WeightDto> = emptyList()
+)
+
+object Backup {
+    private val json = Json {
+        prettyPrint = true
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
+
+    fun encode(file: BackupFile): String = json.encodeToString(file)
+
+    fun decode(text: String): BackupFile = json.decodeFromString(text)
+
+    fun build(
+        now: Long,
+        profile: ProfileEntity?,
+        foods: List<FoodEntity>,
+        meals: List<MealEntryEntity>,
+        weights: List<WeightEntryEntity>
+    ): BackupFile = BackupFile(
+        exportedAt = now,
+        profile = profile?.let {
+            ProfileDto(it.sex, it.birthYear, it.heightCm, it.activity, it.goal, it.targetKcalOverride)
+        },
+        foods = foods.map {
+            FoodDto(it.id, it.nameAr, it.nameEn, it.kcal100, it.protein100, it.carbs100, it.fat100,
+                it.defaultPortionGrams, it.portionLabel, it.source, it.barcode)
+        },
+        meals = meals.map {
+            MealDto(it.id, it.dateEpochDay, it.meal, it.foodId, it.grams, it.loggedAt)
+        },
+        weights = weights.map {
+            WeightDto(it.id, it.dateEpochDay, it.weightKg, it.bodyFatPct, it.musclePct, it.waterPct,
+                it.boneKg, it.bmrKcal, it.source, it.reportImageUri)
+        }
+    )
+
+    fun toProfile(dto: ProfileDto): ProfileEntity = ProfileEntity(
+        1, dto.sex, dto.birthYear, dto.heightCm, dto.activity, dto.goal, dto.targetKcalOverride
+    )
+
+    fun toFood(dto: FoodDto): FoodEntity = FoodEntity(
+        dto.id, dto.nameAr, dto.nameEn, dto.kcal100, dto.protein100, dto.carbs100, dto.fat100,
+        dto.defaultPortionGrams, dto.portionLabel, dto.source, dto.barcode
+    )
+
+    fun toMeal(dto: MealDto): MealEntryEntity = MealEntryEntity(
+        dto.id, dto.dateEpochDay, dto.meal, dto.foodId, dto.grams, dto.loggedAt
+    )
+
+    fun toWeight(dto: WeightDto): WeightEntryEntity = WeightEntryEntity(
+        dto.id, dto.dateEpochDay, dto.weightKg, dto.bodyFatPct, dto.musclePct, dto.waterPct,
+        dto.boneKg, dto.bmrKcal, dto.source, dto.reportImageUri
+    )
+}
