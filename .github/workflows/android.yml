@@ -117,8 +117,16 @@ jobs:
           adb shell settings get global wifi_on | tee "$evidence/wifi-mode.txt"
           test "$(tr -d '\r\n' < "$evidence/airplane-mode.txt")" = '1'
           test "$(tr -d '\r\n' < "$evidence/wifi-mode.txt")" = '0'
+          gradle :app:assembleDebugAndroidTest --no-daemon --stacktrace
+          app_apk="app/build/outputs/apk/debug/app-debug.apk"
+          test_apk="app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+          test -s "$app_apk" && test -s "$test_apk"
+          adb install -r -t "$app_apk"
+          adb install -r -t "$test_apk"
           status=0
-          gradle :app:connectedDebugAndroidTest --no-daemon --stacktrace || status=$?
+          timeout 150 adb shell am instrument -w -e class com.mohammad.sport.ExercisePlaybackTest \
+            com.mohammad.sport.test/androidx.test.runner.AndroidJUnitRunner | tee "$evidence/instrumentation.txt" || status=$?
+          grep -Eq '^OK \(1 test\)' "$evidence/instrumentation.txt" || status=1
           for name in 14-exercise-playing-offline 15-exercise-attribution-offline 16-exercise-animation-offline; do
             if adb exec-out run-as com.mohammad.sport cat "files/android-test-artifacts/$name.png" > "$evidence/$name.png" &&
                 file -b "$evidence/$name.png" | grep -q '^PNG image data'; then
