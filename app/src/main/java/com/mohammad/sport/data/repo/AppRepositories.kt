@@ -132,7 +132,7 @@ class FoodSearchRepository(private val db: AppDb) {
             .split(Regex("\\s+"))
             .map { token -> token.replace(Regex("[^\\p{L}\\p{N}_]"), "") }
             .filter(String::isNotEmpty)
-            .joinToString(" AND ") { "\"$it\"" }
+            .joinToString(" ") { "\"$it\"" }
         if (match.isEmpty()) return emptyList()
         val safeLimit = limit.coerceIn(1, 50)
         val off = db.foodSearchDao().searchOff(match, safeLimit).map {
