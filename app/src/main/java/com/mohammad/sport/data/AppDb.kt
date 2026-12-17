@@ -103,7 +103,7 @@ abstract class AppDb : RoomDatabase() {
                 )
                 db.execSQL("CREATE INDEX idx_off_product_name ON off_product(name)")
                 db.execSQL(
-                    "CREATE VIRTUAL TABLE off_product_fts USING fts4(name, brand, content=`off_product`)"
+                    "CREATE VIRTUAL TABLE off_product_fts USING fts4(name, brand, content=`off_product`, tokenize=unicode61)"
                 )
                 createFtsSyncTriggers(db, "off_product", "off_product_fts", listOf("name", "brand"))
 
@@ -131,7 +131,7 @@ abstract class AppDb : RoomDatabase() {
                     )""".trimIndent()
                 )
                 db.execSQL(
-                    "CREATE VIRTUAL TABLE usda_food_fts USING fts4(description, content=`usda_food`)"
+                    "CREATE VIRTUAL TABLE usda_food_fts USING fts4(description, content=`usda_food`, tokenize=unicode61)"
                 )
                 createFtsSyncTriggers(db, "usda_food", "usda_food_fts", listOf("description"))
 

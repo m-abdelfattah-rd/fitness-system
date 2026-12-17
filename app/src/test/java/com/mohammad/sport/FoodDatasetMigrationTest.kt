@@ -108,6 +108,10 @@ class FoodDatasetMigrationTest {
             assertEquals(1, countFtsMatches(db, "updated"))
             sqlDb.execSQL("DELETE FROM off_product WHERE barcode = 'w5-test'")
             assertEquals(0, countFtsMatches(db, "updated"))
+            sqlDb.execSQL(
+                "INSERT INTO off_product (barcode, name, source, fetched_at) VALUES ('w5-arabic-test', 'عدس مطبوخ', 'off', 2)"
+            )
+            assertEquals(1, countFtsMatches(db, "عدس"))
 
             sqlDb.execSQL(
                 "INSERT INTO fast_session (started_at, expected_end, status, local_date) VALUES (10, 20, 'active', '2026-01-01')"

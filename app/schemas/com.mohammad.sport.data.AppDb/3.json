@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "7bf03cf44089301c65f1d6d40d5af65e",
+    "identityHash": "4c543652a9c11726eee7dfe6abf773c6",
     "entities": [
       {
         "tableName": "profile",
@@ -544,7 +544,7 @@
       {
         "ftsVersion": "FTS4",
         "ftsOptions": {
-          "tokenizer": "simple",
+          "tokenizer": "unicode61",
           "tokenizerArgs": [],
           "contentTable": "off_product",
           "languageIdColumnName": "",
@@ -560,7 +560,7 @@
           "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_off_product_fts_AFTER_INSERT AFTER INSERT ON `off_product` BEGIN INSERT INTO `off_product_fts`(`docid`, `name`, `brand`) VALUES (NEW.`rowid`, NEW.`name`, NEW.`brand`); END"
         ],
         "tableName": "off_product_fts",
-        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`name` TEXT, `brand` TEXT, content=`off_product`)",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`name` TEXT, `brand` TEXT, tokenize=unicode61, content=`off_product`)",
         "fields": [
           {
             "fieldPath": "name",
@@ -692,7 +692,7 @@
       {
         "ftsVersion": "FTS4",
         "ftsOptions": {
-          "tokenizer": "simple",
+          "tokenizer": "unicode61",
           "tokenizerArgs": [],
           "contentTable": "usda_food",
           "languageIdColumnName": "",
@@ -708,7 +708,7 @@
           "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_usda_food_fts_AFTER_INSERT AFTER INSERT ON `usda_food` BEGIN INSERT INTO `usda_food_fts`(`docid`, `description`) VALUES (NEW.`rowid`, NEW.`description`); END"
         ],
         "tableName": "usda_food_fts",
-        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`description` TEXT, content=`usda_food`)",
+        "createSql": "CREATE VIRTUAL TABLE IF NOT EXISTS `${TABLE_NAME}` USING FTS4(`description` TEXT, tokenize=unicode61, content=`usda_food`)",
         "fields": [
           {
             "fieldPath": "description",
@@ -1318,7 +1318,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7bf03cf44089301c65f1d6d40d5af65e')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4c543652a9c11726eee7dfe6abf773c6')"
     ]
   }
 }
