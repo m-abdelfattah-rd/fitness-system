@@ -1,7 +1,9 @@
 package com.mohammad.sport
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.assertIsDisplayed
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.mohammad.sport.ui.AddFoodContent
 import com.mohammad.sport.ui.AddFoodState
@@ -115,6 +117,45 @@ class ScreenshotTest {
             onWeight = {}, onFat = {}, onMuscle = {}, onWater = {}, onBone = {}, onBmr = {},
             onPickImage = {}, onSave = {}
         )
+    }
+
+    @Test
+    fun todayNumbersAreExplicit() {
+        compose.setContent {
+            SportTheme {
+                TodayContent(
+                    state = TodayState(
+                        dateLabel = "2026-12-17",
+                        consumedKcal = 1240,
+                        targetKcal = 1950,
+                        proteinG = 96, carbsG = 118, fatG = 42,
+                        targetProteinG = 160, targetCarbsG = 206, targetFatG = 54,
+                        meals = emptyList(),
+                        currentWeightKg = 92.4
+                    ),
+                    onDelete = {}
+                )
+            }
+        }
+        compose.onNodeWithText("اتستهلك 1240").assertIsDisplayed()
+        compose.onNodeWithText("الهدف 1950 سعرة · فاضل 710").assertIsDisplayed()
+    }
+
+    @Test
+    fun backupTextHasNoTrailingLatinWord() {
+        compose.setContent {
+            SportTheme { BackupContent(state = BackupState(""), onExport = {}, onImport = {}) }
+        }
+        compose.onNodeWithText("كل بياناتك على الموبايل بس. صدّر نسخة كل أسبوع واحفظها على اللابتوب أو جوجل درايف.").assertIsDisplayed()
+    }
+
+    @Test
+    fun foodNamesUseCorrectHamza() {
+        val ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        val text = ctx.assets.open("foods_ar.json").bufferedReader().use { it.readText() }
+        org.junit.Assert.assertFalse("لازم مفيش همزة ناقصة", text.contains("رز ابيض"))
+        org.junit.Assert.assertTrue("الاسم لازم يكون بالهمزة", text.contains("رز أبيض مطبوخ"))
+        org.junit.Assert.assertFalse(text.contains("كبدة اسكندراني"))
     }
 
     @Test
