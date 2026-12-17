@@ -23,6 +23,9 @@ jobs:
         run: |
           set -e
           SDK="$HOME/android-sdk"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/fitness-android"
+          mkdir -p "$ANDROID_USER_HOME"
+          printf 'ANDROID_USER_HOME=%s\n' "$ANDROID_USER_HOME" >> "$GITHUB_ENV"
           mkdir -p "$SDK/cmdline-tools"
           cd "$SDK/cmdline-tools"
           curl --fail --show-error --silent --location --retry 3 --retry-all-errors -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
@@ -53,7 +56,10 @@ jobs:
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Assemble debug APK
-        run: gradle :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          set -euo pipefail
+          gradle :app:assembleDebug --no-daemon --stacktrace
+          sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/assembled-apk.sha256
 
       - name: Upload APK
         if: always()
@@ -117,10 +123,17 @@ jobs:
           adb shell settings get global wifi_on | tee "$evidence/wifi-mode.txt"
           test "$(tr -d '\r\n' < "$evidence/airplane-mode.txt")" = '1'
           test "$(tr -d '\r\n' < "$evidence/wifi-mode.txt")" = '0'
-          gradle :app:assembleDebugAndroidTest --no-daemon --stacktrace
+          gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
           app_apk="app/build/outputs/apk/debug/app-debug.apk"
           test_apk="app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
           test -s "$app_apk" && test -s "$test_apk"
+          sha256sum -c app/build/assembled-apk.sha256
+          signer="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          for apk in "$app_apk" "$test_apk"; do
+            "$signer" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'
+          done > "$evidence/apk-certificates.txt"
+          test "$(wc -l < "$evidence/apk-certificates.txt")" -eq 2
+          test "$(sort -u "$evidence/apk-certificates.txt" | wc -l)" -eq 1
           adb install -r -t "$app_apk"
           adb install -r -t "$test_apk"
           status=0
