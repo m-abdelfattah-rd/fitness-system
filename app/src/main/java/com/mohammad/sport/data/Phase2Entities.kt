@@ -3,6 +3,7 @@ package com.mohammad.sport.data
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.FtsOptions
 import androidx.room.Fts4
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -37,7 +38,7 @@ data class OffProductEntity(
     @ColumnInfo(name = "raw_json") val rawJson: String? = null
 )
 
-@Fts4(contentEntity = OffProductEntity::class)
+@Fts4(contentEntity = OffProductEntity::class, tokenizer = FtsOptions.TOKENIZER_UNICODE61)
 @Entity(tableName = "off_product_fts")
 data class OffProductFtsEntity(
     val name: String?,
@@ -65,7 +66,7 @@ data class UsdaFoodEntity(
     @ColumnInfo(name = "sugar_100g") val sugar100g: Double? = null
 )
 
-@Fts4(contentEntity = UsdaFoodEntity::class)
+@Fts4(contentEntity = UsdaFoodEntity::class, tokenizer = FtsOptions.TOKENIZER_UNICODE61)
 @Entity(tableName = "usda_food_fts")
 data class UsdaFoodFtsEntity(
     val description: String?
