@@ -120,6 +120,17 @@ class FoodDatasetMigrationTest {
             sqlDb.execSQL(
                 "INSERT INTO fast_session (started_at, expected_end, status, local_date) VALUES (30, 40, 'completed', '2026-01-03')"
             )
+            assertThrows(SQLiteConstraintException::class.java) {
+                sqlDb.execSQL("UPDATE fast_session SET status = 'active' WHERE status = 'completed'")
+            }
+            assertThrows(SQLiteConstraintException::class.java) {
+                sqlDb.execSQL(
+                    "INSERT INTO water_entry (ts, local_date, amount_ml) VALUES (1, '2026-01-01', 0)"
+                )
+            }
+            sqlDb.execSQL(
+                "INSERT INTO water_entry (ts, local_date, amount_ml) VALUES (2, '2026-01-01', 10)"
+            )
 
             FoodDatasetUpgrade.install(db, legacy + listOf(unmatched, ambiguous), testCatalog)
             assertEquals("2026-12-17.1", db.foodDatasetDao().get()?.version)
