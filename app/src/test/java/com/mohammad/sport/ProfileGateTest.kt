@@ -7,10 +7,13 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.ProfileEntity
+import com.mohammad.sport.ui.AddFoodForm
 import com.mohammad.sport.ui.OnboardingForm
 import com.mohammad.sport.ui.ProfileGate
 import com.mohammad.sport.ui.ProfileLoadState
@@ -65,5 +68,21 @@ class ProfileGateTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("onboarding-year").assertTextContains("1998")
         compose.onNodeWithTag("onboarding-height").assertTextContains("181")
+    }
+    @Test fun pendingFoodEntrySurvivesStateRestoration() {
+        val restoration = StateRestorationTester(compose)
+        val foods = listOf(FoodEntity(id = "chicken", nameAr = "فراخ مشوية", kcal100 = 165.0,
+            protein100 = 31.0, carbs100 = 0.0, fat100 = 3.6))
+        var saved: Pair<Double, String>? = null
+        restoration.setContent { AddFoodForm(foods) { _, grams, meal -> saved = grams to meal } }
+        compose.onNodeWithTag("food-query").performTextReplacement("200 جرام فراخ")
+        compose.onNodeWithTag("food-candidate-chicken").performClick()
+        compose.onNodeWithTag("food-grams").performTextReplacement("175")
+        compose.onNodeWithText("عشا").performClick()
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("food-query").assertTextContains("200 جرام فراخ")
+        compose.onNodeWithTag("food-grams").assertTextContains("175")
+        compose.onNodeWithText("سجل").performClick()
+        compose.runOnIdle { assertEquals(175.0 to "DINNER", saved) }
     }
 }
