@@ -62,7 +62,7 @@ fun AppRoot(vm: AppViewModel) {
 
 @Composable
 private fun AppHome(vm: AppViewModel) {
-    var tab by remember { mutableStateOf("today") }
+    var tab by rememberSaveable { mutableStateOf("today") }
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -191,16 +191,21 @@ fun TodayScreen(vm: AppViewModel) {
 @Composable
 fun AddFoodScreen(vm: AppViewModel) {
     val foods by vm.foods.collectAsStateWithLifecycle()
-    var query by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf<FoodEntity?>(null) }
-    var grams by remember { mutableStateOf("") }
-    var meal by remember { mutableStateOf("LUNCH") }
+    AddFoodForm(foods, onSaveFood = vm::addMeal)
+}
+
+@Composable
+fun AddFoodForm(foods: List<FoodEntity>, onSaveFood: (FoodEntity, Double, String) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var selectedFoodId by rememberSaveable { mutableStateOf<String?>(null) }
+    var grams by rememberSaveable { mutableStateOf("") }
+    var meal by rememberSaveable { mutableStateOf("LUNCH") }
 
     val candidates = remember(query, foods) {
         if (query.isBlank()) emptyList() else FoodParser.parse(query, foods, 8)
     }
 
-    val sel = selected
+    val sel = foods.firstOrNull { it.id == selectedFoodId }
     val state = AddFoodState(
         query = query,
         candidates = candidates.map { CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams.toInt()) },
@@ -215,24 +220,24 @@ fun AddFoodScreen(vm: AppViewModel) {
 
     AddFoodContent(
         state = state,
-        onQuery = { query = it; selected = null },
+        onQuery = { query = it; selectedFoodId = null },
         onPick = { c ->
-            selected = foods.firstOrNull { it.id == c.id }
+            selectedFoodId = c.id
             grams = c.grams.toString()
         },
         onGrams = { grams = it },
         onMeal = { meal = it },
         onSave = {
-            val f = selected
+            val f = sel
             val g = grams.toDoubleOrNull() ?: 0.0
             if (f != null && g > 0) {
-                vm.addMeal(f, g, meal)
-                selected = null
+                onSaveFood(f, g, meal)
+                selectedFoodId = null
                 query = ""
                 grams = ""
             }
         },
-        onBack = { selected = null }
+        onBack = { selectedFoodId = null }
     )
 }
 
@@ -241,14 +246,14 @@ fun WeightScreen(vm: AppViewModel) {
     val weights by vm.weights.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
-    var weight by remember { mutableStateOf("") }
-    var fat by remember { mutableStateOf("") }
-    var muscle by remember { mutableStateOf("") }
-    var water by remember { mutableStateOf("") }
-    var bone by remember { mutableStateOf("") }
-    var bmr by remember { mutableStateOf("") }
-    var imageUri by remember { mutableStateOf<String?>(null) }
-    var note by remember { mutableStateOf<String?>(null) }
+    var weight by rememberSaveable { mutableStateOf("") }
+    var fat by rememberSaveable { mutableStateOf("") }
+    var muscle by rememberSaveable { mutableStateOf("") }
+    var water by rememberSaveable { mutableStateOf("") }
+    var bone by rememberSaveable { mutableStateOf("") }
+    var bmr by rememberSaveable { mutableStateOf("") }
+    var imageUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var note by rememberSaveable { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {

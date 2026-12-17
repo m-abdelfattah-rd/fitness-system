@@ -164,13 +164,13 @@ fun AddFoodContent(
             value = state.query,
             onValueChange = onQuery,
             label = { Text("اكتب الأكل، مثلا: 200 جرام فراخ") },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag("food-query")
         )
         val selected = state.selected
         if (selected == null) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(state.candidates) { c ->
-                    Card(Modifier.fillMaxWidth().clickable { onPick(c) }) {
+                    Card(Modifier.fillMaxWidth().testTag("food-candidate-${c.id}").clickable { onPick(c) }) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(c.name, fontWeight = FontWeight.Medium)
@@ -190,7 +190,7 @@ fun AddFoodContent(
                         value = selected.gramsText,
                         onValueChange = onGrams,
                         label = { Text("الوزن بالجرام") },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().testTag("food-grams")
                     )
                     ChoiceRow("الوجبة", MEAL_OPTIONS, selected.meal, onMeal)
                     Text("هيتسجل " + selected.kcalForGrams + " سعرة", fontSize = 13.sp)

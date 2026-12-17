@@ -1,5 +1,6 @@
 package com.mohammad.sport.ui
 
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.CancellationException
@@ -20,22 +21,31 @@ internal object BackupIo {
         }
     } catch (e: CancellationException) {
         throw e
+    } catch (e: SecurityException) {
+        exportError("مفيش إذن للكتابة في ملف الحفظ")
+    } catch (e: IOException) {
+        exportError("تعذّرت كتابة ملف الحفظ أو إغلاقه")
     } catch (e: Exception) {
-        exportError("ماقدرناش نكتب ملف النسخة ونقفله")
+        exportError("تعذّر تجهيز النسخة أو حفظها")
     }
 
-    suspend fun importJson(openStream: () -> InputStream?, consumeJson: suspend (String) -> Unit): BackupState = try {
-        val json = openStream()?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-        if (json.isNullOrBlank()) {
-            importError("الملف فاضي")
-        } else {
+    suspend fun importJson(openStream: () -> InputStream?, consumeJson: suspend (String) -> Unit): BackupState {
+        val json = try {
+            openStream()?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            return importError("ماقدرناش نقرأ الملف")
+        }
+        if (json.isNullOrBlank()) return importError("الملف فاضي")
+        return try {
             consumeJson(json)
             BackupState("تم الاستيراد.")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            importError("ماقدرناش نستورد بيانات النسخة")
         }
-    } catch (e: CancellationException) {
-        throw e
-    } catch (e: Exception) {
-        importError("ماقدرناش نقرأ النسخة أو نستورد بياناتها")
     }
 
     private fun exportError(reason: String) = BackupState("فشل التصدير: $reason", isError = true)
