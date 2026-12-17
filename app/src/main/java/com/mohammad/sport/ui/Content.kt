@@ -88,7 +88,12 @@ fun OnboardingContent(
 }
 
 @Composable
-fun TodayContent(state: TodayState, onDelete: (String) -> Unit) {
+fun TodayContent(
+    state: TodayState,
+    onAddUsual: () -> Unit = {},
+    onSaveUsual: (String) -> Unit = {},
+    onDelete: (String) -> Unit
+) {
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Text("اليوم", fontSize = 24.sp, fontWeight = FontWeight.Bold)
@@ -109,6 +114,34 @@ fun TodayContent(state: TodayState, onDelete: (String) -> Unit) {
                 MacroCard("بروتين", state.proteinG, state.targetProteinG, Modifier.weight(1f))
                 MacroCard("كارب", state.carbsG, state.targetCarbsG, Modifier.weight(1f))
                 MacroCard("دهون", state.fatG, state.targetFatG, Modifier.weight(1f))
+            }
+        }
+        if (state.showUsualMeal) {
+            item {
+                var choosing by remember { mutableStateOf(false) }
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Text("أكلي المعتاد", style = MaterialTheme.typography.titleMedium)
+                        if (state.usualMealCount > 0) {
+                            Button(onClick = onAddUsual, enabled = !state.usualMealBusy,
+                                modifier = Modifier.testTag("usual-add")) { Text("أضف أكلي المعتاد") }
+                            Text("${state.usualMealCount} أصناف · هتتسجل لوجبة الوقت الحالي", fontSize = 12.sp)
+                        } else {
+                            Text("اختار وجبة سجلتها النهاردة عشان تضيفها تاني بضغطة.", fontSize = 12.sp)
+                        }
+                        if (state.usualMealOptions.isNotEmpty()) {
+                            TextButton(onClick = { choosing = !choosing }, enabled = !state.usualMealBusy,
+                                modifier = Modifier.testTag("usual-choose")) {
+                                Text(if (state.usualMealCount > 0) "غيّر الوجبة المعتادة" else "احفظ وجبة معتادة")
+                            }
+                        }
+                        if (choosing) state.usualMealOptions.forEach { (key, label) ->
+                            TextButton(onClick = { choosing = false; onSaveUsual(key) }, enabled = !state.usualMealBusy,
+                                modifier = Modifier.testTag("usual-save-$key")) { Text("احفظ $label كأكلي المعتاد") }
+                        }
+                        state.usualMealNote?.let { Text(it, fontSize = 12.sp) }
+                    }
+                }
             }
         }
         item { HorizontalDivider() }

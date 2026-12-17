@@ -29,7 +29,12 @@ data class TodayState(
     val targetCarbsG: Int,
     val targetFatG: Int,
     val meals: List<MealRowUi>,
-    val currentWeightKg: Double
+    val currentWeightKg: Double,
+    val showUsualMeal: Boolean = false,
+    val usualMealCount: Int = 0,
+    val usualMealBusy: Boolean = false,
+    val usualMealNote: String? = null,
+    val usualMealOptions: List<Pair<String, String>> = emptyList()
 )
 
 data class CandidateUi(
