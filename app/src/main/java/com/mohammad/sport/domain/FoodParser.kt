@@ -1,6 +1,7 @@
 package com.mohammad.sport.domain
 
 import com.mohammad.sport.data.FoodEntity
+import com.mohammad.sport.data.FoodDatasetUpgrade
 
 object ArabicText {
 
@@ -54,8 +55,9 @@ object FoodParser {
         if (qTokens.isEmpty()) return emptyList()
         val quantity = extractQuantity(norm)
 
-        val scored = foods.mapNotNull { food ->
-            val nameTokens = ArabicText.tokens(food.nameAr + " " + (food.nameEn ?: ""))
+        val scored = foods.filterNot(FoodDatasetUpgrade::isDeprecated).mapNotNull { food ->
+            val names = listOfNotNull(food.nameAr, food.nameEn) + food.aliasesAr
+            val nameTokens = names.flatMap(ArabicText::tokens).distinct()
             if (nameTokens.isEmpty()) return@mapNotNull null
             var hits = 0.0
             for (q in qTokens) {
@@ -73,7 +75,7 @@ object FoodParser {
                 hits += best
             }
             if (hits <= 0.0) return@mapNotNull null
-            val exactPhrase = norm.contains(ArabicText.normalize(food.nameAr))
+            val exactPhrase = names.map(ArabicText::normalize).any { it.isNotBlank() && (" $norm ").contains(" $it ") }
             val score = hits / qTokens.size + if (exactPhrase) 0.5 else 0.0
             FoodCandidate(food, gramsFor(food, quantity), score)
         }

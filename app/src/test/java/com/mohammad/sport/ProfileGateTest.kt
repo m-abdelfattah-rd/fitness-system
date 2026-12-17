@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -81,10 +83,14 @@ class ProfileGateTest {
         compose.onNodeWithTag("food-query").performTextReplacement("200 جرام فراخ")
         compose.onNodeWithTag("food-candidate-chicken").performClick()
         compose.onNodeWithTag("food-grams").performTextReplacement("175")
-        compose.onNodeWithText("عشا").performClick()
+        val dinner = compose.onNodeWithText("عشا")
+        dinner.performScrollTo()
+        dinner.performSemanticsAction(SemanticsActions.OnClick) { action -> assertTrue(action()) }
+        dinner.assertIsSelected()
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("food-query").assertTextContains("200 جرام فراخ")
         compose.onNodeWithTag("food-grams").assertTextContains("175")
+        dinner.assertIsSelected()
         // Exercise the restored form's save action without depending on IME/pointer routing.
         compose.onNodeWithText("سجل").performSemanticsAction(SemanticsActions.OnClick) { action ->
             assertTrue(action())

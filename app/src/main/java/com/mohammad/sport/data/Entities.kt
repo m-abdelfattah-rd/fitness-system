@@ -1,5 +1,6 @@
 package com.mohammad.sport.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -26,7 +27,11 @@ data class FoodEntity(
     val defaultPortionGrams: Double? = null,
     val portionLabel: String? = null,
     val source: String = "MANUAL",
-    val barcode: String? = null
+    val barcode: String? = null,
+    @ColumnInfo(defaultValue = "'[]'") val aliasesAr: List<String> = emptyList(),
+    @ColumnInfo(defaultValue = "'legacy'") val kind: String = "legacy",
+    val sourceNote: String? = null,
+    @ColumnInfo(defaultValue = "'إدخال يدوي'") val sourceLabel: String = "إدخال يدوي"
 )
 
 @Entity(tableName = "meal_entry")
@@ -36,7 +41,8 @@ data class MealEntryEntity(
     val meal: String,
     val foodId: String,
     val grams: Double,
-    val loggedAt: Long
+    val loggedAt: Long,
+    val nutritionFoodId: String? = null
 )
 
 @Entity(tableName = "weight_entry")
@@ -51,4 +57,12 @@ data class WeightEntryEntity(
     val bmrKcal: Int? = null,
     val source: String = "MANUAL",
     val reportImageUri: String? = null
+)
+
+@Entity(tableName = "food_dataset")
+data class FoodDatasetEntity(
+    @PrimaryKey val id: Int = 1,
+    val version: String,
+    val sourceDigestsJson: String,
+    val needsReviewIds: List<String>
 )

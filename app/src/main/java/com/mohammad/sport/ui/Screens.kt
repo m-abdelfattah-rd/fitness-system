@@ -155,7 +155,7 @@ fun TodayScreen(vm: AppViewModel) {
     var carbs = 0.0
     var fat = 0.0
     for (e in meals) {
-        val f = byId[e.foodId] ?: continue
+        val f = byId[e.nutritionFoodId ?: e.foodId] ?: continue
         val factor = e.grams / 100.0
         consumed += f.kcal100 * factor
         protein += f.protein100 * factor
@@ -174,7 +174,7 @@ fun TodayScreen(vm: AppViewModel) {
         targetCarbsG = macros.carbsG.toInt(),
         targetFatG = macros.fatG.toInt(),
         meals = meals.map { e ->
-            val f = byId[e.foodId]
+            val f = byId[e.nutritionFoodId ?: e.foodId]
             MealRowUi(
                 id = e.id,
                 name = f?.nameAr ?: "صنف محذوف",
@@ -191,11 +191,26 @@ fun TodayScreen(vm: AppViewModel) {
 @Composable
 fun AddFoodScreen(vm: AppViewModel) {
     val foods by vm.foods.collectAsStateWithLifecycle()
-    AddFoodForm(foods, onSaveFood = vm::addMeal)
+    val dataset by vm.foodDataset.collectAsStateWithLifecycle()
+    val error by vm.foodDatasetError.collectAsStateWithLifecycle()
+    val foodNames = remember(foods) { foods.associate { it.id to it.nameAr } }
+    AddFoodForm(
+        foods = foods,
+        onSaveFood = vm::addMeal,
+        datasetVersion = dataset?.version,
+        needsReview = dataset?.needsReviewIds.orEmpty().map { foodNames[it] ?: it },
+        datasetError = error
+    )
 }
 
 @Composable
-fun AddFoodForm(foods: List<FoodEntity>, onSaveFood: (FoodEntity, Double, String) -> Unit) {
+fun AddFoodForm(
+    foods: List<FoodEntity>,
+    datasetVersion: String? = null,
+    needsReview: List<String> = emptyList(),
+    datasetError: String? = null,
+    onSaveFood: (FoodEntity, Double, String) -> Unit
+) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedFoodId by rememberSaveable { mutableStateOf<String?>(null) }
     var grams by rememberSaveable { mutableStateOf("") }
@@ -208,14 +223,24 @@ fun AddFoodForm(foods: List<FoodEntity>, onSaveFood: (FoodEntity, Double, String
     val sel = foods.firstOrNull { it.id == selectedFoodId }
     val state = AddFoodState(
         query = query,
-        candidates = candidates.map { CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams.toInt()) },
+        candidates = candidates.map {
+            CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams.toInt(),
+                it.food.sourceLabel, it.food.kcal100, it.grams)
+        },
         selected = if (sel == null) null else SelectedFoodUi(
             name = sel.nameAr,
             kcal100 = sel.kcal100.toInt(),
             gramsText = grams,
             meal = meal,
-            kcalForGrams = (sel.kcal100 * (grams.toDoubleOrNull() ?: 0.0) / 100.0).toInt()
-        )
+            kcalForGrams = (sel.kcal100 * (grams.toDoubleOrNull() ?: 0.0) / 100.0).toInt(),
+            valueKind = sel.kind,
+            sourceLabel = sel.sourceLabel,
+            sourceNote = sel.sourceNote,
+            exactKcal100 = sel.kcal100
+        ),
+        datasetVersion = datasetVersion,
+        needsReview = needsReview,
+        datasetError = datasetError
     )
 
     AddFoodContent(
@@ -223,14 +248,14 @@ fun AddFoodForm(foods: List<FoodEntity>, onSaveFood: (FoodEntity, Double, String
         onQuery = { query = it; selectedFoodId = null },
         onPick = { c ->
             selectedFoodId = c.id
-            grams = c.grams.toString()
+            grams = foodNumber(c.exactGrams)
         },
         onGrams = { grams = it },
         onMeal = { meal = it },
         onSave = {
             val f = sel
             val g = grams.toDoubleOrNull() ?: 0.0
-            if (f != null && g > 0) {
+            if (f != null && g.isFinite() && g > 0) {
                 onSaveFood(f, g, meal)
                 selectedFoodId = null
                 query = ""

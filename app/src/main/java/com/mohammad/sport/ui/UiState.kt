@@ -36,7 +36,10 @@ data class CandidateUi(
     val id: String,
     val name: String,
     val kcal100: Int,
-    val grams: Int
+    val grams: Int,
+    val sourceLabel: String? = null,
+    val exactKcal100: Double = kcal100.toDouble(),
+    val exactGrams: Double = grams.toDouble()
 )
 
 data class SelectedFoodUi(
@@ -44,13 +47,20 @@ data class SelectedFoodUi(
     val kcal100: Int,
     val gramsText: String,
     val meal: String,
-    val kcalForGrams: Int
+    val kcalForGrams: Int,
+    val valueKind: String? = null,
+    val sourceLabel: String? = null,
+    val sourceNote: String? = null,
+    val exactKcal100: Double = kcal100.toDouble()
 )
 
 data class AddFoodState(
     val query: String,
     val candidates: List<CandidateUi>,
-    val selected: SelectedFoodUi?
+    val selected: SelectedFoodUi?,
+    val datasetVersion: String? = null,
+    val needsReview: List<String> = emptyList(),
+    val datasetError: String? = null
 )
 
 data class WeightState(

@@ -1,0 +1,164 @@
+package com.mohammad.sport
+
+import android.content.Context
+import androidx.room.Room
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
+import androidx.test.core.app.ApplicationProvider
+import com.mohammad.sport.data.AppDb
+import com.mohammad.sport.data.Backup
+import com.mohammad.sport.data.FoodCatalog
+import com.mohammad.sport.data.FoodDatasetUpgrade
+import com.mohammad.sport.data.FoodEntity
+import com.mohammad.sport.data.Seed
+import java.util.UUID
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.SQLiteMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class FoodDatasetMigrationTest {
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+
+    @Test fun realV1MealRowsKeepTheirSavedTotals() = runBlocking {
+        val databaseName = "food-v1-${UUID.randomUUID()}.db"
+        val legacy = ctx.assets.open("foods_ar.json").bufferedReader().use { Seed.parse(it.readText()) }
+        val catalog = ctx.assets.open("egypt-food-offline.json").bufferedReader().use { FoodCatalog.read(it.readText()) }
+        val matching = legacy.first { it.id == "f007" }
+        val edited = legacy.first { it.id == "f009" }.copy(kcal100 = 777.0)
+        val unmatched = FoodEntity("f-unknown-test", "اسم فريد مش موجود", kcal100 = 123.0,
+            protein100 = 4.0, carbs100 = 5.0, fat100 = 6.0, source = "SEED")
+        val ambiguous = FoodEntity("f-ambiguous-test", "اسم قديم للاختبار", kcal100 = 210.0,
+            protein100 = 10.0, carbs100 = 20.0, fat100 = 11.0, source = "SEED")
+        val brandedCollision = legacy.first { it.id == "f017" }
+        val testCatalog = catalog.copy(foods = catalog.foods.mapIndexed { i, row ->
+            if (i < 2) row.copy(aliasesAr = row.aliasesAr + ambiguous.nameAr) else row
+        })
+        val manual = FoodEntity("custom", "صنف المستخدم", kcal100 = 250.0, protein100 = 5.0,
+            carbs100 = 10.0, fat100 = 15.0, source = "MANUAL")
+        val config = SupportSQLiteOpenHelper.Configuration.builder(ctx).name(databaseName)
+            .callback(object : SupportSQLiteOpenHelper.Callback(1) {
+                override fun onCreate(db: SupportSQLiteDatabase) {
+                    createV1(db)
+                    for (f in listOf(matching, edited, unmatched, ambiguous, brandedCollision, manual)) {
+                        db.execSQL("INSERT INTO food VALUES (?,?,?,?,?,?,?,?,?,?,?)", arrayOf(f.id, f.nameAr,
+                            f.nameEn, f.kcal100, f.protein100, f.carbs100, f.fat100, f.defaultPortionGrams,
+                            f.portionLabel, f.source, f.barcode))
+                        db.execSQL("INSERT INTO meal_entry VALUES (?,?,?,?,?,?)",
+                            arrayOf("meal-${f.id}", 20804L, "LUNCH", f.id, 175.0, 10L))
+                    }
+                }
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = error("Unexpected upgrade")
+            }).build()
+        val baseline = FrameworkSQLiteOpenHelperFactory().create(config).use { helper ->
+            val oldMeals = helper.writableDatabase.query("""
+                SELECT f.kcal100, f.protein100, f.carbs100, f.fat100, m.grams
+                FROM meal_entry m JOIN food f ON f.id=m.foodId WHERE m.dateEpochDay=20804 ORDER BY m.id
+            """.trimIndent()).use { rows ->
+                buildList { while (rows.moveToNext()) add(List(5) { rows.getDouble(it) }) }
+            }
+            assertEquals(6, oldMeals.size)
+            (0..3).map { nutrient -> oldMeals.sumOf { it[nutrient] * it[4] / 100 } }
+        }
+        val db = Room.databaseBuilder(ctx, AppDb::class.java, databaseName)
+            .addMigrations(AppDb.MIGRATION_1_2).build()
+        try {
+            assertEquals(baseline, totals(db))
+            FoodDatasetUpgrade.install(db, legacy + listOf(unmatched, ambiguous), testCatalog)
+            assertEquals("2026-12-17.1", db.foodDatasetDao().get()?.version)
+            val meals = db.mealDao().all().associateBy { it.id }
+            val migrated = requireNotNull(meals["meal-f007"])
+            assertEquals("fdc:173424", migrated.foodId)
+            assertNotNull(migrated.nutritionFoodId)
+            assertEquals(175.0, migrated.grams, 0.0)
+            assertEquals(baseline, totals(db))
+            val stored = db.foodDao().all().associateBy { it.id }
+            assertTrue(FoodDatasetUpgrade.isDeprecated(stored.getValue(matching.id)))
+            assertEquals(edited.kcal100, stored.getValue(edited.id).kcal100, 0.0)
+            assertFalse(FoodDatasetUpgrade.isDeprecated(stored.getValue(edited.id)))
+            assertEquals(edited.id, meals.getValue("meal-${edited.id}").foodId)
+            assertFalse(FoodDatasetUpgrade.isDeprecated(stored.getValue(unmatched.id)))
+            assertEquals(unmatched.id, meals.getValue("meal-${unmatched.id}").foodId)
+            for (food in listOf(ambiguous, brandedCollision, manual)) {
+                assertEquals(food, stored.getValue(food.id))
+                assertEquals(food.id, meals.getValue("meal-${food.id}").foodId)
+            }
+            val review = db.foodDatasetDao().get()?.needsReviewIds.orEmpty()
+            assertTrue(listOf(edited.id, unmatched.id, ambiguous.id, brandedCollision.id).all { it in review })
+            assertFalse(manual.id in review)
+            assertEquals(235, stored.values.count { it.source == FoodDatasetUpgrade.V2_SOURCE })
+            FoodDatasetUpgrade.install(db, legacy + listOf(unmatched, ambiguous), testCatalog)
+            assertEquals(stored.size, db.foodDao().all().size)
+            assertEquals(baseline, totals(db))
+            println("Migration fixture: six saved meals, all daily nutrition totals unchanged, one exact ID re-pointed, edited, unmatched, ambiguous and branded-collision rows preserved for confirmation.")
+        } finally {
+            db.close()
+            ctx.deleteDatabase(databaseName)
+        }
+    }
+
+    @Test fun catalogHasSourceLabelsAndBackupsKeepPinnedNutrition() {
+        val catalog = ctx.assets.open("egypt-food-offline.json").bufferedReader().use { FoodCatalog.read(it.readText()) }
+        assertEquals(235, catalog.foods.size)
+        assertTrue(catalog.foods.all { it.sourceLabel.isNotBlank() })
+        val bread = catalog.foods.first { it.id == "eg:baladi-brown" }
+        assertTrue(bread.sourceLabel.contains("FAO"))
+        assertEquals(244.0, bread.kcal100, 0.0)
+        assertTrue(bread.aliasesAr.contains("خبز بلدي"))
+        val old = Backup.decode("{}")
+        assertEquals(1, old.schema)
+        val meal = com.mohammad.sport.data.MealEntryEntity("meal", 10, "LUNCH", bread.id, 175.0, 5, "snapshot:old")
+        val current = Backup.decode(Backup.encode(Backup.build(0, null, listOf(bread), listOf(meal), emptyList(), catalog.version)))
+        assertEquals(Backup.backupFormatVersion, current.schema)
+        assertEquals(catalog.version, current.datasetVersion)
+        assertEquals(bread, Backup.toFood(current.foods.single()))
+        assertEquals(meal, Backup.toMeal(current.meals.single()))
+    }
+
+    @Test fun schemaOneBackupRestoresSavedMealThroughProductionPath() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ctx, AppDb::class.java).build()
+        try {
+            Backup.restore(db, """{
+                "schema":1,"app":"sport-system","exportedAt":100,
+                "foods":[{"id":"f007","nameAr":"بيض مسلوق","nameEn":"boiled egg",
+                    "kcal100":155,"protein100":13,"carbs100":1.1,"fat100":11,
+                    "defaultPortionGrams":55,"portionLabel":"بيضة","source":"SEED"}],
+                "meals":[{"id":"v1-breakfast","dateEpochDay":20804,"meal":"BREAKFAST",
+                    "foodId":"f007","grams":100,"loggedAt":100}]
+            }""".trimIndent())
+            assertEquals(listOf(155.0, 13.0, 1.1, 11.0), totals(db))
+            val saved = db.mealDao().all().single()
+            assertEquals("v1-breakfast", saved.id)
+            assertEquals("f007", saved.foodId)
+            assertNotNull(saved.nutritionFoodId)
+        } finally {
+            db.close()
+        }
+    }
+
+    private suspend fun totals(db: AppDb): List<Double> {
+        val byId = db.foodDao().all().associateBy { it.id }
+        val meals = db.mealDao().all().sortedBy { it.id }
+        return (0..3).map { field -> meals.sumOf { meal ->
+            val food = byId.getValue(meal.nutritionFoodId ?: meal.foodId)
+            listOf(food.kcal100, food.protein100, food.carbs100, food.fat100)[field] * meal.grams / 100
+        } }
+    }
+
+    private fun createV1(db: SupportSQLiteDatabase) {
+        db.execSQL("CREATE TABLE profile (id INTEGER NOT NULL PRIMARY KEY, sex TEXT NOT NULL, birthYear INTEGER NOT NULL, heightCm REAL NOT NULL, activity TEXT NOT NULL, goal TEXT NOT NULL, targetKcalOverride INTEGER)")
+        db.execSQL("CREATE TABLE food (id TEXT NOT NULL PRIMARY KEY, nameAr TEXT NOT NULL, nameEn TEXT, kcal100 REAL NOT NULL, protein100 REAL NOT NULL, carbs100 REAL NOT NULL, fat100 REAL NOT NULL, defaultPortionGrams REAL, portionLabel TEXT, source TEXT NOT NULL, barcode TEXT)")
+        db.execSQL("CREATE TABLE meal_entry (id TEXT NOT NULL PRIMARY KEY, dateEpochDay INTEGER NOT NULL, meal TEXT NOT NULL, foodId TEXT NOT NULL, grams REAL NOT NULL, loggedAt INTEGER NOT NULL)")
+        db.execSQL("CREATE TABLE weight_entry (id TEXT NOT NULL PRIMARY KEY, dateEpochDay INTEGER NOT NULL, weightKg REAL NOT NULL, bodyFatPct REAL, musclePct REAL, waterPct REAL, boneKg REAL, bmrKcal INTEGER, source TEXT NOT NULL, reportImageUri TEXT)")
+    }
+}

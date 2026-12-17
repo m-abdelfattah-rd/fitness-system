@@ -3,16 +3,23 @@ package com.mohammad.sport.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import com.mohammad.sport.data.AppDb
 import com.mohammad.sport.data.Backup
 import com.mohammad.sport.data.FoodEntity
+import com.mohammad.sport.data.FoodCatalog
+import com.mohammad.sport.data.FoodDatasetEntity
+import com.mohammad.sport.data.FoodDatasetUpgrade
 import com.mohammad.sport.data.MealEntryEntity
 import com.mohammad.sport.data.ProfileEntity
 import com.mohammad.sport.data.Seed
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.domain.Macros
 import com.mohammad.sport.domain.Nutrition
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -48,13 +55,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val weights: StateFlow<List<WeightEntryEntity>> =
         db.weightDao().flowAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val foodDataset: StateFlow<FoodDatasetEntity?> = db.foodDatasetDao().flow()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val foodError = MutableStateFlow<String?>(null)
+    val foodDatasetError: StateFlow<String?> = foodError.asStateFlow()
+
     init {
         viewModelScope.launch {
-            if (db.foodDao().count() == 0) {
-                runCatching {
-                    val text = ctx.assets.open("foods_ar.json").bufferedReader().use { it.readText() }
-                    db.foodDao().insertAll(Seed.parse(text))
+            try {
+                withContext(Dispatchers.IO) {
+                    val legacy = ctx.assets.open("foods_ar.json").bufferedReader().use { Seed.parse(it.readText()) }
+                    val catalog = ctx.assets.open("egypt-food-offline.json").bufferedReader().use { FoodCatalog.read(it.readText()) }
+                    FoodDatasetUpgrade.install(db, legacy, catalog)
                 }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                foodError.value = "تعذّر تحديث قاعدة الأكل. الأكل والوجبات اللي عندك محفوظين."
             }
         }
     }
@@ -67,16 +84,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun addMeal(food: FoodEntity, grams: Double, meal: String) {
         viewModelScope.launch {
-            db.mealDao().insert(
-                MealEntryEntity(
-                    id = UUID.randomUUID().toString(),
-                    dateEpochDay = today.value,
-                    meal = meal,
-                    foodId = food.id,
-                    grams = grams,
-                    loggedAt = System.currentTimeMillis()
+            db.withTransaction {
+                val snapshotId = FoodDatasetUpgrade.snapshot(db.foodDao(), food)
+                db.mealDao().insert(
+                    MealEntryEntity(
+                        id = UUID.randomUUID().toString(),
+                        dateEpochDay = today.value,
+                        meal = meal,
+                        foodId = food.id,
+                        grams = grams,
+                        loggedAt = System.currentTimeMillis(),
+                        nutritionFoodId = snapshotId
+                    )
                 )
-            )
+            }
         }
     }
 
@@ -101,7 +122,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun consumedToday(): Double {
         val byId = foods.value.associateBy { it.id }
         return meals.value.sumOf { entry ->
-            val food = byId[entry.foodId]
+            val food = byId[entry.nutritionFoodId ?: entry.foodId]
             if (food == null) 0.0 else food.kcal100 * entry.grams / 100.0
         }
     }
@@ -109,23 +130,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun weightTrendKgPerWeek(): Double? =
         Nutrition.weightTrendKgPerWeek(weights.value.map { it.dateEpochDay to it.weightKg })
 
-    suspend fun exportJson(): String = Backup.encode(
-        Backup.build(
+    suspend fun exportJson(): String = db.withTransaction {
+        Backup.encode(Backup.build(
             now = System.currentTimeMillis(),
             profile = db.profileDao().get(),
             foods = db.foodDao().all(),
             meals = db.mealDao().all(),
-            weights = db.weightDao().all()
-        )
-    )
-
-    suspend fun importJson(text: String) {
-        val file = Backup.decode(text)
-        file.profile?.let { db.profileDao().upsert(Backup.toProfile(it)) }
-        if (file.foods.isNotEmpty()) {
-            db.foodDao().insertAll(file.foods.map { Backup.toFood(it) })
-        }
-        file.meals.forEach { db.mealDao().insert(Backup.toMeal(it)) }
-        file.weights.forEach { db.weightDao().insert(Backup.toWeight(it)) }
+            weights = db.weightDao().all(),
+            datasetVersion = db.foodDatasetDao().get()?.version
+        ))
     }
+
+    suspend fun importJson(text: String) = Backup.restore(db, text)
 }
