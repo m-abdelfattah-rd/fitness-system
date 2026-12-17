@@ -121,10 +121,10 @@ private fun String.toWesternDigits(): String = map { c ->
         in '٠'..'٩' -> '0' + (c - '٠')
         in '۰'..'۹' -> '0' + (c - '۰')
         '٫' -> '.'
-        '٬' -> ','
+        '٬' -> '\u0000'
         else -> c
     }
-}.joinToString("")
+}.joinToString("").replace("\u0000", "")
 
 private fun String.toDoubleOrNullAr(): Double? = toWesternDigits().replace(',', '.').toDoubleOrNull()
 private fun String.toIntOrNullAr(): Int? = toWesternDigits().toIntOrNull()
