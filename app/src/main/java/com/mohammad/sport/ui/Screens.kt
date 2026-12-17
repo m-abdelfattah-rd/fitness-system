@@ -20,6 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -27,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.domain.FoodParser
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -101,9 +104,27 @@ private fun AppHome(vm: AppViewModel) {
     }
 }
 
+private val OnboardingDraftSaver = listSaver<OnboardingState, String>(
+    save = { listOf(it.sex, it.birthYear, it.heightCm, it.activity, it.goal) },
+    restore = { OnboardingState(it[0], it[1], it[2], it[3], it[4]) }
+)
+
 @Composable
 fun OnboardingScreen(vm: AppViewModel) {
-    var state by remember { mutableStateOf(OnboardingState()) }
+    OnboardingForm { state ->
+        vm.saveProfile(
+            sex = state.sex,
+            birthYear = state.birthYear.toIntOrNull() ?: 2003,
+            heightCm = state.heightCm.toDoubleOrNull() ?: 175.0,
+            activity = state.activity,
+            goal = state.goal
+        )
+    }
+}
+
+@Composable
+fun OnboardingForm(onStart: (OnboardingState) -> Unit) {
+    var state by rememberSaveable(stateSaver = OnboardingDraftSaver) { mutableStateOf(OnboardingState()) }
     OnboardingContent(
         state = state,
         onSex = { state = state.copy(sex = it) },
@@ -111,15 +132,7 @@ fun OnboardingScreen(vm: AppViewModel) {
         onHeight = { state = state.copy(heightCm = it) },
         onActivity = { state = state.copy(activity = it) },
         onGoal = { state = state.copy(goal = it) },
-        onStart = {
-            vm.saveProfile(
-                sex = state.sex,
-                birthYear = state.birthYear.toIntOrNull() ?: 2003,
-                heightCm = state.heightCm.toDoubleOrNull() ?: 175.0,
-                activity = state.activity,
-                goal = state.goal
-            )
-        }
+        onStart = { onStart(state) }
     )
 }
 
@@ -226,6 +239,8 @@ fun AddFoodScreen(vm: AppViewModel) {
 @Composable
 fun WeightScreen(vm: AppViewModel) {
     val weights by vm.weights.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
     var weight by remember { mutableStateOf("") }
     var fat by remember { mutableStateOf("") }
     var muscle by remember { mutableStateOf("") }
@@ -267,28 +282,40 @@ fun WeightScreen(vm: AppViewModel) {
         onPickImage = { picker.launch("image/*") },
         onSave = {
             val w = weight.toDoubleOrNull()
-            if (w != null && w > 20) {
-                vm.saveWeight(
-                    WeightEntryEntity(
-                        id = UUID.randomUUID().toString(),
-                        dateEpochDay = LocalDate.now().toEpochDay(),
-                        weightKg = w,
-                        bodyFatPct = fat.toDoubleOrNull(),
-                        musclePct = muscle.toDoubleOrNull(),
-                        waterPct = water.toDoubleOrNull(),
-                        boneKg = bone.toDoubleOrNull(),
-                        bmrKcal = bmr.toIntOrNull(),
-                        source = if (imageUri != null) "HUAWEI_IMAGE" else "MANUAL",
-                        reportImageUri = imageUri
-                    )
+            if (!saving && w != null && w > 20) {
+                val attachedImage = imageUri
+                val entry = WeightEntryEntity(
+                    id = UUID.randomUUID().toString(),
+                    dateEpochDay = LocalDate.now().toEpochDay(),
+                    weightKg = w,
+                    bodyFatPct = fat.toDoubleOrNull(),
+                    musclePct = muscle.toDoubleOrNull(),
+                    waterPct = water.toDoubleOrNull(),
+                    boneKg = bone.toDoubleOrNull(),
+                    bmrKcal = bmr.toIntOrNull(),
+                    source = if (attachedImage != null) "HUAWEI_IMAGE" else "MANUAL",
+                    reportImageUri = attachedImage
                 )
-                weight = ""
-                fat = ""
-                muscle = ""
-                water = ""
-                bone = ""
-                bmr = ""
-                note = "اتسجل بعد التأكيد."
+                saving = true
+                scope.launch {
+                    try {
+                        vm.saveWeight(entry)
+                        weight = ""
+                        fat = ""
+                        muscle = ""
+                        water = ""
+                        bone = ""
+                        bmr = ""
+                        imageUri = null
+                        note = "اتسجل بعد التأكيد."
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        note = "الوزن ما اتحفظش. جرّب تاني."
+                    } finally {
+                        saving = false
+                    }
+                }
             }
         }
     )
