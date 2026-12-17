@@ -59,4 +59,11 @@ class FoodParserTest {
         assertEquals(egg.id, FoodParser.parse("2 بَيض", listOf(rice, egg)).first().food.id)
         assertEquals(rice.id, FoodParser.parse("أبيض", listOf(egg, rice)).first().food.id)
     }
+
+    @Test
+    fun fractionalCountTimesPortion() {
+        // regression: "0.5 بيض" used to become 0.5 raw grams
+        val r = FoodParser.parse("0.5 بيض", foods)
+        assertEquals(27.5, r.first().grams, 0.01)
+    }
 }

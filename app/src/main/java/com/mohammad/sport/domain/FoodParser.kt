@@ -88,7 +88,7 @@ object FoodParser {
         val unitGrams = quantity.unitGrams
         return when {
             unitGrams != null -> quantity.value * unitGrams
-            quantity.value in 1.0..20.0 -> quantity.value * portion
+            quantity.value in 0.0..20.0 -> quantity.value * portion
             else -> quantity.value
         }
     }
