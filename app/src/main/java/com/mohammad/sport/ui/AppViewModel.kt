@@ -18,6 +18,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -30,8 +31,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val db = AppDb.get(app)
     private val ctx = app.applicationContext
 
-    val profile: StateFlow<ProfileEntity?> =
-        db.profileDao().flow().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val profileLoad: StateFlow<ProfileLoadState> = db.profileDao().flow()
+        .map<ProfileEntity?, ProfileLoadState> { ProfileLoadState.Loaded(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, ProfileLoadState.Loading)
 
     private val today = MutableStateFlow(LocalDate.now().toEpochDay())
     val todayEpochDay: StateFlow<Long> = today.asStateFlow()
@@ -82,8 +84,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { db.mealDao().delete(id) }
     }
 
-    fun saveWeight(entry: WeightEntryEntity) {
-        viewModelScope.launch { db.weightDao().insert(entry) }
+    suspend fun saveWeight(entry: WeightEntryEntity) {
+        db.weightDao().insert(entry)
     }
 
     fun latestWeightKg(): Double? = weights.value.firstOrNull()?.weightKg

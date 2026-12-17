@@ -20,6 +20,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -27,19 +29,40 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.domain.FoodParser
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.UUID
 
 @Composable
-fun AppRoot(vm: AppViewModel) {
-    val profile by vm.profile.collectAsStateWithLifecycle()
-    var tab by remember { mutableStateOf("today") }
-    val p = profile
-    if (p == null) {
-        OnboardingScreen(vm)
-        return
+fun ProfileGate(
+    state: ProfileLoadState,
+    onboarding: @Composable () -> Unit,
+    home: @Composable () -> Unit
+) {
+    when (state) {
+        ProfileLoadState.Loading -> Box(Modifier.fillMaxSize())
+        is ProfileLoadState.Loaded -> {
+            if (state.profile == null) onboarding() else home()
+        }
     }
+}
+
+@Composable
+fun AppRoot(vm: AppViewModel) {
+    val profileLoad by vm.profileLoad.collectAsStateWithLifecycle()
+    ProfileGate(
+        state = profileLoad,
+        onboarding = { OnboardingScreen(vm) },
+        home = { AppHome(vm) }
+    )
+}
+
+@Composable
+private fun AppHome(vm: AppViewModel) {
+    var tab by rememberSaveable { mutableStateOf("today") }
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -81,9 +104,27 @@ fun AppRoot(vm: AppViewModel) {
     }
 }
 
+private val OnboardingDraftSaver = listSaver<OnboardingState, String>(
+    save = { listOf(it.sex, it.birthYear, it.heightCm, it.activity, it.goal) },
+    restore = { OnboardingState(it[0], it[1], it[2], it[3], it[4]) }
+)
+
 @Composable
 fun OnboardingScreen(vm: AppViewModel) {
-    var state by remember { mutableStateOf(OnboardingState()) }
+    OnboardingForm { state ->
+        vm.saveProfile(
+            sex = state.sex,
+            birthYear = state.birthYear.toIntOrNull() ?: 2003,
+            heightCm = state.heightCm.toDoubleOrNull() ?: 175.0,
+            activity = state.activity,
+            goal = state.goal
+        )
+    }
+}
+
+@Composable
+fun OnboardingForm(onStart: (OnboardingState) -> Unit) {
+    var state by rememberSaveable(stateSaver = OnboardingDraftSaver) { mutableStateOf(OnboardingState()) }
     OnboardingContent(
         state = state,
         onSex = { state = state.copy(sex = it) },
@@ -91,26 +132,18 @@ fun OnboardingScreen(vm: AppViewModel) {
         onHeight = { state = state.copy(heightCm = it) },
         onActivity = { state = state.copy(activity = it) },
         onGoal = { state = state.copy(goal = it) },
-        onStart = {
-            vm.saveProfile(
-                sex = state.sex,
-                birthYear = state.birthYear.toIntOrNull() ?: 2003,
-                heightCm = state.heightCm.toDoubleOrNull() ?: 175.0,
-                activity = state.activity,
-                goal = state.goal
-            )
-        }
+        onStart = { onStart(state) }
     )
 }
 
 @Composable
 fun TodayScreen(vm: AppViewModel) {
-    val profile by vm.profile.collectAsStateWithLifecycle()
+    val profileLoad by vm.profileLoad.collectAsStateWithLifecycle()
     val meals by vm.meals.collectAsStateWithLifecycle()
     val foods by vm.foods.collectAsStateWithLifecycle()
     val weights by vm.weights.collectAsStateWithLifecycle()
 
-    val p = profile ?: return
+    val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return
     val weight = weights.firstOrNull()?.weightKg ?: 80.0
     val targetAndMacros = vm.computedTarget(p, weight)
     val target = targetAndMacros.first
@@ -158,16 +191,21 @@ fun TodayScreen(vm: AppViewModel) {
 @Composable
 fun AddFoodScreen(vm: AppViewModel) {
     val foods by vm.foods.collectAsStateWithLifecycle()
-    var query by remember { mutableStateOf("") }
-    var selected by remember { mutableStateOf<FoodEntity?>(null) }
-    var grams by remember { mutableStateOf("") }
-    var meal by remember { mutableStateOf("LUNCH") }
+    AddFoodForm(foods, onSaveFood = vm::addMeal)
+}
+
+@Composable
+fun AddFoodForm(foods: List<FoodEntity>, onSaveFood: (FoodEntity, Double, String) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    var selectedFoodId by rememberSaveable { mutableStateOf<String?>(null) }
+    var grams by rememberSaveable { mutableStateOf("") }
+    var meal by rememberSaveable { mutableStateOf("LUNCH") }
 
     val candidates = remember(query, foods) {
         if (query.isBlank()) emptyList() else FoodParser.parse(query, foods, 8)
     }
 
-    val sel = selected
+    val sel = foods.firstOrNull { it.id == selectedFoodId }
     val state = AddFoodState(
         query = query,
         candidates = candidates.map { CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams.toInt()) },
@@ -182,38 +220,40 @@ fun AddFoodScreen(vm: AppViewModel) {
 
     AddFoodContent(
         state = state,
-        onQuery = { query = it; selected = null },
+        onQuery = { query = it; selectedFoodId = null },
         onPick = { c ->
-            selected = foods.firstOrNull { it.id == c.id }
+            selectedFoodId = c.id
             grams = c.grams.toString()
         },
         onGrams = { grams = it },
         onMeal = { meal = it },
         onSave = {
-            val f = selected
+            val f = sel
             val g = grams.toDoubleOrNull() ?: 0.0
             if (f != null && g > 0) {
-                vm.addMeal(f, g, meal)
-                selected = null
+                onSaveFood(f, g, meal)
+                selectedFoodId = null
                 query = ""
                 grams = ""
             }
         },
-        onBack = { selected = null }
+        onBack = { selectedFoodId = null }
     )
 }
 
 @Composable
 fun WeightScreen(vm: AppViewModel) {
     val weights by vm.weights.collectAsStateWithLifecycle()
-    var weight by remember { mutableStateOf("") }
-    var fat by remember { mutableStateOf("") }
-    var muscle by remember { mutableStateOf("") }
-    var water by remember { mutableStateOf("") }
-    var bone by remember { mutableStateOf("") }
-    var bmr by remember { mutableStateOf("") }
-    var imageUri by remember { mutableStateOf<String?>(null) }
-    var note by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
+    var weight by rememberSaveable { mutableStateOf("") }
+    var fat by rememberSaveable { mutableStateOf("") }
+    var muscle by rememberSaveable { mutableStateOf("") }
+    var water by rememberSaveable { mutableStateOf("") }
+    var bone by rememberSaveable { mutableStateOf("") }
+    var bmr by rememberSaveable { mutableStateOf("") }
+    var imageUri by rememberSaveable { mutableStateOf<String?>(null) }
+    var note by rememberSaveable { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -247,28 +287,40 @@ fun WeightScreen(vm: AppViewModel) {
         onPickImage = { picker.launch("image/*") },
         onSave = {
             val w = weight.toDoubleOrNull()
-            if (w != null && w > 20) {
-                vm.saveWeight(
-                    WeightEntryEntity(
-                        id = UUID.randomUUID().toString(),
-                        dateEpochDay = LocalDate.now().toEpochDay(),
-                        weightKg = w,
-                        bodyFatPct = fat.toDoubleOrNull(),
-                        musclePct = muscle.toDoubleOrNull(),
-                        waterPct = water.toDoubleOrNull(),
-                        boneKg = bone.toDoubleOrNull(),
-                        bmrKcal = bmr.toIntOrNull(),
-                        source = if (imageUri != null) "HUAWEI_IMAGE" else "MANUAL",
-                        reportImageUri = imageUri
-                    )
+            if (!saving && w != null && w > 20) {
+                val attachedImage = imageUri
+                val entry = WeightEntryEntity(
+                    id = UUID.randomUUID().toString(),
+                    dateEpochDay = LocalDate.now().toEpochDay(),
+                    weightKg = w,
+                    bodyFatPct = fat.toDoubleOrNull(),
+                    musclePct = muscle.toDoubleOrNull(),
+                    waterPct = water.toDoubleOrNull(),
+                    boneKg = bone.toDoubleOrNull(),
+                    bmrKcal = bmr.toIntOrNull(),
+                    source = if (attachedImage != null) "HUAWEI_IMAGE" else "MANUAL",
+                    reportImageUri = attachedImage
                 )
-                weight = ""
-                fat = ""
-                muscle = ""
-                water = ""
-                bone = ""
-                bmr = ""
-                note = "اتسجل بعد التأكيد."
+                saving = true
+                scope.launch {
+                    try {
+                        vm.saveWeight(entry)
+                        weight = ""
+                        fat = ""
+                        muscle = ""
+                        water = ""
+                        bone = ""
+                        bmr = ""
+                        imageUri = null
+                        note = "اتسجل بعد التأكيد."
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        note = "الوزن ما اتحفظش. جرّب تاني."
+                    } finally {
+                        saving = false
+                    }
+                }
             }
         }
     )
@@ -278,34 +330,52 @@ fun WeightScreen(vm: AppViewModel) {
 fun BackupScreen(vm: AppViewModel) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var msg by remember { mutableStateOf("") }
+    var state by remember { mutableStateOf(BackupState()) }
+    var pending by remember { mutableStateOf(false) }
 
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) {
+        if (uri == null) {
+            pending = false
+        } else {
             scope.launch {
-                val json = vm.exportJson()
-                val ok = runCatching {
-                    ctx.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
-                }.isSuccess
-                msg = if (ok) "اتعمل نسخة احتياطية (" + json.length + " حرف)." else "فشل التصدير."
+                try {
+                    state = withContext(Dispatchers.IO) {
+                        BackupIo.exportJson(vm::exportJson) { ctx.contentResolver.openOutputStream(uri) }
+                    }
+                } finally {
+                    pending = false
+                }
             }
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
+        if (uri == null) {
+            pending = false
+        } else {
             scope.launch {
-                val ok = runCatching {
-                    val text = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
-                    vm.importJson(text)
-                }.isSuccess
-                msg = if (ok) "تم الاستيراد." else "فشل الاستيراد."
+                try {
+                    state = withContext(Dispatchers.IO) {
+                        BackupIo.importJson({ ctx.contentResolver.openInputStream(uri) }, vm::importJson)
+                    }
+                } finally {
+                    pending = false
+                }
             }
         }
     }
 
     BackupContent(
-        state = BackupState(msg),
-        onExport = { exporter.launch("sport-backup.json") },
-        onImport = { importer.launch(arrayOf("application/json", "*/*")) }
+        state = state,
+        onExport = {
+            state = BackupState()
+            pending = true
+            exporter.launch("sport-backup.json")
+        },
+        onImport = {
+            state = BackupState()
+            pending = true
+            importer.launch(arrayOf("application/json", "*/*"))
+        },
+        enabled = !pending
     )
 }

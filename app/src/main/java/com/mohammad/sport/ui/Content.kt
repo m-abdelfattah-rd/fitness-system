@@ -24,6 +24,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,8 +67,8 @@ fun OnboardingContent(
         Text("منظومتي", fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text("بياناتك الأساسية مرة واحدة، وبعدها كل حاجة أوتوماتيك.", fontSize = 14.sp)
         ChoiceRow("النوع", listOf("MALE" to "ذكر", "FEMALE" to "أنثى"), state.sex, onSex)
-        OutlinedTextField(state.birthYear, onYear, label = { Text("سنة الميلاد") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.heightCm, onHeight, label = { Text("الطول سم") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.birthYear, onYear, label = { Text("سنة الميلاد") }, modifier = Modifier.fillMaxWidth().testTag("onboarding-year"))
+        OutlinedTextField(state.heightCm, onHeight, label = { Text("الطول سم") }, modifier = Modifier.fillMaxWidth().testTag("onboarding-height"))
         ChoiceRow(
             "النشاط",
             listOf("SEDENTARY" to "قليل", "LIGHT" to "خفيف", "MODERATE" to "متوسط", "ACTIVE" to "عالي"),
@@ -162,13 +164,13 @@ fun AddFoodContent(
             value = state.query,
             onValueChange = onQuery,
             label = { Text("اكتب الأكل، مثلا: 200 جرام فراخ") },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().testTag("food-query")
         )
         val selected = state.selected
         if (selected == null) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(state.candidates) { c ->
-                    Card(Modifier.fillMaxWidth().clickable { onPick(c) }) {
+                    Card(Modifier.fillMaxWidth().testTag("food-candidate-${c.id}").clickable { onPick(c) }) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(c.name, fontWeight = FontWeight.Medium)
@@ -188,7 +190,7 @@ fun AddFoodContent(
                         value = selected.gramsText,
                         onValueChange = onGrams,
                         label = { Text("الوزن بالجرام") },
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().testTag("food-grams")
                     )
                     ChoiceRow("الوجبة", MEAL_OPTIONS, selected.meal, onMeal)
                     Text("هيتسجل " + selected.kcalForGrams + " سعرة", fontSize = 13.sp)
@@ -238,12 +240,15 @@ fun WeightContent(
 }
 
 @Composable
-fun BackupContent(state: BackupState, onExport: () -> Unit, onImport: () -> Unit) {
+fun BackupContent(state: BackupState, onExport: () -> Unit, onImport: () -> Unit, enabled: Boolean = true) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("النسخ الاحتياطي", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text("كل بياناتك على الموبايل بس. صدّر نسخة كل أسبوع واحفظها على اللابتوب أو جوجل درايف.", fontSize = 13.sp)
-        Button(onClick = onExport, modifier = Modifier.fillMaxWidth()) { Text("تصدير نسخة") }
-        Button(onClick = onImport, modifier = Modifier.fillMaxWidth()) { Text("استيراد نسخة") }
-        if (state.message.isNotBlank()) Text(state.message, fontSize = 13.sp)
+        Button(onClick = onExport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("تصدير نسخة") }
+        Button(onClick = onImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("استيراد نسخة") }
+        if (state.message.isNotBlank()) {
+            val color = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+            Text(state.message, fontSize = 13.sp, color = color)
+        }
     }
 }
