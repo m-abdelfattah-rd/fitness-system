@@ -23,13 +23,27 @@ jobs:
         run: |
           set -e
           SDK="$HOME/android-sdk"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/fitness-android"
+          mkdir -p "$ANDROID_USER_HOME"
+          printf 'ANDROID_USER_HOME=%s\n' "$ANDROID_USER_HOME" >> "$GITHUB_ENV"
           mkdir -p "$SDK/cmdline-tools"
           cd "$SDK/cmdline-tools"
-          curl -sSLo cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          curl --fail --show-error --silent --location --retry 3 --retry-all-errors -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
           unzip -q cmdtools.zip
           mv cmdline-tools latest 2>/dev/null || true
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
-          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "platforms;android-34" "build-tools;35.0.0" "build-tools;34.0.0"
+          image="system-images;android-34;default;x86_64"
+          install_ok=0
+          for attempt in 1 2 3; do
+            if "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "emulator" "$image" &&
+                test -s "$SDK/platforms/android-34/android.jar" && test -x "$SDK/build-tools/34.0.0/aapt2" &&
+                test -x "$SDK/emulator/emulator" && test -s "$SDK/system-images/android-34/default/x86_64/system.img"; then
+              install_ok=1
+              break
+            fi
+            sleep "$((5 * attempt))"
+          done
+          test "$install_ok" = '1'
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
 
@@ -44,14 +58,6 @@ jobs:
       - name: Assemble debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Upload APK
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: warn
-
       - name: Upload screenshots and test reports
         if: always()
         uses: actions/upload-artifact@v4
@@ -61,4 +67,84 @@ jobs:
             app/build/outputs/roborazzi/*.png
             app/build/test-results/testDebugUnitTest/*.xml
             app/build/reports/tests/testDebugUnitTest/**
+          if-no-files-found: warn
+
+      - name: Real Android offline exercise playback
+        timeout-minutes: 18
+        run: |
+          set -euo pipefail
+          evidence="$PWD/app/build/device-evidence"
+          mkdir -p "$evidence"
+          image="system-images;android-34;default;x86_64"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/fitness-android"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          avd_path="$ANDROID_AVD_HOME/offline-proof.avd"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --force --name offline-proof --package "$image" --path "$avd_path"
+          test -s "$avd_path/config.ini"
+          if [ ! -s "$ANDROID_AVD_HOME/offline-proof.ini" ]; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-34\n' "$avd_path" > "$ANDROID_AVD_HOME/offline-proof.ini"
+          fi
+          "$ANDROID_HOME/emulator/emulator" -list-avds | tee "$evidence/avds.txt"
+          grep -Fx offline-proof "$evidence/avds.txt"
+          test -c /dev/kvm
+          sudo chmod a+rw /dev/kvm
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          "$ANDROID_HOME/emulator/emulator" -avd offline-proof -no-window -no-audio -no-snapshot -no-boot-anim -camera-back none -camera-front none -gpu swiftshader_indirect -memory 2048 -cores 2 > "$evidence/emulator.log" 2>&1 &
+          emulator_pid=$!
+          trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
+          sleep 3
+          if ! kill -0 "$emulator_pid" 2>/dev/null; then cat "$evidence/emulator.log"; exit 1; fi
+          timeout 420 adb wait-for-device
+          for ((i=0; i<60; i++)); do
+            if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = '1' ]; then break; fi
+            sleep 3
+          done
+          test "$(adb shell getprop sys.boot_completed | tr -d '\r')" = '1'
+          adb shell input keyevent 82
+          adb shell wm size 900x1700
+          adb shell wm density 360
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb shell svc data disable || true
+          adb shell settings get global airplane_mode_on | tee "$evidence/airplane-mode.txt"
+          adb shell settings get global wifi_on | tee "$evidence/wifi-mode.txt"
+          test "$(tr -d '\r\n' < "$evidence/airplane-mode.txt")" = '1'
+          test "$(tr -d '\r\n' < "$evidence/wifi-mode.txt")" = '0'
+          adb uninstall com.mohammad.sport.test || true
+          adb uninstall com.mohammad.sport || true
+          status=0
+          gradle :app:connectedDebugAndroidTest --no-daemon --stacktrace \
+            -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || status=$?
+          adb shell pm path com.mohammad.sport | tee "$evidence/installed-app.txt"
+          grep -q '^package:' "$evidence/installed-app.txt" || status=1
+          for name in 14-exercise-playing-offline 15-exercise-attribution-offline 16-exercise-animation-offline; do
+            if adb exec-out run-as com.mohammad.sport cat "files/android-test-artifacts/$name.png" > "$evidence/$name.png" &&
+                file -b "$evidence/$name.png" | grep -q '^PNG image data'; then
+              printf 'Verified PNG: %s\n' "$name"
+            else
+              rm -f "$evidence/$name.png"
+              status=1
+            fi
+          done
+          exit "$status"
+
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
+      - name: Upload device playback evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-exercise-device-proof
+          path: |
+            app/build/device-evidence/*
+            app/build/outputs/androidTest-results/connected/**/*.xml
+            app/build/reports/androidTests/connected/**
           if-no-files-found: warn
