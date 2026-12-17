@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
@@ -29,6 +30,10 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -148,6 +153,18 @@ fun ProgressBar(fraction: Float) {
     }
 }
 
+internal fun foodNumber(value: Double): String = java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+
+private fun foodValueLabel(kind: String): String = when (kind) {
+    "direct" -> "قيمة مباشرة من المصدر"
+    "branded_label" -> "بطاقة المنتج"
+    "proxy" -> "مرجع بديل"
+    "lab_basis_conversion" -> "تحويل تحليل معملي"
+    "label_derived" -> "قيمة مشتقة من بيانات المصدر"
+    "recipe_estimate" -> "تقدير لوصفة مرجعية"
+    else -> "قيمة مرجعية"
+}
+
 @Composable
 fun AddFoodContent(
     state: AddFoodState,
@@ -158,8 +175,23 @@ fun AddFoodContent(
     onSave: () -> Unit,
     onBack: () -> Unit
 ) {
+    var reviewExpanded by remember { mutableStateOf(false) }
+    var noteExpanded by remember(state.selected?.name, state.selected?.sourceLabel) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("إضافة أكل", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        state.datasetError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+        state.datasetVersion?.let { Text("إصدار قاعدة الأكل: $it", fontSize = 11.sp) }
+        if (state.needsReview.isNotEmpty() && state.selected == null) {
+            TextButton(onClick = { reviewExpanded = !reviewExpanded }) {
+                Text(if (reviewExpanded) "إخفاء قائمة المراجعة" else "أصناف قديمة محتاجة تأكيد (${state.needsReview.size})")
+            }
+            if (reviewExpanded) {
+                Column(Modifier.height(100.dp).verticalScroll(rememberScrollState())) {
+                    Text("الأصناف دي ما اتبدلتش تلقائيًا في وجباتك.", fontSize = 12.sp)
+                    state.needsReview.forEach { Text(it, fontSize = 12.sp) }
+                }
+            }
+        }
         OutlinedTextField(
             value = state.query,
             onValueChange = onQuery,
@@ -174,9 +206,10 @@ fun AddFoodContent(
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(c.name, fontWeight = FontWeight.Medium)
-                                Text(c.kcal100.toString() + " سعرة / 100 جم", fontSize = 12.sp)
+                                Text(foodNumber(c.exactKcal100) + " سعرة / 100 جم", fontSize = 12.sp)
+                                c.sourceLabel?.let { Text(it, fontSize = 11.sp) }
                             }
-                            Text(c.grams.toString() + " جم", fontSize = 12.sp)
+                            Text(foodNumber(c.exactGrams) + " جم", fontSize = 12.sp)
                         }
                     }
                 }
@@ -185,7 +218,18 @@ fun AddFoodContent(
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(selected.name, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(selected.kcal100.toString() + " سعرة / 100 جم", fontSize = 12.sp)
+                    Text(foodNumber(selected.exactKcal100) + " سعرة / 100 جم", fontSize = 12.sp)
+                    selected.valueKind?.let { kind ->
+                        AssistChip(
+                            onClick = { noteExpanded = !noteExpanded },
+                            label = { Text(foodValueLabel(kind)) },
+                            modifier = Modifier.testTag("food-value-type")
+                        )
+                    }
+                    selected.sourceLabel?.let { Text("المصدر: $it", fontSize = 11.sp) }
+                    if (noteExpanded) selected.sourceNote?.let {
+                        Text(it, fontSize = 11.sp, modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState()))
+                    }
                     OutlinedTextField(
                         value = selected.gramsText,
                         onValueChange = onGrams,
