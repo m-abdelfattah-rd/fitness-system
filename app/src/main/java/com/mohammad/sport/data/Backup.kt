@@ -26,7 +26,11 @@ data class FoodDto(
     val defaultPortionGrams: Double? = null,
     val portionLabel: String? = null,
     val source: String = "MANUAL",
-    val barcode: String? = null
+    val barcode: String? = null,
+    val aliasesAr: List<String> = emptyList(),
+    val kind: String = "legacy",
+    val sourceNote: String? = null,
+    val sourceLabel: String = "إدخال يدوي"
 )
 
 @Serializable
@@ -36,7 +40,8 @@ data class MealDto(
     val meal: String,
     val foodId: String,
     val grams: Double,
-    val loggedAt: Long
+    val loggedAt: Long,
+    val nutritionFoodId: String? = null
 )
 
 @Serializable
@@ -58,6 +63,7 @@ data class BackupFile(
     val schema: Int = 1,
     val app: String = "sport-system",
     val exportedAt: Long = 0L,
+    val datasetVersion: String? = null,
     val profile: ProfileDto? = null,
     val foods: List<FoodDto> = emptyList(),
     val meals: List<MealDto> = emptyList(),
@@ -65,6 +71,7 @@ data class BackupFile(
 )
 
 object Backup {
+    const val backupFormatVersion = 2
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
@@ -73,25 +80,31 @@ object Backup {
 
     fun encode(file: BackupFile): String = json.encodeToString(file)
 
-    fun decode(text: String): BackupFile = json.decodeFromString(text)
+    fun decode(text: String): BackupFile = json.decodeFromString<BackupFile>(text).also {
+        require(it.schema in 1..backupFormatVersion) { "Unsupported backup format" }
+    }
 
     fun build(
         now: Long,
         profile: ProfileEntity?,
         foods: List<FoodEntity>,
         meals: List<MealEntryEntity>,
-        weights: List<WeightEntryEntity>
+        weights: List<WeightEntryEntity>,
+        datasetVersion: String? = null
     ): BackupFile = BackupFile(
+        schema = backupFormatVersion,
         exportedAt = now,
+        datasetVersion = datasetVersion,
         profile = profile?.let {
             ProfileDto(it.sex, it.birthYear, it.heightCm, it.activity, it.goal, it.targetKcalOverride)
         },
         foods = foods.map {
             FoodDto(it.id, it.nameAr, it.nameEn, it.kcal100, it.protein100, it.carbs100, it.fat100,
-                it.defaultPortionGrams, it.portionLabel, it.source, it.barcode)
+                it.defaultPortionGrams, it.portionLabel, it.source, it.barcode,
+                it.aliasesAr, it.kind, it.sourceNote, it.sourceLabel)
         },
         meals = meals.map {
-            MealDto(it.id, it.dateEpochDay, it.meal, it.foodId, it.grams, it.loggedAt)
+            MealDto(it.id, it.dateEpochDay, it.meal, it.foodId, it.grams, it.loggedAt, it.nutritionFoodId)
         },
         weights = weights.map {
             WeightDto(it.id, it.dateEpochDay, it.weightKg, it.bodyFatPct, it.musclePct, it.waterPct,
@@ -105,11 +118,12 @@ object Backup {
 
     fun toFood(dto: FoodDto): FoodEntity = FoodEntity(
         dto.id, dto.nameAr, dto.nameEn, dto.kcal100, dto.protein100, dto.carbs100, dto.fat100,
-        dto.defaultPortionGrams, dto.portionLabel, dto.source, dto.barcode
+        dto.defaultPortionGrams, dto.portionLabel, dto.source, dto.barcode, dto.aliasesAr,
+        dto.kind, dto.sourceNote, dto.sourceLabel.ifBlank { "مصدر غير محدد" }
     )
 
     fun toMeal(dto: MealDto): MealEntryEntity = MealEntryEntity(
-        dto.id, dto.dateEpochDay, dto.meal, dto.foodId, dto.grams, dto.loggedAt
+        dto.id, dto.dateEpochDay, dto.meal, dto.foodId, dto.grams, dto.loggedAt, dto.nutritionFoodId
     )
 
     fun toWeight(dto: WeightDto): WeightEntryEntity = WeightEntryEntity(

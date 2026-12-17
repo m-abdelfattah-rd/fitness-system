@@ -35,6 +35,9 @@ interface FoodDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<FoodEntity>)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(items: List<FoodEntity>)
+
     @Query("DELETE FROM food")
     suspend fun clear()
 }
@@ -49,6 +52,12 @@ interface MealDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(e: MealEntryEntity)
+
+    @Query("UPDATE meal_entry SET foodId = :replacement, nutritionFoodId = COALESCE(nutritionFoodId, :snapshotId) WHERE foodId = :oldId")
+    suspend fun repointKeepingNutrition(oldId: String, replacement: String, snapshotId: String): Int
+
+    @Query("UPDATE meal_entry SET nutritionFoodId = :archive WHERE nutritionFoodId = :foodId OR (nutritionFoodId IS NULL AND foodId = :foodId)")
+    suspend fun pinNutrition(foodId: String, archive: String): Int
 
     @Query("DELETE FROM meal_entry WHERE id = :id")
     suspend fun delete(id: String)
@@ -70,4 +79,16 @@ interface WeightDao {
 
     @Query("DELETE FROM weight_entry")
     suspend fun clear()
+}
+
+@Dao
+interface FoodDatasetDao {
+    @Query("SELECT * FROM food_dataset WHERE id = 1")
+    suspend fun get(): FoodDatasetEntity?
+
+    @Query("SELECT * FROM food_dataset WHERE id = 1")
+    fun flow(): Flow<FoodDatasetEntity?>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun set(value: FoodDatasetEntity)
 }
