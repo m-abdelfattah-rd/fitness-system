@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -25,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.WeightEntryEntity
@@ -85,6 +87,13 @@ private fun AppHome(vm: AppViewModel) {
                     label = { Text("الجسم") }
                 )
                 NavigationBarItem(
+                    selected = tab == "exercises",
+                    onClick = { tab = "exercises" },
+                    modifier = Modifier.testTag("exercise-tab"),
+                    icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
+                    label = { Text("تمارين") }
+                )
+                NavigationBarItem(
                     selected = tab == "backup",
                     onClick = { tab = "backup" },
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
@@ -98,6 +107,7 @@ private fun AppHome(vm: AppViewModel) {
                 "today" -> TodayScreen(vm)
                 "food" -> AddFoodScreen(vm)
                 "weight" -> WeightScreen(vm)
+                "exercises" -> ExerciseLibraryScreen()
                 else -> BackupScreen(vm)
             }
         }
