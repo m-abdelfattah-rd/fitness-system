@@ -180,7 +180,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun recordBarcodeMiss(barcode: String) = repository.recordBarcodeMiss(barcode)
     suspend fun searchOfflineFoods(query: String, limit: Int = 20): List<FoodSearchUi> =
         repository.searchOfflineFoods(query, limit)
-    suspend fun saveRecipe(recipe: Recipe, steps: List<String> = [], now: Long = System.currentTimeMillis()): Long =
+    suspend fun saveRecipe(
+        recipe: Recipe,
+        steps: List<String> = emptyList(),
+        now: Long = System.currentTimeMillis()
+    ): Long =
         repository.saveRecipe(recipe, steps, now)
     suspend fun recipe(id: Long): RecipeDetailsUi? = repository.recipe(id)
     suspend fun deleteRecipe(id: Long) = repository.deleteRecipe(id)

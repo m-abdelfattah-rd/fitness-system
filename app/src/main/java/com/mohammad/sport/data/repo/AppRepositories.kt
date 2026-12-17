@@ -43,7 +43,7 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
 
     fun mealsForDay(day: Long): Flow<List<MealEntryEntity>> = db.mealDao().flowForDay(day)
 
-    suspend fun installFoodDataset(legacy: List<FoodEntity>, catalog: FoodCatalog) {
+    internal suspend fun installFoodDataset(legacy: List<FoodEntity>, catalog: FoodCatalog) {
         FoodDatasetUpgrade.install(db, legacy, catalog)
     }
 
@@ -99,7 +99,11 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
         foodSearchRepository.search(query, limit)
     suspend fun saveSearchCache(query: String, source: String, json: String, fetchedAt: Long) =
         foodSearchRepository.cache(query, source, json, fetchedAt)
-    suspend fun saveRecipe(recipe: Recipe, steps: List<String> = [], now: Long = System.currentTimeMillis()): Long =
+    suspend fun saveRecipe(
+        recipe: Recipe,
+        steps: List<String> = emptyList(),
+        now: Long = System.currentTimeMillis()
+    ): Long =
         recipeRepository.save(recipe, steps, now)
     suspend fun recipe(id: Long): RecipeDetailsUi? = recipeRepository.get(id)
     suspend fun deleteRecipe(id: Long) = recipeRepository.delete(id)
@@ -245,7 +249,11 @@ data class RecipeDetailsUi(
 )
 
 class RecipeRepository(private val db: AppDb) {
-    suspend fun save(recipe: Recipe, steps: List<String> = [], now: Long = System.currentTimeMillis()): Long {
+    suspend fun save(
+        recipe: Recipe,
+        steps: List<String> = emptyList(),
+        now: Long = System.currentTimeMillis()
+    ): Long {
         require(now >= 0L && steps.all(String::isNotBlank))
         return db.withTransaction {
             val perServing = recipe.nutritionPerServing
