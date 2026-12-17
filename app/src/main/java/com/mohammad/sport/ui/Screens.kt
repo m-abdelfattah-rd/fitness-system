@@ -27,19 +27,39 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.domain.FoodParser
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.UUID
 
 @Composable
-fun AppRoot(vm: AppViewModel) {
-    val profile by vm.profile.collectAsStateWithLifecycle()
-    var tab by remember { mutableStateOf("today") }
-    val p = profile
-    if (p == null) {
-        OnboardingScreen(vm)
-        return
+fun ProfileGate(
+    state: ProfileLoadState,
+    onboarding: @Composable () -> Unit,
+    home: @Composable () -> Unit
+) {
+    when (state) {
+        ProfileLoadState.Loading -> Box(Modifier.fillMaxSize())
+        is ProfileLoadState.Loaded -> {
+            if (state.profile == null) onboarding() else home()
+        }
     }
+}
+
+@Composable
+fun AppRoot(vm: AppViewModel) {
+    val profileLoad by vm.profileLoad.collectAsStateWithLifecycle()
+    ProfileGate(
+        state = profileLoad,
+        onboarding = { OnboardingScreen(vm) },
+        home = { AppHome(vm) }
+    )
+}
+
+@Composable
+private fun AppHome(vm: AppViewModel) {
+    var tab by remember { mutableStateOf("today") }
     Scaffold(
         bottomBar = {
             NavigationBar {
@@ -105,12 +125,12 @@ fun OnboardingScreen(vm: AppViewModel) {
 
 @Composable
 fun TodayScreen(vm: AppViewModel) {
-    val profile by vm.profile.collectAsStateWithLifecycle()
+    val profileLoad by vm.profileLoad.collectAsStateWithLifecycle()
     val meals by vm.meals.collectAsStateWithLifecycle()
     val foods by vm.foods.collectAsStateWithLifecycle()
     val weights by vm.weights.collectAsStateWithLifecycle()
 
-    val p = profile ?: return
+    val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return
     val weight = weights.firstOrNull()?.weightKg ?: 80.0
     val targetAndMacros = vm.computedTarget(p, weight)
     val target = targetAndMacros.first
@@ -278,34 +298,52 @@ fun WeightScreen(vm: AppViewModel) {
 fun BackupScreen(vm: AppViewModel) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var msg by remember { mutableStateOf("") }
+    var state by remember { mutableStateOf(BackupState()) }
+    var pending by remember { mutableStateOf(false) }
 
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) {
+        if (uri == null) {
+            pending = false
+        } else {
             scope.launch {
-                val json = vm.exportJson()
-                val ok = runCatching {
-                    ctx.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
-                }.isSuccess
-                msg = if (ok) "اتعمل نسخة احتياطية (" + json.length + " حرف)." else "فشل التصدير."
+                try {
+                    state = withContext(Dispatchers.IO) {
+                        BackupIo.exportJson(vm::exportJson) { ctx.contentResolver.openOutputStream(uri) }
+                    }
+                } finally {
+                    pending = false
+                }
             }
         }
     }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) {
+        if (uri == null) {
+            pending = false
+        } else {
             scope.launch {
-                val ok = runCatching {
-                    val text = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: ""
-                    vm.importJson(text)
-                }.isSuccess
-                msg = if (ok) "تم الاستيراد." else "فشل الاستيراد."
+                try {
+                    state = withContext(Dispatchers.IO) {
+                        BackupIo.importJson({ ctx.contentResolver.openInputStream(uri) }, vm::importJson)
+                    }
+                } finally {
+                    pending = false
+                }
             }
         }
     }
 
     BackupContent(
-        state = BackupState(msg),
-        onExport = { exporter.launch("sport-backup.json") },
-        onImport = { importer.launch(arrayOf("application/json", "*/*")) }
+        state = state,
+        onExport = {
+            state = BackupState()
+            pending = true
+            exporter.launch("sport-backup.json")
+        },
+        onImport = {
+            state = BackupState()
+            pending = true
+            importer.launch(arrayOf("application/json", "*/*"))
+        },
+        enabled = !pending
     )
 }
