@@ -10,10 +10,10 @@ import kotlin.math.abs
  * independently, exactly like source kcal.
  */
 
-enum class MealType { BREAKFAST, LUNCH, DINNER, SNACK }
+enum class RecipeMealType { BREAKFAST, LUNCH, DINNER, SNACK }
 
 /** Immutable nutrition values. Used for totals, servings, and snapshots. */
-data class Nutrition(
+data class RecipeNutrition(
     val kcal: Double,
     val proteinG: Double = 0.0,
     val carbsG: Double = 0.0,
@@ -26,25 +26,25 @@ data class Nutrition(
         requireFiniteNonNegative(fatG, "fatG")
     }
 
-    operator fun plus(other: Nutrition): Nutrition = Nutrition(
+    operator fun plus(other: RecipeNutrition): RecipeNutrition = RecipeNutrition(
         kcal = kcal + other.kcal,
         proteinG = proteinG + other.proteinG,
         carbsG = carbsG + other.carbsG,
         fatG = fatG + other.fatG
     )
 
-    operator fun times(factor: Double): Nutrition {
+    operator fun times(factor: Double): RecipeNutrition {
         requireFiniteNonNegative(factor, "factor")
-        return Nutrition(kcal * factor, proteinG * factor, carbsG * factor, fatG * factor)
+        return RecipeNutrition(kcal * factor, proteinG * factor, carbsG * factor, fatG * factor)
     }
 
-    operator fun div(divisor: Double): Nutrition {
+    operator fun div(divisor: Double): RecipeNutrition {
         require(divisor.isFinite() && divisor > 0.0) { "divisor must be finite and > 0" }
         return this * (1.0 / divisor)
     }
 
     companion object {
-        val ZERO = Nutrition(0.0)
+        val ZERO = RecipeNutrition(0.0)
     }
 }
 
@@ -52,7 +52,7 @@ data class Nutrition(
  * Source nutrition per 100 g, captured as a snapshot in a recipe ingredient.
  * Later catalog corrections therefore do not silently rewrite old recipes.
  */
-data class NutritionPer100g(
+data class RecipeNutritionPer100g(
     val kcal: Double,
     val proteinG: Double = 0.0,
     val carbsG: Double = 0.0,
@@ -65,10 +65,10 @@ data class NutritionPer100g(
         requireFiniteNonNegative(fatG, "fatPer100g")
     }
 
-    fun forGrams(grams: Double): Nutrition {
+    fun forGrams(grams: Double): RecipeNutrition {
         requireFiniteNonNegative(grams, "grams")
         val factor = grams / 100.0
-        return Nutrition(kcal * factor, proteinG * factor, carbsG * factor, fatG * factor)
+        return RecipeNutrition(kcal * factor, proteinG * factor, carbsG * factor, fatG * factor)
     }
 }
 
@@ -76,7 +76,7 @@ data class RecipeIngredient(
     val foodId: String,
     val nameSnapshot: String,
     val grams: Double,
-    val nutritionPer100g: NutritionPer100g
+    val nutritionPer100g: RecipeNutritionPer100g
 ) {
     init {
         require(foodId.isNotBlank()) { "foodId must not be blank" }
@@ -84,7 +84,7 @@ data class RecipeIngredient(
         require(grams.isFinite() && grams > 0.0) { "ingredient grams must be finite and > 0" }
     }
 
-    val nutrition: Nutrition get() = nutritionPer100g.forGrams(grams)
+    val nutrition: RecipeNutrition get() = nutritionPer100g.forGrams(grams)
 }
 
 /**
@@ -118,25 +118,25 @@ data class Recipe(
     val yieldGrams: Double get() = cookedYieldGrams ?: rawWeightGrams
 
     /** Whole-recipe nutrition, using each ingredient's source kcal. */
-    val totalNutrition: Nutrition
-        get() = ingredients.fold(Nutrition.ZERO) { total, ingredient -> total + ingredient.nutrition }
+    val totalNutrition: RecipeNutrition
+        get() = ingredients.fold(RecipeNutrition.ZERO) { total, ingredient -> total + ingredient.nutrition }
 
-    /** Nutrition for one of the [servings] equal servings. */
-    val nutritionPerServing: Nutrition get() = totalNutrition / servings
+    /** RecipeNutrition for one of the [servings] equal servings. */
+    val nutritionPerServing: RecipeNutrition get() = totalNutrition / servings
 
-    /** Nutrition per 100 g of final yield, useful for logging by cooked grams. */
-    val nutritionPer100g: NutritionPer100g
+    /** RecipeNutrition per 100 g of final yield, useful for logging by cooked grams. */
+    val nutritionPer100g: RecipeNutritionPer100g
         get() {
             val per100 = totalNutrition * (100.0 / yieldGrams)
-            return NutritionPer100g(per100.kcal, per100.proteinG, per100.carbsG, per100.fatG)
+            return RecipeNutritionPer100g(per100.kcal, per100.proteinG, per100.carbsG, per100.fatG)
         }
 
-    fun nutritionForServings(requestedServings: Double): Nutrition {
+    fun nutritionForServings(requestedServings: Double): RecipeNutrition {
         requireFiniteNonNegative(requestedServings, "requestedServings")
         return nutritionPerServing * requestedServings
     }
 
-    fun nutritionForCookedGrams(grams: Double): Nutrition = nutritionPer100g.forGrams(grams)
+    fun nutritionForCookedGrams(grams: Double): RecipeNutrition = nutritionPer100g.forGrams(grams)
 
     /**
      * Returns the same recipe scaled to [targetServings]. Ingredient grams
@@ -164,9 +164,9 @@ data class Recipe(
 data class LoggedMealItem(
     val id: String,
     val dateEpochDay: Long,
-    val mealType: MealType,
+    val mealType: RecipeMealType,
     val labelSnapshot: String,
-    val nutrition: Nutrition,
+    val nutrition: RecipeNutrition,
     val foodId: String? = null,
     val grams: Double? = null,
     val loggedAtEpochMs: Long
@@ -187,7 +187,7 @@ object QuickAdd {
     fun calories(
         id: String,
         dateEpochDay: Long,
-        mealType: MealType,
+        mealType: RecipeMealType,
         kcal: Double,
         proteinG: Double = 0.0,
         carbsG: Double = 0.0,
@@ -199,7 +199,7 @@ object QuickAdd {
         dateEpochDay = dateEpochDay,
         mealType = mealType,
         labelSnapshot = label,
-        nutrition = Nutrition(kcal, proteinG, carbsG, fatG),
+        nutrition = RecipeNutrition(kcal, proteinG, carbsG, fatG),
         foodId = null,
         grams = null,
         loggedAtEpochMs = loggedAtEpochMs
@@ -209,7 +209,7 @@ object QuickAdd {
     fun recipeServings(
         id: String,
         dateEpochDay: Long,
-        mealType: MealType,
+        mealType: RecipeMealType,
         recipe: Recipe,
         servings: Double,
         loggedAtEpochMs: Long
@@ -233,14 +233,14 @@ object MealCopy {
      * Copies every item in one meal to another day.
      *
      * New ids come from [newId] in source order and must be unique and must
-     * not reuse a source id. Nutrition snapshots, labels, food ids, and grams
+     * not reuse a source id. RecipeNutrition snapshots, labels, food ids, and grams
      * are preserved exactly; only date, optional meal type, id, and log time
      * change. Source items are not mutated.
      */
     fun copyMealToDay(
         sourceItems: List<LoggedMealItem>,
         targetDateEpochDay: Long,
-        targetMealType: MealType? = null,
+        targetMealType: RecipeMealType? = null,
         loggedAtEpochMs: Long,
         newId: (source: LoggedMealItem, index: Int) -> String
     ): List<LoggedMealItem> {
@@ -268,8 +268,8 @@ object MealCopy {
         }
     }
 
-    fun totalNutrition(items: List<LoggedMealItem>): Nutrition =
-        items.fold(Nutrition.ZERO) { total, item -> total + item.nutrition }
+    fun totalNutrition(items: List<LoggedMealItem>): RecipeNutrition =
+        items.fold(RecipeNutrition.ZERO) { total, item -> total + item.nutrition }
 }
 
 private fun requireFiniteNonNegative(value: Double, name: String) {
@@ -277,7 +277,7 @@ private fun requireFiniteNonNegative(value: Double, name: String) {
 }
 
 /** Small tolerance helper for callers/tests comparing calculated doubles. */
-fun Nutrition.approxEquals(other: Nutrition, tolerance: Double = 0.000001): Boolean =
+fun RecipeNutrition.approxEquals(other: RecipeNutrition, tolerance: Double = 0.000001): Boolean =
     abs(kcal - other.kcal) <= tolerance &&
         abs(proteinG - other.proteinG) <= tolerance &&
         abs(carbsG - other.carbsG) <= tolerance &&

@@ -16,13 +16,13 @@ class RecipesQuickAddTest {
                 nameSnapshot = "رز مطبوخ",
                 grams = 200.0,
                 // Source kcal intentionally does not equal 4/4/9 macro kcal.
-                nutritionPer100g = NutritionPer100g(kcal = 130.0, proteinG = 2.7, carbsG = 28.0, fatG = 0.3)
+                nutritionPer100g = RecipeNutritionPer100g(kcal = 130.0, proteinG = 2.7, carbsG = 28.0, fatG = 0.3)
             ),
             RecipeIngredient(
                 foodId = "chicken",
                 nameSnapshot = "صدور فراخ",
                 grams = 150.0,
-                nutritionPer100g = NutritionPer100g(kcal = 165.0, proteinG = 31.0, carbsG = 0.0, fatG = 3.6)
+                nutritionPer100g = RecipeNutritionPer100g(kcal = 165.0, proteinG = 31.0, carbsG = 0.0, fatG = 3.6)
             )
         ),
         servings = 2.0,
@@ -67,7 +67,7 @@ class RecipesQuickAddTest {
         val item = QuickAdd.calories(
             id = "qa-1",
             dateEpochDay = 20_000,
-            mealType = MealType.SNACK,
+            mealType = RecipeMealType.SNACK,
             kcal = 250.0,
             proteinG = 10.0,
             carbsG = 30.0,
@@ -86,7 +86,7 @@ class RecipesQuickAddTest {
         val item = QuickAdd.recipeServings(
             id = "meal-1",
             dateEpochDay = 20_000,
-            mealType = MealType.LUNCH,
+            mealType = RecipeMealType.LUNCH,
             recipe = recipe,
             servings = 1.5,
             loggedAtEpochMs = 456L
@@ -99,18 +99,18 @@ class RecipesQuickAddTest {
     @Test
     fun copyMealToAnotherDayPreservesSnapshotsAndChangesIdentity() {
         val source = listOf(
-            QuickAdd.calories("a", 20_000, MealType.LUNCH, 300.0, 20.0, 30.0, 10.0, "أ", 100L),
-            QuickAdd.recipeServings("b", 20_000, MealType.LUNCH, recipe, 1.0, 200L)
+            QuickAdd.calories("a", 20_000, RecipeMealType.LUNCH, 300.0, 20.0, 30.0, 10.0, "أ", 100L),
+            QuickAdd.recipeServings("b", 20_000, RecipeMealType.LUNCH, recipe, 1.0, 200L)
         )
         val copied = MealCopy.copyMealToDay(
             sourceItems = source,
             targetDateEpochDay = 20_001,
-            targetMealType = MealType.DINNER,
+            targetMealType = RecipeMealType.DINNER,
             loggedAtEpochMs = 999L
         ) { _, index -> "copy-$index" }
 
         assertEquals(listOf("copy-0", "copy-1"), copied.map { it.id })
-        assertTrue(copied.all { it.dateEpochDay == 20_001L && it.mealType == MealType.DINNER })
+        assertTrue(copied.all { it.dateEpochDay == 20_001L && it.mealType == RecipeMealType.DINNER })
         assertTrue(copied.all { it.loggedAtEpochMs == 999L })
         assertEquals(source.map { it.nutrition }, copied.map { it.nutrition })
         assertEquals(source.map { it.labelSnapshot }, copied.map { it.labelSnapshot })
@@ -122,14 +122,14 @@ class RecipesQuickAddTest {
     @Test
     fun copyMealRejectsMixedMealsAndReusedIds() {
         val mixed = listOf(
-            QuickAdd.calories("a", 20_000, MealType.LUNCH, 100.0, loggedAtEpochMs = 1L),
-            QuickAdd.calories("b", 20_000, MealType.DINNER, 100.0, loggedAtEpochMs = 2L)
+            QuickAdd.calories("a", 20_000, RecipeMealType.LUNCH, 100.0, loggedAtEpochMs = 1L),
+            QuickAdd.calories("b", 20_000, RecipeMealType.DINNER, 100.0, loggedAtEpochMs = 2L)
         )
         assertThrows(IllegalArgumentException::class.java) {
             MealCopy.copyMealToDay(mixed, 20_001, loggedAtEpochMs = 3L) { _, i -> "x-$i" }
         }
 
-        val one = listOf(QuickAdd.calories("a", 20_000, MealType.LUNCH, 100.0, loggedAtEpochMs = 1L))
+        val one = listOf(QuickAdd.calories("a", 20_000, RecipeMealType.LUNCH, 100.0, loggedAtEpochMs = 1L))
         assertThrows(IllegalArgumentException::class.java) {
             MealCopy.copyMealToDay(one, 20_001, loggedAtEpochMs = 3L) { _, _ -> "a" }
         }
@@ -144,10 +144,10 @@ class RecipesQuickAddTest {
             recipe.copy(servings = 0.0)
         }
         assertThrows(IllegalArgumentException::class.java) {
-            QuickAdd.calories("qa", 1, MealType.SNACK, kcal = -1.0, loggedAtEpochMs = 1L)
+            QuickAdd.calories("qa", 1, RecipeMealType.SNACK, kcal = -1.0, loggedAtEpochMs = 1L)
         }
         assertThrows(IllegalArgumentException::class.java) {
-            RecipeIngredient("x", "صنف", 0.0, NutritionPer100g(100.0))
+            RecipeIngredient("x", "صنف", 0.0, RecipeNutritionPer100g(100.0))
         }
     }
 }
