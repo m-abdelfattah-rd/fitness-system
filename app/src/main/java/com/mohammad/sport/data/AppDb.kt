@@ -40,6 +40,16 @@ abstract class AppDb : RoomDatabase() {
     abstract fun mealDao(): MealDao
     abstract fun weightDao(): WeightDao
     abstract fun foodDatasetDao(): FoodDatasetDao
+    abstract fun offProductDao(): OffProductDao
+    abstract fun barcodePendingDao(): BarcodePendingDao
+    abstract fun usdaFoodDao(): UsdaFoodDao
+    abstract fun foodSearchDao(): FoodSearchDao
+    abstract fun searchCacheDao(): SearchCacheDao
+    abstract fun recipeDao(): RecipeDao
+    abstract fun waterDao(): WaterDao
+    abstract fun fastProtocolDao(): FastProtocolDao
+    abstract fun fastSessionDao(): FastSessionDao
+    abstract fun fastDayLogDao(): FastDayLogDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {

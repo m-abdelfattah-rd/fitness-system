@@ -1,0 +1,434 @@
+package com.mohammad.sport.data.repo
+
+import android.content.Context
+import androidx.room.withTransaction
+import com.mohammad.sport.data.AppDb
+import com.mohammad.sport.data.Backup
+import com.mohammad.sport.data.BarcodePendingEntity
+import com.mohammad.sport.data.FoodDatasetEntity
+import com.mohammad.sport.data.FoodDatasetUpgrade
+import com.mohammad.sport.data.FoodEntity
+import com.mohammad.sport.data.FoodCatalog
+import com.mohammad.sport.data.FastDayLogEntity
+import com.mohammad.sport.data.FastSessionEntity
+import com.mohammad.sport.data.MealEntryEntity
+import com.mohammad.sport.data.OffProductEntity
+import com.mohammad.sport.data.ProfileEntity
+import com.mohammad.sport.data.RecipeEntity
+import com.mohammad.sport.data.RecipeIngredientEntity
+import com.mohammad.sport.data.RecipeStepEntity
+import com.mohammad.sport.data.SearchCacheEntity
+import com.mohammad.sport.data.UsualMealStore
+import com.mohammad.sport.data.WaterEntryEntity
+import com.mohammad.sport.data.WeightEntryEntity
+import com.mohammad.sport.data.WaterGoalEntity
+import com.mohammad.sport.domain.MappedFood
+import com.mohammad.sport.domain.Recipe
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+import java.time.LocalDate
+
+class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)) {
+    private val usualMeals = UsualMealStore(context.applicationContext, db)
+    private val barcodeRepository = BarcodeRepository(db)
+    private val foodSearchRepository = FoodSearchRepository(db)
+    private val recipeRepository = RecipeRepository(db)
+    private val waterRepository = WaterRepository(db)
+    private val fastingRepository = FastingRepository(db)
+
+    val profile: Flow<ProfileEntity?> = db.profileDao().flow()
+    val foods: Flow<List<FoodEntity>> = db.foodDao().flowAll()
+    val weights: Flow<List<WeightEntryEntity>> = db.weightDao().flowAll()
+    val foodDataset: Flow<FoodDatasetEntity?> = db.foodDatasetDao().flow()
+
+    fun mealsForDay(day: Long): Flow<List<MealEntryEntity>> = db.mealDao().flowForDay(day)
+
+    suspend fun installFoodDataset(legacy: List<FoodEntity>, catalog: FoodCatalog) {
+        FoodDatasetUpgrade.install(db, legacy, catalog)
+    }
+
+    suspend fun saveProfile(profile: ProfileEntity) = db.profileDao().upsert(profile)
+
+    suspend fun addMeal(day: Long, meal: String, food: FoodEntity, grams: Double, loggedAt: Long, id: String) {
+        require(grams.isFinite() && grams > 0.0)
+        db.withTransaction {
+            val snapshotId = FoodDatasetUpgrade.snapshot(db.foodDao(), food)
+            db.mealDao().insert(
+                MealEntryEntity(
+                    id = id,
+                    dateEpochDay = day,
+                    meal = meal,
+                    foodId = food.id,
+                    grams = grams,
+                    loggedAt = loggedAt,
+                    nutritionFoodId = snapshotId
+                )
+            )
+        }
+    }
+
+    suspend fun deleteMeal(id: String) = db.mealDao().delete(id)
+    suspend fun saveWeight(entry: WeightEntryEntity) = db.weightDao().insert(entry)
+    suspend fun usualMealCount(): Int = usualMeals.count()
+    suspend fun rememberUsualMeal(day: Long, meal: String): Int = usualMeals.saveFrom(day, meal)
+
+    suspend fun addUsualMeal(): Pair<Long, String> = usualMeals.logNow()
+
+    suspend fun exportJson(): String = db.withTransaction {
+        Backup.encode(
+            Backup.build(
+                now = System.currentTimeMillis(),
+                profile = db.profileDao().get(),
+                foods = db.foodDao().all(),
+                meals = db.mealDao().all(),
+                weights = db.weightDao().all(),
+                datasetVersion = db.foodDatasetDao().get()?.version,
+                usualMeal = usualMeals.backupItems()
+            )
+        )
+    }
+
+    suspend fun importJson(text: String) {
+        Backup.restore(db, text, usualMeals)
+    }
+
+    suspend fun findBarcode(barcode: String): MappedFood? = barcodeRepository.find(barcode)
+    suspend fun saveBarcode(food: MappedFood) = barcodeRepository.save(food)
+    suspend fun recordBarcodeMiss(barcode: String) = barcodeRepository.recordMiss(barcode)
+    suspend fun searchOfflineFoods(query: String, limit: Int = 20): List<FoodSearchUi> =
+        foodSearchRepository.search(query, limit)
+    suspend fun saveSearchCache(query: String, source: String, json: String, fetchedAt: Long) =
+        foodSearchRepository.cache(query, source, json, fetchedAt)
+    suspend fun saveRecipe(recipe: Recipe, steps: List<String> = [], now: Long = System.currentTimeMillis()): Long =
+        recipeRepository.save(recipe, steps, now)
+    suspend fun recipe(id: Long): RecipeDetailsUi? = recipeRepository.get(id)
+    suspend fun deleteRecipe(id: Long) = recipeRepository.delete(id)
+    fun waterEntries(date: LocalDate): Flow<List<WaterEntryUi>> = waterRepository.entriesForDate(date)
+    suspend fun logWater(date: LocalDate, amountMl: Int, timestamp: Long, source: String = "quick"): Long =
+        waterRepository.log(date, amountMl, timestamp, source)
+    suspend fun waterGoal(date: LocalDate): WaterGoalUi? = waterRepository.goal(date)
+    suspend fun setWaterGoal(date: LocalDate, amountMl: Int): Long = waterRepository.setGoal(date, amountMl)
+    suspend fun fastProtocols(): List<FastProtocolUi> = fastingRepository.protocols()
+    suspend fun activeFast(): FastSessionUi? = fastingRepository.activeSession()
+    suspend fun startFast(protocolId: Long?, startedAt: Long, expectedEnd: Long, date: LocalDate): Long =
+        fastingRepository.start(protocolId, startedAt, expectedEnd, date)
+    suspend fun finishFast(id: Long, endedAt: Long, reason: String? = null) =
+        fastingRepository.finish(id, endedAt, reason)
+}
+
+data class FoodSearchUi(
+    val name: String,
+    val brand: String?,
+    val source: String
+)
+
+class FoodSearchRepository(private val db: AppDb) {
+    suspend fun search(query: String, limit: Int = 20): List<FoodSearchUi> {
+        val match = query.trim()
+            .split(Regex("\\s+"))
+            .map { token -> token.replace(Regex("[^\\p{L}\\p{N}_]"), "") }
+            .filter(String::isNotEmpty)
+            .joinToString(" AND ") { "\"$it\"" }
+        if (match.isEmpty()) return emptyList()
+        val safeLimit = limit.coerceIn(1, 50)
+        val off = db.foodSearchDao().searchOff(match, safeLimit).map {
+            FoodSearchUi(it.name.orEmpty(), it.brand, "OPEN_FOOD_FACTS")
+        }
+        val usda = db.foodSearchDao().searchUsda(match, safeLimit).map {
+            FoodSearchUi(it.description.orEmpty(), null, "USDA")
+        }
+        return (off + usda).take(safeLimit)
+    }
+
+    suspend fun cached(query: String, source: String): SearchCacheEntity? =
+        db.searchCacheDao().get(normalizeQuery(query), source)
+
+    suspend fun cache(query: String, source: String, resultJson: String, fetchedAt: Long) {
+        require(query.isNotBlank() && source.isNotBlank() && fetchedAt >= 0L)
+        db.searchCacheDao().upsert(
+            SearchCacheEntity(
+                queryNorm = normalizeQuery(query),
+                source = source,
+                resultJson = resultJson,
+                fetchedAt = fetchedAt
+            )
+        )
+    }
+
+    private fun normalizeQuery(query: String): String =
+        query.trim().lowercase().replace(Regex("\\s+"), " ")
+}
+
+class BarcodeRepository(private val db: AppDb, private val now: () -> Long = System::currentTimeMillis) {
+    suspend fun find(barcode: String): MappedFood? {
+        val row = db.offProductDao().get(barcode) ?: return null
+        val kcal = row.kcal100g ?: return null
+        val name = row.name?.takeIf(String::isNotBlank) ?: return null
+        if (!kcal.isFinite() || kcal !in 0.0..900.0) return null
+        return MappedFood(
+            id = "off:${row.barcode}",
+            nameAr = name,
+            nameEn = name,
+            kcal100 = kcal,
+            protein100 = row.protein100g ?: 0.0,
+            carbs100 = row.carbs100g ?: 0.0,
+            fat100 = row.fat100g ?: 0.0,
+            defaultPortionGrams = row.servingWeightG,
+            source = row.source,
+            barcode = row.barcode,
+            sourceLabel = "Open Food Facts (ODbL)",
+            kind = "PRODUCT_LABEL"
+        )
+    }
+
+    suspend fun save(food: MappedFood, fetchedAt: Long = now()) {
+        require(
+            fetchedAt >= 0L && food.barcode.isNotBlank() && food.nameAr.isNotBlank() &&
+                food.kcal100.isFinite() && food.kcal100 in 0.0..900.0
+        )
+        db.offProductDao().upsert(
+            OffProductEntity(
+                barcode = food.barcode,
+                name = food.nameAr,
+                brand = null,
+                servingQuantityG = food.defaultPortionGrams,
+                kcal100g = food.kcal100,
+                protein100g = food.protein100,
+                carbs100g = food.carbs100,
+                fat100g = food.fat100,
+                servingWeightG = food.defaultPortionGrams,
+                servingWeightSource = food.defaultPortionGrams?.let { "OPEN_FOOD_FACTS" },
+                source = food.source,
+                fetchedAt = fetchedAt
+            )
+        )
+        db.barcodePendingDao().delete(food.barcode)
+    }
+
+    suspend fun recordMiss(barcode: String) {
+        require(barcode.isNotBlank())
+        val previous = db.barcodePendingDao().get(barcode)
+        val timestamp = now()
+        db.barcodePendingDao().upsert(
+            BarcodePendingEntity(
+                barcode = barcode,
+                firstSeenAt = previous?.firstSeenAt ?: timestamp,
+                attempts = (previous?.attempts ?: 0) + 1,
+                lastTryAt = timestamp
+            )
+        )
+    }
+}
+
+data class RecipeIngredientUi(
+    val name: String,
+    val sourceType: String,
+    val sourceId: String?,
+    val quantityG: Double,
+    val kcal100g: Double?,
+    val protein100g: Double?,
+    val carbs100g: Double?,
+    val fat100g: Double?
+)
+
+data class RecipeDetailsUi(
+    val id: Long,
+    val name: String,
+    val servings: Double,
+    val totalWeightG: Double?,
+    val kcalPerServing: Double?,
+    val proteinPerServing: Double?,
+    val carbsPerServing: Double?,
+    val fatPerServing: Double?,
+    val ingredients: List<RecipeIngredientUi>,
+    val steps: List<String>
+)
+
+class RecipeRepository(private val db: AppDb) {
+    suspend fun save(recipe: Recipe, steps: List<String> = [], now: Long = System.currentTimeMillis()): Long {
+        require(now >= 0L && steps.all(String::isNotBlank))
+        return db.withTransaction {
+            val perServing = recipe.nutritionPerServing
+            val recipeId = db.recipeDao().insert(
+                RecipeEntity(
+                    name = recipe.name,
+                    servings = recipe.servings,
+                    totalWeightG = recipe.yieldGrams,
+                    kcalPerServing = perServing.kcal,
+                    proteinPerServing = perServing.proteinG,
+                    carbsPerServing = perServing.carbsG,
+                    fatPerServing = perServing.fatG,
+                    createdAt = now,
+                    updatedAt = now
+                )
+            )
+            db.recipeDao().insertIngredients(
+                recipe.ingredients.mapIndexed { index, ingredient ->
+                    RecipeIngredientEntity(
+                        recipeId = recipeId,
+                        position = index,
+                        name = ingredient.nameSnapshot,
+                        sourceType = "FOOD",
+                        sourceId = ingredient.foodId,
+                        quantityG = ingredient.grams,
+                        kcal100g = ingredient.nutritionPer100g.kcal,
+                        protein100g = ingredient.nutritionPer100g.proteinG,
+                        carbs100g = ingredient.nutritionPer100g.carbsG,
+                        fat100g = ingredient.nutritionPer100g.fatG
+                    )
+                }
+            )
+            if (steps.isNotEmpty()) {
+                db.recipeDao().insertSteps(
+                    steps.mapIndexed { index, text ->
+                        RecipeStepEntity(recipeId = recipeId, position = index, text = text)
+                    }
+                )
+            }
+            recipeId
+        }
+    }
+
+    suspend fun get(id: Long): RecipeDetailsUi? = db.withTransaction {
+        val recipe = db.recipeDao().get(id) ?: return@withTransaction null
+        RecipeDetailsUi(
+            id = recipe.id,
+            name = recipe.name,
+            servings = recipe.servings,
+            totalWeightG = recipe.totalWeightG,
+            kcalPerServing = recipe.kcalPerServing,
+            proteinPerServing = recipe.proteinPerServing,
+            carbsPerServing = recipe.carbsPerServing,
+            fatPerServing = recipe.fatPerServing,
+            ingredients = db.recipeDao().ingredients(id).map {
+                RecipeIngredientUi(
+                    name = it.name,
+                    sourceType = it.sourceType,
+                    sourceId = it.sourceId,
+                    quantityG = it.quantityG,
+                    kcal100g = it.kcal100g,
+                    protein100g = it.protein100g,
+                    carbs100g = it.carbs100g,
+                    fat100g = it.fat100g
+                )
+            },
+            steps = db.recipeDao().steps(id).map { it.text }
+        )
+    }
+
+    suspend fun delete(id: Long) = db.recipeDao().delete(id)
+}
+
+class WaterRepository(private val db: AppDb) {
+    fun entriesForDate(date: LocalDate): Flow<List<WaterEntryUi>> =
+        db.waterDao().flowForDate(date.toString()).map { rows ->
+            rows.map { WaterEntryUi(it.id, it.localDate, it.ts, it.amountMl, it.source) }
+        }
+
+    suspend fun log(date: LocalDate, amountMl: Int, timestamp: Long, source: String = "quick"): Long {
+        require(amountMl in 10..2000 && timestamp >= 0L && source.isNotBlank())
+        return db.waterDao().insert(
+            WaterEntryEntity(ts = timestamp, localDate = date.toString(), amountMl = amountMl, source = source)
+        )
+    }
+
+    suspend fun remove(id: Long) = db.waterDao().delete(id)
+
+    suspend fun goal(date: LocalDate): WaterGoalUi? = db.waterDao().goalForDate(date.toString())?.let {
+        WaterGoalUi(it.id, it.goalMl, it.effectiveFrom)
+    }
+
+    suspend fun setGoal(date: LocalDate, goalMl: Int): Long {
+        require(goalMl in 100..10_000)
+        return db.waterDao().insertGoal(WaterGoalEntity(goalMl = goalMl, effectiveFrom = date.toString()))
+    }
+}
+
+class FastingRepository(private val db: AppDb) {
+    suspend fun protocols(): List<FastProtocolUi> = db.fastProtocolDao().all().map {
+        FastProtocolUi(it.id, it.name, it.fastHours, it.eatHours, it.startLocal, it.isActive != 0)
+    }
+    suspend fun activeSession(): FastSessionUi? = db.fastSessionDao().active()?.toUi()
+
+    suspend fun start(
+        protocolId: Long?,
+        startedAt: Long,
+        expectedEnd: Long,
+        localDate: LocalDate
+    ): Long {
+        require(startedAt >= 0L && expectedEnd > startedAt)
+        return db.withTransaction {
+            check(db.fastSessionDao().active() == null) { "A fasting session is already active" }
+            if (protocolId != null) {
+                require(db.fastProtocolDao().get(protocolId) != null) { "Unknown fasting protocol" }
+            }
+            db.fastSessionDao().insert(
+                FastSessionEntity(
+                    protocolId = protocolId,
+                    startedAt = startedAt,
+                    expectedEnd = expectedEnd,
+                    status = "active",
+                    localDate = localDate.toString()
+                )
+            )
+        }
+    }
+
+    suspend fun finish(id: Long, endedAt: Long, reason: String? = null) {
+        db.withTransaction {
+            val active = requireNotNull(db.fastSessionDao().active()) { "No active fasting session" }
+            require(active.id == id) { "Session is not active" }
+            require(endedAt >= active.startedAt) { "End precedes session start" }
+            check(db.fastSessionDao().finish(id, endedAt, "completed", reason) == 1) {
+                "Fasting session was not updated"
+            }
+        }
+    }
+
+    suspend fun recordDay(log: FastDayLogEntity) = db.fastDayLogDao().upsert(log)
+
+    private fun FastSessionEntity.toUi() = FastSessionUi(
+        id = id,
+        protocolId = protocolId,
+        startedAt = startedAt,
+        expectedEnd = expectedEnd,
+        endedAt = endedAt,
+        status = status,
+        endReason = endReason,
+        localDate = localDate
+    )
+}
+
+data class WaterEntryUi(
+    val id: Long,
+    val localDate: String,
+    val timestamp: Long,
+    val amountMl: Int,
+    val source: String
+)
+
+data class WaterGoalUi(
+    val id: Long,
+    val goalMl: Int,
+    val effectiveFrom: String
+)
+
+data class FastProtocolUi(
+    val id: Long,
+    val name: String,
+    val fastHours: Double,
+    val eatHours: Double,
+    val startLocal: String,
+    val active: Boolean
+)
+
+data class FastSessionUi(
+    val id: Long,
+    val protocolId: Long?,
+    val startedAt: Long,
+    val expectedEnd: Long,
+    val endedAt: Long?,
+    val status: String,
+    val endReason: String?,
+    val localDate: String
+)
