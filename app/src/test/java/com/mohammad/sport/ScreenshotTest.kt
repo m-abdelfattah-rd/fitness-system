@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.mohammad.sport.data.FoodCatalog
 import com.mohammad.sport.ui.AddFoodContent
@@ -198,5 +199,8 @@ class ScreenshotTest {
         compose.onNodeWithText("المصدر: FAO/USDA Near East Table I").assertIsDisplayed()
         compose.onNodeWithText("244 سعرة / 100 جم").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/10-food-v2-confirm.png")
+        compose.onNodeWithTag("food-value-type").performClick()
+        compose.onNodeWithTag("food-source-note").assertIsDisplayed()
+        compose.onNodeWithTag("food-source-note").assertTextContains("FAO noncommercial terms", substring = true)
     }
 }
