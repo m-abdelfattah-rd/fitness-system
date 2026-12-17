@@ -2,6 +2,21 @@
   "schema_version": "1.0.0",
   "artifact": "nutrition-rules-reference",
   "generated_at": "2026-12-17T22:52:00+02:00",
+  "artifact_version": "1.1.0",
+  "changelog": [
+    {
+      "version": "1.0.0",
+      "date": "2026-12-17",
+      "change": "First version: 5 rules, 33 test cases, with a macro-derived kcal fallback under N1.",
+      "reason": "Initial build from the task brief and the fitness-nutrition section of the bundle."
+    },
+    {
+      "version": "1.1.0",
+      "date": "2026-12-17",
+      "change": "N1 no longer derives kcal from macros. When the source kcal is absent the result is null with kcal_source='unavailable'. kcal_is_derived now marks only a kcal value converted from a reported kJ value. Removed the atwater factors from N1 and from constants, replaced the two macro-derived N1 cases with two no-fallback cases, and switched the meal-level derived-flag case to a kJ-converted item.",
+      "reason": "Criterion F2-10 of the approved app spec forbids computing kcal from macros when the source value is missing. This supersedes the earlier reading of the brief."
+    }
+  ],
   "locale": {
     "meal_label_ar": "أكلي المعتاد"
   },
@@ -27,11 +42,6 @@
   },
   "constants": {
     "kJ_per_kcal": 4.184,
-    "atwater_factors_kcal_per_g": {
-      "protein_g": 4.0,
-      "carbs_g": 4.0,
-      "fat_g": 9.0
-    },
     "usda_reference_weight_g": 100
   },
   "rounding": {
@@ -132,7 +142,8 @@
       "derived_flag": {
         "field": "energy_kcal_is_derived",
         "value_when_converted": true,
-        "value_when_input_null": null
+        "value_when_input_null": null,
+        "meaning": "The kcal figure came from converting a reported kJ value. That is a unit conversion of a reported value, not an estimate and not a macro-derived value."
       },
       "null_handling": "energy_kj null -> energy_kcal null, energy_kcal_is_derived null. Never substitute 0.",
       "provenance": {
@@ -146,7 +157,7 @@
       "id": "nutrition.kcal_source_precedence",
       "rule_code": "N1",
       "version": 1,
-      "title": "Keep the kcal reported by the source; derive from macros only as a flagged fallback",
+      "title": "Keep the kcal reported by the source; no macro-derived fallback",
       "applies_to": "food_item",
       "inputs": [
         {
@@ -196,7 +207,6 @@
           "type": "enum",
           "values": [
             "reported",
-            "macros_atwater",
             "unavailable"
           ]
         }
@@ -211,33 +221,24 @@
         },
         {
           "rank": 2,
-          "when": "kcal_reported is null and protein_g, carbs_g and fat_g are all not null",
-          "use": "4*protein_g + 4*carbs_g + 9*fat_g",
-          "kcal_is_derived": true,
-          "kcal_source": "macros_atwater"
-        },
-        {
-          "rank": 3,
-          "when": "kcal_reported is null and any of protein_g, carbs_g, fat_g is null",
+          "when": "kcal_reported is null",
           "use": null,
           "kcal_is_derived": null,
           "kcal_source": "unavailable"
         }
       ],
-      "atwater_factors_kcal_per_g": {
-        "protein_g": 4.0,
-        "carbs_g": 4.0,
-        "fat_g": 9.0
-      },
+      "forbidden": [
+        "Deriving kcal from protein_g, carbs_g or fat_g in any case. Macros are never a kcal fallback (spec criterion F2-10)."
+      ],
       "rounding": {
         "decimals": 1,
         "mode": "half_up"
       },
       "invariants": [
-        "A reported kcal value is never replaced by a macro recomputation, even when the macros disagree with it.",
+        "A reported kcal value always wins and is used as-is, even when the macros disagree with it.",
         "An explicit 0 from the source is a reported value, not a missing one.",
-        "Every kcal value computed from macros carries kcal_is_derived=true and kcal_source='macros_atwater'; it is never presented as sourced.",
-        "Missing inputs give kcal=null and kcal_source='unavailable'; no zero and no partial sum is substituted."
+        "When the source kcal is absent the result is kcal=null and kcal_source='unavailable'. Macros never fill it, complete or not.",
+        "kcal_is_derived is false for a reported value and null when unavailable. It is never true in this rule: the only derived kcal this file allows is a unit conversion of a reported kJ value, handled by energy.kj_to_kcal."
       ],
       "provenance": {
         "status": "partly_stated",
@@ -245,7 +246,7 @@
           3931
         ],
         "basis": "The section reads energy straight from the source's 'Energy' nutrient and prints it, rather than recomputing it from macros.",
-        "note": "The fallback order (macros only when the source value is absent, always flagged derived) and the unavailable case are design choices; the section says nothing about a fallback."
+        "note": "The unavailable case is a design choice; the section says nothing about a missing value. Computing kcal from macros when the source value is missing is forbidden by criterion F2-10 of the approved app spec, so this rule has no macro fallback and kcal_is_derived has no macros path."
       }
     },
     {
@@ -424,7 +425,7 @@
             "carbs_g": "number, per reference serving",
             "fat_g": "number, per reference serving",
             "kcal": "number, per reference serving, resolved per nutrition.kcal_source_precedence",
-            "kcal_is_derived": "boolean"
+            "kcal_is_derived": "boolean; true only when kcal came from a kJ unit conversion of a reported value"
           }
         }
       ],
@@ -459,7 +460,7 @@
         "total_macro": "sum(scale_i * macro_i) at full precision, then round once per nutrition.macro_rounding",
         "total_kcal": "sum(scale_i * kcal_i) at full precision, then round once to 1 decimal",
         "total_serving_weight_g": "sum(quantity_i * serving_weight_g_i), then round once to 1 decimal",
-        "contains_derived_kcal": "true when any item has kcal_is_derived = true"
+        "contains_derived_kcal": "true when any item has kcal_is_derived = true, i.e. at least one item's kcal was converted from a reported kJ value"
       },
       "rounding": {
         "decimals": 1,
@@ -467,7 +468,7 @@
       },
       "invariants": [
         "Item values are scaled and summed at full precision; rounding happens once, at the total.",
-        "Item kcal is used as resolved by N1; the meal never recomputes an item's reported kcal from its macros.",
+        "Item kcal is used as resolved by N1; the meal never computes kcal from macros, not for an item and not for the total.",
         "If any item's kcal is null the meal total_kcal is null, never a partial sum; the same holds per macro.",
         "A meal with no items gives zeros, not nulls, and contains_derived_kcal=false.",
         "Skipping an item (quantity 0) removes its contribution exactly, with no residue in the totals."
@@ -605,7 +606,7 @@
       "values_are_illustrative": true
     },
     {
-      "id": "n1_derived_from_macros",
+      "id": "n1_no_macro_fallback",
       "rule_id": "nutrition.kcal_source_precedence",
       "input": {
         "kcal_reported": null,
@@ -614,28 +615,28 @@
         "fat_g": 8.0
       },
       "expected": {
-        "kcal": 232.0,
-        "kcal_is_derived": true,
-        "kcal_source": "macros_atwater"
+        "kcal": null,
+        "kcal_is_derived": null,
+        "kcal_source": "unavailable"
       },
-      "note": "4*10 + 4*30 + 9*8 = 232.0, flagged derived.",
+      "note": "Macros are complete and 4/4/9 would total 232.0, but F2-10 forbids deriving kcal from them: the result stays unavailable.",
       "values_are_illustrative": true
     },
     {
-      "id": "n1_derived_rounds_half_up",
+      "id": "n1_no_macro_fallback_zero_macros",
       "rule_id": "nutrition.kcal_source_precedence",
       "input": {
         "kcal_reported": null,
-        "protein_g": 12.3,
-        "carbs_g": 27.9,
-        "fat_g": 6.4
+        "protein_g": 0.0,
+        "carbs_g": 0.0,
+        "fat_g": 0.0
       },
       "expected": {
-        "kcal": 218.4,
-        "kcal_is_derived": true,
-        "kcal_source": "macros_atwater"
+        "kcal": null,
+        "kcal_is_derived": null,
+        "kcal_source": "unavailable"
       },
-      "note": "49.2 + 111.6 + 57.6 = 218.4, no rounding needed.",
+      "note": "All-zero macros do not yield 0.0 kcal; a missing source value stays unavailable.",
       "values_are_illustrative": true
     },
     {
@@ -667,7 +668,7 @@
         "kcal_is_derived": null,
         "kcal_source": "unavailable"
       },
-      "note": "A missing macro blocks the derived total instead of counting as 0."
+      "note": "Partial macros change nothing: with no source kcal the result is unavailable."
     },
     {
       "id": "n2_usda_default",
@@ -1003,7 +1004,7 @@
       "values_are_illustrative": true
     },
     {
-      "id": "usual_meal_flags_derived_item",
+      "id": "usual_meal_flags_kj_converted_item",
       "rule_id": "meal.usual_meal_totals",
       "input": {
         "meal_label_ar": "أكلي المعتاد",
@@ -1016,20 +1017,20 @@
             "protein_g": 10.0,
             "carbs_g": 30.0,
             "fat_g": 8.0,
-            "kcal": 232.0,
+            "kcal": 250.0,
             "kcal_is_derived": true
           }
         ]
       },
       "expected": {
-        "total_kcal": 232.0,
+        "total_kcal": 250.0,
         "total_protein_g": 10.0,
         "total_carbs_g": 30.0,
         "total_fat_g": 8.0,
         "total_serving_weight_g": 100.0,
         "contains_derived_kcal": true
       },
-      "note": "An item whose kcal came from macros makes the meal total flagged derived.",
+      "note": "An item whose kcal was converted from a reported 1046 kJ makes the meal total flagged derived.",
       "values_are_illustrative": true
     },
     {
@@ -1124,6 +1125,7 @@
   "known_gaps": [
     "The app's existing code was not read (repository access was unavailable in this task), so no rule here has been compared against the implementation.",
     "The source section states none of the five required rules outright: three rules are pure design choices and two are only partly grounded, as recorded in each rule's provenance.",
+    "N1 follows criterion F2-10 of the approved app spec, which forbids a macro-derived kcal fallback. That criterion is not in the source section; it came with the change request.",
     "No real food data is included; all food values in test cases are illustrative."
   ]
 }
