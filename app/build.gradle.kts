@@ -8,7 +8,7 @@ plugins {
 
 android {
     namespace = "com.mohammad.sport"
-    compileSdk = 35
+    compileSdk = 34
 
     defaultConfig {
         applicationId = "com.mohammad.sport"
