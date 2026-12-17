@@ -1,0 +1,65 @@
+package com.mohammad.sport.ui
+
+data class OnboardingState(
+    val sex: String = "MALE",
+    val birthYear: String = "2003",
+    val heightCm: String = "175",
+    val activity: String = "LIGHT",
+    val goal: String = "CUT"
+)
+
+data class MealRowUi(
+    val id: String,
+    val name: String,
+    val grams: Int,
+    val mealLabel: String,
+    val kcal: Int
+)
+
+data class TodayState(
+    val dateLabel: String,
+    val consumedKcal: Int,
+    val targetKcal: Int,
+    val proteinG: Int,
+    val carbsG: Int,
+    val fatG: Int,
+    val targetProteinG: Int,
+    val targetCarbsG: Int,
+    val targetFatG: Int,
+    val meals: List<MealRowUi>,
+    val currentWeightKg: Double
+)
+
+data class CandidateUi(
+    val id: String,
+    val name: String,
+    val kcal100: Int,
+    val grams: Int
+)
+
+data class SelectedFoodUi(
+    val name: String,
+    val kcal100: Int,
+    val gramsText: String,
+    val meal: String,
+    val kcalForGrams: Int
+)
+
+data class AddFoodState(
+    val query: String,
+    val candidates: List<CandidateUi>,
+    val selected: SelectedFoodUi?
+)
+
+data class WeightState(
+    val weight: String = "",
+    val fat: String = "",
+    val muscle: String = "",
+    val water: String = "",
+    val bone: String = "",
+    val bmr: String = "",
+    val note: String? = null,
+    val history: List<String> = emptyList()
+)
+
+data class BackupState(val message: String = "")
