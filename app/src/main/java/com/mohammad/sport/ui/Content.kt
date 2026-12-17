@@ -227,8 +227,11 @@ fun AddFoodContent(
                         )
                     }
                     selected.sourceLabel?.let { Text("المصدر: $it", fontSize = 11.sp) }
+                    if (selected.sourceNote?.contains("FAO noncommercial terms") == true) {
+                        Text("ترخيص FAO: استخدام غير تجاري", fontSize = 11.sp)
+                    }
                     if (noteExpanded) selected.sourceNote?.let {
-                        Text(it, fontSize = 11.sp, modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState()))
+                        Text(it, fontSize = 11.sp, modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState()).testTag("food-source-note"))
                     }
                     OutlinedTextField(
                         value = selected.gramsText,
