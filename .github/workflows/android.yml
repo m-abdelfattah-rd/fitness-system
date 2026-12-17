@@ -29,10 +29,12 @@ jobs:
           unzip -q cmdtools.zip
           mv cmdline-tools latest 2>/dev/null || true
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          image="system-images;android-34;default;x86_64"
           install_ok=0
           for attempt in 1 2 3; do
-            if "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" &&
-                test -s "$SDK/platforms/android-34/android.jar" && test -x "$SDK/build-tools/34.0.0/aapt2"; then
+            if "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "emulator" "$image" &&
+                test -s "$SDK/platforms/android-34/android.jar" && test -x "$SDK/build-tools/34.0.0/aapt2" &&
+                test -x "$SDK/emulator/emulator" && test -s "$SDK/system-images/android-34/default/x86_64/system.img"; then
               install_ok=1
               break
             fi
@@ -79,7 +81,6 @@ jobs:
           evidence="$PWD/app/build/device-evidence"
           mkdir -p "$evidence"
           image="system-images;android-34;default;x86_64"
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "emulator" "$image"
           export ANDROID_USER_HOME="$RUNNER_TEMP/fitness-android"
           export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
           export ANDROID_AVD_HOME="$ANDROID_USER_HOME/avd"
@@ -100,7 +101,7 @@ jobs:
           trap 'kill "$emulator_pid" 2>/dev/null || true' EXIT
           sleep 3
           if ! kill -0 "$emulator_pid" 2>/dev/null; then cat "$evidence/emulator.log"; exit 1; fi
-          timeout 150 adb wait-for-device
+          timeout 420 adb wait-for-device
           for ((i=0; i<60; i++)); do
             if [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = '1' ]; then break; fi
             sleep 3
