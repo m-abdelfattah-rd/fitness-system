@@ -13,6 +13,8 @@ import com.mohammad.sport.ui.CandidateUi
 import com.mohammad.sport.ui.MealRowUi
 import com.mohammad.sport.ui.OnboardingContent
 import com.mohammad.sport.ui.OnboardingState
+import com.mohammad.sport.ui.ProfileGate
+import com.mohammad.sport.ui.ProfileLoadState
 import com.mohammad.sport.ui.SelectedFoodUi
 import com.mohammad.sport.ui.SportTheme
 import com.mohammad.sport.ui.TodayContent
@@ -164,5 +166,17 @@ class ScreenshotTest {
             state = BackupState("اتعمل نسخة احتياطية (18240 حرف)."),
             onExport = {}, onImport = {}
         )
+    }
+    @Test
+    fun backupExportError() = shot("07-backup-export-error") {
+        BackupContent(
+            state = BackupState("فشل التصدير: فتح ملف الحفظ رجع فاضي", isError = true),
+            onExport = {}, onImport = {}
+        )
+    }
+
+    @Test
+    fun neutralStartup() = shot("08-neutral-startup") {
+        ProfileGate(ProfileLoadState.Loading, onboarding = {}, home = {})
     }
 }
