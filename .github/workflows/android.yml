@@ -58,6 +58,22 @@ jobs:
       - name: Assemble debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
+      - name: Record debug APK size and SHA-256
+        if: always()
+        run: |
+          set -euo pipefail
+          {
+            echo "### Debug APK"
+            echo ""
+            echo '```'
+            for apk in app/build/outputs/apk/debug/*.apk; do
+              [ -f "$apk" ] || continue
+              printf '%s bytes  %s\n' "$(stat -c %s "$apk")" "$(basename "$apk")"
+              sha256sum "$apk"
+            done
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: Upload screenshots and test reports
         if: always()
         uses: actions/upload-artifact@v4
