@@ -66,4 +66,10 @@ class FoodParserTest {
         val r = FoodParser.parse("0.5 بيض", foods)
         assertEquals(27.5, r.first().grams, 0.01)
     }
+
+    @Test
+    fun easternNumeralsAndThousands() {
+        assertEquals(27.5, FoodParser.parse("٠٫٥ بيض", foods).first().grams, 0.01)
+        assertEquals("1234", ArabicText.normalize("١٬٢٣٤"))
+    }
 }
