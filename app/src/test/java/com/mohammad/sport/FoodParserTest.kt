@@ -42,6 +42,13 @@ class FoodParserTest {
     }
 
     @Test
+    fun countTimesPortionPicksTheRightFood() {
+        // regression: "ابيض" contains "بيض" and used to tie, so rice won over egg
+        val r = FoodParser.parse("2 بيض", foods)
+        assertEquals("3", r.first().food.id)
+    }
+
+    @Test
     fun unrelatedTextGivesNothing() {
         assertTrue(FoodParser.parse("قهوة بالحليب", foods).isEmpty())
     }
