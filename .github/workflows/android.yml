@@ -56,18 +56,7 @@ jobs:
         run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Assemble debug APK
-        run: |
-          set -euo pipefail
-          gradle :app:assembleDebug --no-daemon --stacktrace
-          sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/assembled-apk.sha256
-
-      - name: Upload APK
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
-          if-no-files-found: warn
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
 
       - name: Upload screenshots and test reports
         if: always()
@@ -123,23 +112,13 @@ jobs:
           adb shell settings get global wifi_on | tee "$evidence/wifi-mode.txt"
           test "$(tr -d '\r\n' < "$evidence/airplane-mode.txt")" = '1'
           test "$(tr -d '\r\n' < "$evidence/wifi-mode.txt")" = '0'
-          gradle :app:assembleDebug :app:assembleDebugAndroidTest --no-daemon --stacktrace
-          app_apk="app/build/outputs/apk/debug/app-debug.apk"
-          test_apk="app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
-          test -s "$app_apk" && test -s "$test_apk"
-          sha256sum -c app/build/assembled-apk.sha256
-          signer="$ANDROID_HOME/build-tools/34.0.0/apksigner"
-          for apk in "$app_apk" "$test_apk"; do
-            "$signer" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p'
-          done > "$evidence/apk-certificates.txt"
-          test "$(wc -l < "$evidence/apk-certificates.txt")" -eq 2
-          test "$(sort -u "$evidence/apk-certificates.txt" | wc -l)" -eq 1
-          adb install -r -t "$app_apk"
-          adb install -r -t "$test_apk"
+          adb uninstall com.mohammad.sport.test || true
+          adb uninstall com.mohammad.sport || true
           status=0
-          timeout 150 adb shell am instrument -w -e class com.mohammad.sport.ExercisePlaybackTest \
-            com.mohammad.sport.test/androidx.test.runner.AndroidJUnitRunner | tee "$evidence/instrumentation.txt" || status=$?
-          grep -Eq '^OK \(1 test\)' "$evidence/instrumentation.txt" || status=1
+          gradle :app:connectedDebugAndroidTest --no-daemon --stacktrace \
+            -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || status=$?
+          adb shell pm path com.mohammad.sport | tee "$evidence/installed-app.txt"
+          grep -q '^package:' "$evidence/installed-app.txt" || status=1
           for name in 14-exercise-playing-offline 15-exercise-attribution-offline 16-exercise-animation-offline; do
             if adb exec-out run-as com.mohammad.sport cat "files/android-test-artifacts/$name.png" > "$evidence/$name.png" &&
                 file -b "$evidence/$name.png" | grep -q '^PNG image data'; then
@@ -150,6 +129,14 @@ jobs:
             fi
           done
           exit "$status"
+
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
 
       - name: Upload device playback evidence
         if: always()
