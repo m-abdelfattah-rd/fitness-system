@@ -23,17 +23,28 @@ internal object MealTimes {
 }
 
 @Serializable
-private data class UsualItem(val foodId: String, val nutritionFoodId: String, val grams: Double)
+data class UsualMealItemDto(val foodId: String, val nutritionFoodId: String, val grams: Double)
 
 internal class UsualMealStore(context: Context, private val db: AppDb) {
     private val prefs = context.getSharedPreferences("usual_meal", Context.MODE_PRIVATE)
     private val key = "servings_v1"
 
-    private fun read(): List<UsualItem> = prefs.getString(key, null)?.let {
-        Json.decodeFromString<List<UsualItem>>(it)
+    private fun read(): List<UsualMealItemDto> = prefs.getString(key, null)?.let {
+        Json.decodeFromString<List<UsualMealItemDto>>(it)
     }.orEmpty()
 
     fun count(): Int = read().size
+    fun backupItems(): List<UsualMealItemDto> = read()
+
+    internal suspend fun write(items: List<UsualMealItemDto>) {
+        withContext(Dispatchers.IO) { check(prefs.edit().putString(key, Json.encodeToString(items)).commit()) }
+    }
+
+    suspend fun replaceFromBackup(items: List<UsualMealItemDto>) {
+        val ids = db.foodDao().all().mapTo(hashSetOf()) { it.id }
+        require(items.all { it.foodId in ids && it.nutritionFoodId in ids && it.grams.isFinite() && it.grams > 0 })
+        write(items)
+    }
 
     suspend fun saveFrom(day: Long, meal: String): Int {
         val items = db.withTransaction {
@@ -45,10 +56,10 @@ internal class UsualMealStore(context: Context, private val db: AppDb) {
                 requireNotNull(foods[entry.foodId])
                 val nutrition = requireNotNull(foods[entry.nutritionFoodId ?: entry.foodId])
                 val snapshot = entry.nutritionFoodId ?: FoodDatasetUpgrade.snapshot(db.foodDao(), nutrition)
-                UsualItem(entry.foodId, snapshot, entry.grams)
+                UsualMealItemDto(entry.foodId, snapshot, entry.grams)
             }
         }
-        withContext(Dispatchers.IO) { check(prefs.edit().putString(key, Json.encodeToString(items)).commit()) }
+        write(items)
         return items.size
     }
 

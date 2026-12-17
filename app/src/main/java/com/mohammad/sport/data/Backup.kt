@@ -1,6 +1,8 @@
 package com.mohammad.sport.data
 
 import androidx.room.withTransaction
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -68,11 +70,12 @@ data class BackupFile(
     val profile: ProfileDto? = null,
     val foods: List<FoodDto> = emptyList(),
     val meals: List<MealDto> = emptyList(),
-    val weights: List<WeightDto> = emptyList()
+    val weights: List<WeightDto> = emptyList(),
+    val usualMeal: List<UsualMealItemDto>? = null
 )
 
 object Backup {
-    const val backupFormatVersion = 2
+    const val backupFormatVersion = 3
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
@@ -85,31 +88,47 @@ object Backup {
         require(it.schema in 1..backupFormatVersion) { "Unsupported backup format" }
     }
 
-    suspend fun restore(db: AppDb, text: String) {
+    internal suspend fun restore(db: AppDb, text: String, usualMeals: UsualMealStore? = null) {
         val file = decode(text)
-        db.withTransaction {
-            file.profile?.let { db.profileDao().upsert(toProfile(it)) }
-            val foodDao = db.foodDao()
-            val stored = foodDao.all().associateBy { it.id }
-            val incoming = file.foods.map(::toFood).associateBy { it.id }
-            require(incoming.size == file.foods.size) { "Duplicate foods in backup" }
-            for (food in incoming.values) {
-                val old = stored[food.id]
-                if (old != null && old != food) {
-                    require(!food.id.startsWith("snapshot:")) { "Conflicting backup nutrition snapshot" }
-                    val pinned = FoodDatasetUpgrade.snapshot(foodDao, old)
-                    db.mealDao().pinNutrition(old.id, pinned)
+        val replacement = file.usualMeal.takeIf { file.schema >= 3 }
+        val previous = if (replacement != null) usualMeals?.backupItems() else null
+        var mayHaveWritten = false
+        try {
+            db.withTransaction {
+                file.profile?.let { db.profileDao().upsert(toProfile(it)) }
+                val foodDao = db.foodDao()
+                val stored = foodDao.all().associateBy { it.id }
+                val incoming = file.foods.map(::toFood).associateBy { it.id }
+                require(incoming.size == file.foods.size) { "Duplicate foods in backup" }
+                for (food in incoming.values) {
+                    val old = stored[food.id]
+                    if (old != null && old != food) {
+                        require(!food.id.startsWith("snapshot:")) { "Conflicting backup nutrition snapshot" }
+                        val pinned = FoodDatasetUpgrade.snapshot(foodDao, old)
+                        db.mealDao().pinNutrition(old.id, pinned)
+                    }
+                }
+                foodDao.insertAll(incoming.values.toList())
+                file.meals.forEach {
+                    val entry = toMeal(it)
+                    val nutritionId = entry.nutritionFoodId ?: entry.foodId
+                    val nutrition = requireNotNull(incoming[nutritionId] ?: stored[nutritionId]) { "Missing meal nutrition" }
+                    val pinned = entry.nutritionFoodId ?: FoodDatasetUpgrade.snapshot(foodDao, nutrition)
+                    db.mealDao().insert(entry.copy(nutritionFoodId = pinned))
+                }
+                file.weights.forEach { db.weightDao().insert(toWeight(it)) }
+                if (replacement != null && usualMeals != null) {
+                    mayHaveWritten = true
+                    usualMeals.replaceFromBackup(replacement)
                 }
             }
-            foodDao.insertAll(incoming.values.toList())
-            file.meals.forEach {
-                val entry = toMeal(it)
-                val nutritionId = entry.nutritionFoodId ?: entry.foodId
-                val nutrition = requireNotNull(incoming[nutritionId] ?: stored[nutritionId]) { "Missing meal nutrition" }
-                val pinned = entry.nutritionFoodId ?: FoodDatasetUpgrade.snapshot(foodDao, nutrition)
-                db.mealDao().insert(entry.copy(nutritionFoodId = pinned))
+        } catch (e: Exception) {
+            if (mayHaveWritten && previous != null && usualMeals != null) {
+                withContext(NonCancellable) {
+                    try { usualMeals.write(previous) } catch (rollback: Exception) { e.addSuppressed(rollback) }
+                }
             }
-            file.weights.forEach { db.weightDao().insert(toWeight(it)) }
+            throw e
         }
     }
 
@@ -119,11 +138,13 @@ object Backup {
         foods: List<FoodEntity>,
         meals: List<MealEntryEntity>,
         weights: List<WeightEntryEntity>,
-        datasetVersion: String? = null
+        datasetVersion: String? = null,
+        usualMeal: List<UsualMealItemDto>? = null
     ): BackupFile = BackupFile(
         schema = backupFormatVersion,
         exportedAt = now,
         datasetVersion = datasetVersion,
+        usualMeal = usualMeal,
         profile = profile?.let {
             ProfileDto(it.sex, it.birthYear, it.heightCm, it.activity, it.goal, it.targetKcalOverride)
         },
