@@ -23,6 +23,7 @@ object ArabicText {
         s = s.replace(Regex("(?<=\\d),(?=\\d{3}(\\D|$))"), "\u0000")
         s = s.replace(Regex("(?<=\\d)[.,](?=\\d)"), "\u0001")
         s = s.replace(punctuation, " ")
+        s = s.replace("\u0000", "")
         s = s.replace("\u0001", ".")
         return s.replace(whitespace, " ").trim().lowercase()
     }
