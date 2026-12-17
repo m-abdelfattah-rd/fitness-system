@@ -1,0 +1,249 @@
+package com.mohammad.sport.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+val MEAL_OPTIONS = listOf("BREAKFAST" to "فطار", "LUNCH" to "غدا", "DINNER" to "عشا", "SNACK" to "سناك")
+
+@Composable
+fun ChoiceRow(label: String, options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit) {
+    Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+        options.forEach { pair ->
+            FilterChip(selected = selected == pair.first, onClick = { onPick(pair.first) }, label = { Text(pair.second) })
+        }
+    }
+}
+
+@Composable
+fun OnboardingContent(
+    state: OnboardingState,
+    onSex: (String) -> Unit,
+    onYear: (String) -> Unit,
+    onHeight: (String) -> Unit,
+    onActivity: (String) -> Unit,
+    onGoal: (String) -> Unit,
+    onStart: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("منظومتي", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Text("بياناتك الأساسية مرة واحدة، وبعدها كل حاجة أوتوماتيك.", fontSize = 14.sp)
+        ChoiceRow("النوع", listOf("MALE" to "ذكر", "FEMALE" to "أنثى"), state.sex, onSex)
+        OutlinedTextField(state.birthYear, onYear, label = { Text("سنة الميلاد") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.heightCm, onHeight, label = { Text("الطول سم") }, modifier = Modifier.fillMaxWidth())
+        ChoiceRow(
+            "النشاط",
+            listOf("SEDENTARY" to "قليل", "LIGHT" to "خفيف", "MODERATE" to "متوسط", "ACTIVE" to "عالي"),
+            state.activity,
+            onActivity
+        )
+        ChoiceRow("الهدف", listOf("CUT" to "تنشيف", "MAINTAIN" to "ثبات", "BULK" to "تضخيم"), state.goal, onGoal)
+        Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text("يلا نبدأ") }
+    }
+}
+
+@Composable
+fun TodayContent(state: TodayState, onDelete: (String) -> Unit) {
+    LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Text("اليوم", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            Text(state.dateLabel, fontSize = 12.sp)
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("سعرات", fontSize = 13.sp)
+                    Text(state.consumedKcal.toString() + " / " + state.targetKcal, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    Text("فاضل " + (state.targetKcal - state.consumedKcal) + " سعرة", fontSize = 13.sp)
+                    ProgressBar(if (state.targetKcal > 0) state.consumedKcal.toFloat() / state.targetKcal else 0f)
+                }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                MacroCard("بروتين", state.proteinG, state.targetProteinG, Modifier.weight(1f))
+                MacroCard("كارب", state.carbsG, state.targetCarbsG, Modifier.weight(1f))
+                MacroCard("دهون", state.fatG, state.targetFatG, Modifier.weight(1f))
+            }
+        }
+        item { HorizontalDivider() }
+        if (state.meals.isEmpty()) {
+            item { Text("مفيش أكل مسجل النهاردة. اضغط تبويب أكل.", fontSize = 14.sp) }
+        }
+        items(state.meals) { row ->
+            Card(Modifier.fillMaxWidth()) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(row.name, fontWeight = FontWeight.Medium)
+                        Text(row.grams.toString() + " جم · " + row.mealLabel, fontSize = 12.sp)
+                    }
+                    Text(row.kcal.toString() + " سعرة", fontSize = 13.sp)
+                    IconButton(onClick = { onDelete(row.id) }) {
+                        Icon(Icons.Default.Delete, contentDescription = "حذف")
+                    }
+                }
+            }
+        }
+        item {
+            Spacer(Modifier.height(8.dp))
+            Text("الوزن الحالي: " + state.currentWeightKg + " كجم", fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+fun MacroCard(label: String, value: Int, target: Int, modifier: Modifier = Modifier) {
+    Card(modifier) {
+        Column(Modifier.padding(10.dp)) {
+            Text(label, fontSize = 12.sp)
+            Text(value.toString(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("من " + target, fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+fun ProgressBar(fraction: Float) {
+    val clamped = fraction.coerceIn(0f, 1f)
+    Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFFE0E0E0))) {
+        Box(Modifier.fillMaxWidth(clamped).height(10.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF1B6B4A)))
+    }
+}
+
+@Composable
+fun AddFoodContent(
+    state: AddFoodState,
+    onQuery: (String) -> Unit,
+    onPick: (CandidateUi) -> Unit,
+    onGrams: (String) -> Unit,
+    onMeal: (String) -> Unit,
+    onSave: () -> Unit,
+    onBack: () -> Unit
+) {
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("إضافة أكل", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        OutlinedTextField(
+            value = state.query,
+            onValueChange = onQuery,
+            label = { Text("اكتب الأكل، مثلا: 200 جرام فراخ") },
+            modifier = Modifier.fillMaxWidth()
+        )
+        val selected = state.selected
+        if (selected == null) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(state.candidates) { c ->
+                    Card(Modifier.fillMaxWidth().clickable { onPick(c) }) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(c.name, fontWeight = FontWeight.Medium)
+                                Text(c.kcal100.toString() + " سعرة / 100 جم", fontSize = 12.sp)
+                            }
+                            Text(c.grams.toString() + " جم", fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+        } else {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(selected.name, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(selected.kcal100.toString() + " سعرة / 100 جم", fontSize = 12.sp)
+                    OutlinedTextField(
+                        value = selected.gramsText,
+                        onValueChange = onGrams,
+                        label = { Text("الوزن بالجرام") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    ChoiceRow("الوجبة", MEAL_OPTIONS, selected.meal, onMeal)
+                    Text("هيتسجل " + selected.kcalForGrams + " سعرة", fontSize = 13.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = onSave) { Text("سجل") }
+                        TextButton(onClick = onBack) { Text("رجوع") }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun WeightContent(
+    state: WeightState,
+    onWeight: (String) -> Unit,
+    onFat: (String) -> Unit,
+    onMuscle: (String) -> Unit,
+    onWater: (String) -> Unit,
+    onBone: (String) -> Unit,
+    onBmr: (String) -> Unit,
+    onPickImage: () -> Unit,
+    onSave: () -> Unit
+) {
+    Column(
+        Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("الجسم والوزن", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("الوزن من الميزان، وباقي الأرقام من تقرير Huawei Health. كل رقم بيتأكد قبل الحفظ.", fontSize = 12.sp)
+        OutlinedTextField(state.weight, onWeight, label = { Text("الوزن كجم") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.fat, onFat, label = { Text("نسبة الدهون %") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.muscle, onMuscle, label = { Text("العضلات %") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.water, onWater, label = { Text("المياه %") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.bone, onBone, label = { Text("العظم كجم") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.bmr, onBmr, label = { Text("BMR من التقرير") }, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onPickImage) { Text("صورة تقرير هواوي") }
+            Button(onClick = onSave) { Text("تأكيد وحفظ") }
+        }
+        state.note?.let { Text(it, fontSize = 12.sp) }
+        HorizontalDivider()
+        Text("آخر القياسات", fontWeight = FontWeight.Medium)
+        state.history.forEach { line -> Text(line, fontSize = 12.sp) }
+    }
+}
+
+@Composable
+fun BackupContent(state: BackupState, onExport: () -> Unit, onImport: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("النسخ الاحتياطي", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("كل بياناتك على الموبايل بس. صدّر نسخة كل أسبوع واحفظها على اللابتوب أو Drive.", fontSize = 13.sp)
+        Button(onClick = onExport, modifier = Modifier.fillMaxWidth()) { Text("تصدير نسخة") }
+        Button(onClick = onImport, modifier = Modifier.fillMaxWidth()) { Text("استيراد نسخة") }
+        if (state.message.isNotBlank()) Text(state.message, fontSize = 13.sp)
+    }
+}
