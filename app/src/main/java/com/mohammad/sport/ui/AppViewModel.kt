@@ -84,8 +84,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { db.mealDao().delete(id) }
     }
 
-    fun saveWeight(entry: WeightEntryEntity) {
-        viewModelScope.launch { db.weightDao().insert(entry) }
+    suspend fun saveWeight(entry: WeightEntryEntity) {
+        db.weightDao().insert(entry)
     }
 
     fun latestWeightKg(): Double? = weights.value.firstOrNull()?.weightKg
