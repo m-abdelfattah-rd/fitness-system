@@ -184,6 +184,7 @@ class RepositoriesTest {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.log(date, amountMl = 0, timestamp = 100L) }
         }
+        Unit
     }
 
     @Test
