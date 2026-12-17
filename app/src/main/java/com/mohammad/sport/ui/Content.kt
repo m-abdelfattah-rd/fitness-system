@@ -89,8 +89,8 @@ fun TodayContent(state: TodayState, onDelete: (String) -> Unit) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("سعرات", fontSize = 13.sp)
-                    Text(state.consumedKcal.toString() + " / " + state.targetKcal, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                    Text("فاضل " + (state.targetKcal - state.consumedKcal) + " سعرة", fontSize = 13.sp)
+                    Text("اتستهلك " + state.consumedKcal, fontSize = 30.sp, fontWeight = FontWeight.Bold)
+                    Text("الهدف " + state.targetKcal + " سعرة · فاضل " + (state.targetKcal - state.consumedKcal), fontSize = 13.sp)
                     ProgressBar(if (state.targetKcal > 0) state.consumedKcal.toFloat() / state.targetKcal else 0f)
                 }
             }
@@ -241,7 +241,7 @@ fun WeightContent(
 fun BackupContent(state: BackupState, onExport: () -> Unit, onImport: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("النسخ الاحتياطي", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("كل بياناتك على الموبايل بس. صدّر نسخة كل أسبوع واحفظها على اللابتوب أو Drive.", fontSize = 13.sp)
+        Text("كل بياناتك على الموبايل بس. صدّر نسخة كل أسبوع واحفظها على اللابتوب أو جوجل درايف.", fontSize = 13.sp)
         Button(onClick = onExport, modifier = Modifier.fillMaxWidth()) { Text("تصدير نسخة") }
         Button(onClick = onImport, modifier = Modifier.fillMaxWidth()) { Text("استيراد نسخة") }
         if (state.message.isNotBlank()) Text(state.message, fontSize = 13.sp)
