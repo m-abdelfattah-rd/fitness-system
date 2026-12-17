@@ -191,6 +191,7 @@ class ScreenshotTest {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val catalog = ctx.assets.open("egypt-food-offline.json").bufferedReader().use { FoodCatalog.read(it.readText()) }
         compose.setContent { SportTheme { AddFoodForm(catalog.foods, datasetVersion = catalog.version, onSaveFood = { _, _, _ -> }) } }
+        compose.onNodeWithText("إصدار قاعدة الأكل: \u20662026-12-17.1\u2069").assertIsDisplayed()
         compose.onNodeWithTag("food-query").performTextReplacement("خبز بلدي")
         compose.onNodeWithTag("food-candidate-eg:baladi-brown").assertIsDisplayed()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/09-food-v2-alias.png")
