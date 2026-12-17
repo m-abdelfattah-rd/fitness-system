@@ -1,5 +1,6 @@
 package com.mohammad.sport.data
 
+import androidx.room.withTransaction
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -82,6 +83,34 @@ object Backup {
 
     fun decode(text: String): BackupFile = json.decodeFromString<BackupFile>(text).also {
         require(it.schema in 1..backupFormatVersion) { "Unsupported backup format" }
+    }
+
+    suspend fun restore(db: AppDb, text: String) {
+        val file = decode(text)
+        db.withTransaction {
+            file.profile?.let { db.profileDao().upsert(toProfile(it)) }
+            val foodDao = db.foodDao()
+            val stored = foodDao.all().associateBy { it.id }
+            val incoming = file.foods.map(::toFood).associateBy { it.id }
+            require(incoming.size == file.foods.size) { "Duplicate foods in backup" }
+            for (food in incoming.values) {
+                val old = stored[food.id]
+                if (old != null && old != food) {
+                    require(!food.id.startsWith("snapshot:")) { "Conflicting backup nutrition snapshot" }
+                    val pinned = FoodDatasetUpgrade.snapshot(foodDao, old)
+                    db.mealDao().pinNutrition(old.id, pinned)
+                }
+            }
+            foodDao.insertAll(incoming.values.toList())
+            file.meals.forEach {
+                val entry = toMeal(it)
+                val nutritionId = entry.nutritionFoodId ?: entry.foodId
+                val nutrition = requireNotNull(incoming[nutritionId] ?: stored[nutritionId]) { "Missing meal nutrition" }
+                val pinned = entry.nutritionFoodId ?: FoodDatasetUpgrade.snapshot(foodDao, nutrition)
+                db.mealDao().insert(entry.copy(nutritionFoodId = pinned))
+            }
+            file.weights.forEach { db.weightDao().insert(toWeight(it)) }
+        }
     }
 
     fun build(

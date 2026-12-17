@@ -64,7 +64,11 @@ internal object FoodDatasetUpgrade {
                 }
                 val keys = listOfNotNull(old.nameAr, old.nameEn).map(ArabicText::normalize)
                 val candidates = keys.flatMap { matched[it].orEmpty() }.toSet()
-                val replacement = candidates.singleOrNull()?.takeIf { it in installable }
+                val replacement = candidates.singleOrNull()?.takeIf { id ->
+                    val candidate = next.getValue(id)
+                    id in installable && (candidate.kind != "branded_label" ||
+                        (old.barcode != null && old.barcode == candidate.barcode))
+                }
                 if (replacement != null) {
                     val snapshotId = snapshot(dao, old)
                     db.mealDao().repointKeepingNutrition(old.id, replacement, snapshotId)
