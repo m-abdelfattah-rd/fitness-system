@@ -1,0 +1,1503 @@
+{
+  "schema_version": 1,
+  "pack_version": "1.0.0",
+  "language": "ar-EG",
+  "exercise_count": 28,
+  "video_total_bytes": 7387016,
+  "categories_ar": {
+    "upper": "جزء علوي",
+    "lower": "جزء سفلي",
+    "core": "كور وثبات",
+    "posture": "رقبة ولوح الكتف"
+  },
+  "safety": {
+    "ar": "دي عروض للحركة، مش علاج أو تقييم طبي ولا برنامج تمرين. ابدأ خفيف وبحركة مريحة؛ لو ظهر ألم، دوخة، تنميل أو ألم ماشي في الذراع أو الرجل، وقف التمرين. لو في إصابة أو أعراض مستمرة، راجع مختص قبل التحميل.",
+    "en": "These are movement demos, not a diagnosis, treatment or workout plan. Start light and move comfortably. Stop if you feel pain, dizziness, numbness, or radiating pain. If injured or symptoms persist, seek professional advice before loading."
+  },
+  "exercises": [
+    {
+      "id": "barbell-back-squat",
+      "name": {
+        "ar": "سكوات بالبار خلف الرقبة",
+        "en": "Barbell Back Squat"
+      },
+      "category": "lower",
+      "target_muscles": {
+        "ar": "العضلة الأمامية للفخذ والأرداف",
+        "en": "Quadriceps and glutes"
+      },
+      "steps_ar": [
+        "ثبّت البار على أعلى الظهر وليس على الرقبة، واضبط حوامل الأمان.",
+        "شد بطنك وانزل بتحريك الركبتين مع اتجاه أصابع القدمين.",
+        "اطلع بالضغط بالقدم كاملة ومن غير ما ترفع الكعب."
+      ],
+      "common_mistake_ar": "دخول الركبتين لجوه أو ارتفاع الكعب.",
+      "starting_weight": {
+        "mode": "technique_first",
+        "value_kg": 0,
+        "unit_basis": "added_plates_kg",
+        "ar": "ابدأ بعصا تدريب أو بار تدريبي خفيف من غير أقراص. البار نفسه له وزن؛ ما تبدأش ببار تقيل لو مش متحكم فيه.",
+        "en": "Start with a training dowel or light technique bar and no plates. The bar itself has weight."
+      },
+      "video": {
+        "path": "videos/barbell-back-squat.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 323558,
+        "sha256": "3e388192df78e0517889be04c2819aead640faafa98f19820dbd156365c26e86",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Barbell Back Squat",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/615/4a49b327-60a9-4e14-838f-42146a0f8c47.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/146/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 5.0
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "barbell-deadlift",
+      "name": {
+        "ar": "رفعة ميتة بالبار",
+        "en": "Barbell Deadlift"
+      },
+      "category": "lower",
+      "target_muscles": {
+        "ar": "الأرداف وخلف الفخذ",
+        "en": "Glutes and hamstrings"
+      },
+      "steps_ar": [
+        "خلّي البار قريب من منتصف القدم وعلى ارتفاع بداية مناسب.",
+        "ارجع بالمقعدة للخلف واثنِ ركبتيك لحد ما تمسك البار. شد بطنك وخلي الظهر محايد.",
+        "ادفع الأرض واطلع والبار قريب من الساقين، ثم رجّع الحوض للخلف وانزل بتحكم."
+      ],
+      "common_mistake_ar": "رفع البار بعيد عن الجسم أو تقويس أسفل الظهر أثناء الرفع.",
+      "starting_weight": {
+        "mode": "technique_first",
+        "value_kg": 0,
+        "unit_basis": "added_plates_kg",
+        "ar": "ابدأ بعصا تدريب أو بار تدريبي خفيف من غير أقراص. البار نفسه له وزن؛ ما تبدأش ببار تقيل لو مش متحكم فيه.",
+        "en": "Start with a training dowel or light technique bar and no plates. The bar itself has weight."
+      },
+      "video": {
+        "path": "videos/barbell-deadlift.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 374898,
+        "sha256": "9e8c037ac19b56d019ad4af614f89a8ed48d77bc68bcd046fd22187134e63520",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Barbell Deadlift",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/184/264851ae-0fa3-4ff8-9f55-4208c7fe1f2d.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/169/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 6.1
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "romanian-deadlift",
+      "name": {
+        "ar": "رفعة ميتة رومانية بالدامبل",
+        "en": "Dumbbell Romanian Deadlift"
+      },
+      "category": "lower",
+      "target_muscles": {
+        "ar": "خلف الفخذ والأرداف",
+        "en": "Hamstrings and glutes"
+      },
+      "steps_ar": [
+        "ابدأ واقف والدامبلز قدام الفخذين والركبتين مثنيتين سنة.",
+        "حرّك الحوض للخلف وخلي الدامبلز قريبين من الساقين. قف قبل ما الظهر يبدأ يتقوس.",
+        "ارجع للوقوف من حركة الحوض من غير ما تميل للخلف في الآخر."
+      ],
+      "common_mistake_ar": "تحويل الحركة لسكوات أو النزول أبعد من مدى الحوض.",
+      "starting_weight": {
+        "mode": "suggested_trial",
+        "value_kg": 2,
+        "unit_basis": "kg_per_dumbbell",
+        "ar": "جرّب ٢ كجم لكل دامبل أو أخف لو متاح.",
+        "en": "Try 2 kg per dumbbell or lighter if available."
+      },
+      "video": {
+        "path": "videos/romanian-deadlift.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 307450,
+        "sha256": "c723460c09baba33a642491f1722fa84ad7bb35d46cfa977dda4bb1f960ac71a",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Dumbbell Romanian Deadlift",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/507/b683ff23-5eb7-4631-bd82-12ca7cd61165.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/180/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 3.5
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "barbell-bench-press",
+      "name": {
+        "ar": "بنش برس بالبار",
+        "en": "Barbell Bench Press"
+      },
+      "category": "upper",
+      "target_muscles": {
+        "ar": "الصدر والترايسبس",
+        "en": "Chest and triceps"
+      },
+      "steps_ar": [
+        "ثبّت قدميك على الأرض واضبط حوامل الأمان أو استخدم مساعد.",
+        "امسك البار برسغ فوق الساعد وانزل بتحكم ناحية منتصف الصدر.",
+        "ادفع لفوق من غير ما تنط البار من على صدرك."
+      ],
+      "common_mistake_ar": "ارتداد البار من الصدر أو ثني الرسغ للخلف تحت الحمل.",
+      "starting_weight": {
+        "mode": "technique_first",
+        "value_kg": 0,
+        "unit_basis": "added_plates_kg",
+        "ar": "ابدأ بعصا تدريب أو بار تدريبي خفيف من غير أقراص. البار نفسه له وزن؛ ما تبدأش ببار تقيل لو مش متحكم فيه.",
+        "en": "Start with a training dowel or light technique bar and no plates. The bar itself has weight."
+      },
+      "video": {
+        "path": "videos/barbell-bench-press.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 248298,
+        "sha256": "425c28edeca0a240adbc901dbd275e68fec3110bb0f7e20756ec868615d8cc5b",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Barbell Bench Press",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/73/cfb72002-898f-443a-a124-a0bce8a2e6ad.MP4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/23/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 6.2
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "dumbbell-bench-press",
+      "name": {
+        "ar": "بنش برس بالدامبل",
+        "en": "Dumbbell Bench Press"
+      },
+      "category": "upper",
+      "target_muscles": {
+        "ar": "الصدر والترايسبس",
+        "en": "Chest and triceps"
+      },
+      "steps_ar": [
+        "ثبّت قدميك على الأرض وابدأ والدامبلز فوق الصدر.",
+        "انزل بالدامبلز لجانبي الصدر بمدى مريح والكوع تحت الرسغ تقريبًا.",
+        "ادفع لفوق بتحكم، من غير ما تخبط الدامبلز في بعض."
+      ],
+      "common_mistake_ar": "فتح الكوعين ناحية الرأس أو النزول لمدى مؤلم.",
+      "starting_weight": {
+        "mode": "suggested_trial",
+        "value_kg": 2,
+        "unit_basis": "kg_per_dumbbell",
+        "ar": "جرّب ٢ كجم لكل دامبل أو أخف لو متاح.",
+        "en": "Try 2 kg per dumbbell or lighter if available."
+      },
+      "video": {
+        "path": "videos/dumbbell-bench-press.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 452879,
+        "sha256": "a8d04febd15e57d0609cb3a1bb522ca60bb818d3b99032cdc6a5ef3ce5edb64f",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Dumbbell Bench Press",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/75/e0877b54-4a5a-483f-8783-173a836b6fba.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/197/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 3.5
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "dumbbell-row",
+      "name": {
+        "ar": "سحب دامبل بذراع واحدة",
+        "en": "One-Arm Dumbbell Row"
+      },
+      "category": "upper",
+      "target_muscles": {
+        "ar": "العضلة الظهرية العريضة وأعلى الظهر",
+        "en": "Lats and upper back"
+      },
+      "steps_ar": [
+        "اسند إيدك الحرة على سطح ثابت واثنِ الحوض مع ظهر محايد.",
+        "اسحب الدامبل ناحية جنب الضلوع بحيث الكوع يتحرك للخلف.",
+        "نزّله ببطء وخلي الصدر والحوض ثابتين، وكرر للناحية التانية."
+      ],
+      "common_mistake_ar": "لف الجذع عشان تطلع الوزن.",
+      "starting_weight": {
+        "mode": "suggested_trial",
+        "value_kg": 2,
+        "unit_basis": "kg_per_dumbbell",
+        "ar": "جرّب ٢ كجم لكل دامبل أو أخف لو متاح.",
+        "en": "Try 2 kg per dumbbell or lighter if available."
+      },
+      "video": {
+        "path": "videos/dumbbell-row.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 398278,
+        "sha256": "2ac50dd16f6987fb52a3937444f3be11ca8c680a8b86279b99d5429d428d6281",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "One-Arm Dumbbell Row",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/81/e77555c7-8165-44c9-904d-2007471d8232.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/96/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 4.3
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "lat-pulldown",
+      "name": {
+        "ar": "سحب علوي بالكابل",
+        "en": "Lat Pulldown"
+      },
+      "category": "upper",
+      "target_muscles": {
+        "ar": "العضلة الظهرية العريضة",
+        "en": "Latissimus dorsi"
+      },
+      "steps_ar": [
+        "ثبّت الفخذين تحت الوسادة وامسك البار بقبضة مريحة.",
+        "نزّل الكوعين ناحية الجنب واسحب البار لأعلى الصدر.",
+        "ارجع لأعلى ببطء من غير ما تتأرجح."
+      ],
+      "common_mistake_ar": "السحب خلف الرقبة أو الترجيح بالجسم.",
+      "starting_weight": {
+        "mode": "lowest_setting",
+        "value_kg": null,
+        "unit_basis": "machine_display",
+        "ar": "ابدأ بأقل مقاومة فعليّة على الجهاز؛ في ضغط الرجلين جرّب العربة بدون أقراص لو وزنها مناسب.",
+        "en": "Start at the lowest available resistance; for leg press use the empty sled only if manageable."
+      },
+      "video": {
+        "path": "videos/lat-pulldown.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 421021,
+        "sha256": "e1c553c516325b66c26b83ed9686e47c6d7c0533de1a4c0d1c088b7765fc849a",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Lat Pulldown",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/355/f4e760e3-bc34-4aa1-a1b4-650a07338377.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/104/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 2.2
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "seated-cable-row",
+      "name": {
+        "ar": "سحب أفقي بالكابل جالس",
+        "en": "Seated Cable Row"
+      },
+      "category": "upper",
+      "target_muscles": {
+        "ar": "أعلى الظهر والعضلة الظهرية العريضة",
+        "en": "Upper back and lats"
+      },
+      "steps_ar": [
+        "اثنِ الركبتين شوية واقعد وصدرك ثابت.",
+        "اسحب المقبض ناحية أسفل الضلوع والكوعين رايحين للخلف.",
+        "مد الذراعين تاني ببطء من غير ما تهز جذعك."
+      ],
+      "common_mistake_ar": "الرمي بالجذع للخلف بدل السحب بالذراع والظهر.",
+      "starting_weight": {
+        "mode": "lowest_setting",
+        "value_kg": null,
+        "unit_basis": "machine_display",
+        "ar": "ابدأ بأقل مقاومة فعليّة على الجهاز؛ في ضغط الرجلين جرّب العربة بدون أقراص لو وزنها مناسب.",
+        "en": "Start at the lowest available resistance; for leg press use the empty sled only if manageable."
+      },
+      "video": {
+        "path": "videos/seated-cable-row.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 430209,
+        "sha256": "e9f2b9dc456020e35de2fc6c5c38328fbc5f145bd358ac4e51d8226cb2828231",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Seated Cable Row",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/1117/164a6d0d-dacf-44f3-81f1-8e74a35b0300.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/105/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 3.6
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "leg-press",
+      "name": {
+        "ar": "ضغط الرجلين على الجهاز",
+        "en": "Leg Press"
+      },
+      "category": "lower",
+      "target_muscles": {
+        "ar": "العضلة الأمامية للفخذ والأرداف",
+        "en": "Quadriceps and glutes"
+      },
+      "steps_ar": [
+        "اضبط المقعد والأمان وحط القدمين بعرض مريح على اللوح.",
+        "انزل لحد ما تقدر تفضل مثبت الحوض وأسفل الظهر على المسند.",
+        "ادفع بالقدم كاملة وارجع بدون قفل الركبتين بعنف."
+      ],
+      "common_mistake_ar": "ضم الركبتين أو رفع الحوض من المقعد أثناء النزول.",
+      "starting_weight": {
+        "mode": "lowest_setting",
+        "value_kg": null,
+        "unit_basis": "machine_display",
+        "ar": "ابدأ بأقل مقاومة فعليّة على الجهاز؛ في ضغط الرجلين جرّب العربة بدون أقراص لو وزنها مناسب.",
+        "en": "Start at the lowest available resistance; for leg press use the empty sled only if manageable."
+      },
+      "video": {
+        "path": "videos/leg-press.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 324363,
+        "sha256": "f219173ade9e36605548bb8474967cc5c78ce3e20c6b14b6a374b64510078dd3",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Leg Press",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/371/ead7ed04-41e9-46f2-86c4-72694229ba72.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/222/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 3.4
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "seated-leg-curl",
+      "name": {
+        "ar": "ثني الركبة على الجهاز جالس",
+        "en": "Seated Leg Curl"
+      },
+      "category": "lower",
+      "target_muscles": {
+        "ar": "العضلات الخلفية للفخذ",
+        "en": "Hamstrings"
+      },
+      "steps_ar": [
+        "خلّي محور الجهاز في مستوى الركبة واضبط الوسادة فوق الكاحل.",
+        "اثنِ الركبتين واسحب الوسادة تحت المقعد من غير ما الحوض يتحرك.",
+        "ارجع ببطء من غير ما الأوزان تخبط."
+      ],
+      "common_mistake_ar": "ضبط محور الجهاز بعيد عن الركبة أو رفع الحوض لتكميل العدة.",
+      "starting_weight": {
+        "mode": "lowest_setting",
+        "value_kg": null,
+        "unit_basis": "machine_display",
+        "ar": "ابدأ بأقل مقاومة فعليّة على الجهاز؛ في ضغط الرجلين جرّب العربة بدون أقراص لو وزنها مناسب.",
+        "en": "Start at the lowest available resistance; for leg press use the empty sled only if manageable."
+      },
+      "video": {
+        "path": "videos/seated-leg-curl.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 333373,
+        "sha256": "651f5866a6a0ba3bc9532fccf22cd5f2bc9db085c4ae42384bae79453e662ad0",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Seated Leg Curl",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/366/b230ec0b-1c08-4578-9d27-7e7fd5ff6392.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/213/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 4.2
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "standing-calf-raise",
+      "name": {
+        "ar": "رفع السمانة واقف",
+        "en": "Standing Calf Raise"
+      },
+      "category": "lower",
+      "target_muscles": {
+        "ar": "السمانة",
+        "en": "Calves"
+      },
+      "steps_ar": [
+        "امسك دعامة ثابتة وحط مقدمة القدم على الأرض أو حافة ثابتة.",
+        "ارفع الكعبين بحركة هادية مع ركبتين مرتاحتين.",
+        "نزّل الكعبين ببطء في مدى مريح."
+      ],
+      "common_mistake_ar": "النط أو لف الكاحلين للخارج.",
+      "starting_weight": {
+        "mode": "bodyweight",
+        "value_kg": 0,
+        "unit_basis": "external_load_kg",
+        "ar": "من غير وزن إضافي.",
+        "en": "No added load."
+      },
+      "video": {
+        "path": "videos/standing-calf-raise.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 252219,
+        "sha256": "77cb9db341db4bc1b2f7f411ff2808afa6c3658c5db4730bcb0b20efe9896a23",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Standing Calf Raise",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/622/53776e4d-a2f3-4042-b3c1-b0f2be2d99af.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/191/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 6.8
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "hip-thrust",
+      "name": {
+        "ar": "دفع الحوض",
+        "en": "Hip Thrust"
+      },
+      "category": "lower",
+      "target_muscles": {
+        "ar": "عضلات الأرداف",
+        "en": "Glutes"
+      },
+      "steps_ar": [
+        "اسند أعلى الظهر على بنش ثابت وحط القدمين على الأرض.",
+        "ادفع من القدمين وارفع الحوض لحد ما الجذع والفخذين يبقوا قريبين من خط واحد.",
+        "نزّل الحوض بتحكم وسيب الضلوع هادية من غير تقويس أسفل الظهر."
+      ],
+      "common_mistake_ar": "دفع الحركة من أسفل الظهر بدل مفصل الحوض.",
+      "starting_weight": {
+        "mode": "bodyweight",
+        "value_kg": 0,
+        "unit_basis": "external_load_kg",
+        "ar": "من غير وزن إضافي.",
+        "en": "No added load."
+      },
+      "video": {
+        "path": "videos/hip-thrust.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 242324,
+        "sha256": "ea478f8e132811f0bcbf7b6b7e21ef8383263a8069b77c0840585df6ba08e373",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Hip Thrust",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/294/77b99a16-da82-4236-8f1c-54d51e8b9d57.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/245/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 8.4
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "dumbbell-lunge",
+      "name": {
+        "ar": "اندفاع ثابت بالدامبل",
+        "en": "Stationary Dumbbell Lunge"
+      },
+      "category": "lower",
+      "target_muscles": {
+        "ar": "العضلة الأمامية للفخذ والأرداف",
+        "en": "Quadriceps and glutes"
+      },
+      "steps_ar": [
+        "حط رجل قدام التانية مع مسافة عرضية بسيطة للتوازن.",
+        "اثنِ الركبتين وانزل رأسيًا وخلي ركبة الرجل الأمامية مع اتجاه الأصابع.",
+        "ادفع من القدم الأمامية واطلع، ثم بدّل الناحية."
+      ],
+      "common_mistake_ar": "وضع القدمين على خط واحد زي الحبل أو دخول الركبة لجوه.",
+      "starting_weight": {
+        "mode": "bodyweight",
+        "value_kg": 0,
+        "unit_basis": "external_load_kg",
+        "ar": "من غير وزن إضافي.",
+        "en": "No added load."
+      },
+      "video": {
+        "path": "videos/dumbbell-lunge.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 337924,
+        "sha256": "66c70d97e637227ee8ecc989803441461e2cf109f747a7627dd7408297cf816a",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Stationary Dumbbell Lunge",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/205/8b5acf7e-0e22-46d8-b5a9-6f7b4b94cfc5.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/207/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 2.6
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "bulgarian-split-squat",
+      "name": {
+        "ar": "سكوات بلغاري برجل واحدة",
+        "en": "Bulgarian Split Squat"
+      },
+      "category": "lower",
+      "target_muscles": {
+        "ar": "العضلة الأمامية للفخذ والأرداف",
+        "en": "Quadriceps and glutes"
+      },
+      "steps_ar": [
+        "اسند القدم الخلفية على سطح منخفض ثابت وخطوة قدام بالقدم التانية.",
+        "انزل في مدى متوازن والركبة الأمامية ماشية مع أصابع القدم.",
+        "اطلع بالضغط بالقدم الأمامية، وبدّل الناحية."
+      ],
+      "common_mistake_ar": "الاعتماد على الرجل الخلفية، أو استعمال بنش عالي قبل إتقان التوازن.",
+      "starting_weight": {
+        "mode": "bodyweight",
+        "value_kg": 0,
+        "unit_basis": "external_load_kg",
+        "ar": "من غير وزن إضافي.",
+        "en": "No added load."
+      },
+      "video": {
+        "path": "videos/bulgarian-split-squat.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 257631,
+        "sha256": "35e7a8164bd608b6e83c5f64a6f8de75250da728bc66d692eada21a6cf0af1ef",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Bulgarian Split Squat",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/1706/b49070e3-e460-4ad5-be17-fbcaa13ba6e9.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/155/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 6.0
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "dumbbell-shoulder-press",
+      "name": {
+        "ar": "ضغط كتف بالدامبل جالس",
+        "en": "Seated Dumbbell Shoulder Press"
+      },
+      "category": "upper",
+      "target_muscles": {
+        "ar": "عضلات الكتف والترايسبس",
+        "en": "Deltoids and triceps"
+      },
+      "steps_ar": [
+        "اقعد مع دعم للظهر وارفع الدامبلز لارتفاع كتف مريح.",
+        "ادفعهم لفوق مع رسغ مستقيم والضلوع ثابتة.",
+        "انزل ببطء لنقطة لا تسبب ألم."
+      ],
+      "common_mistake_ar": "تقويس أسفل الظهر عشان الوزن يطلع.",
+      "starting_weight": {
+        "mode": "suggested_trial",
+        "value_kg": 1,
+        "unit_basis": "kg_per_dumbbell",
+        "ar": "جرّب ١ كجم لكل دامبل أو أخف لو متاح.",
+        "en": "Try 1 kg per dumbbell or lighter if available."
+      },
+      "video": {
+        "path": "videos/dumbbell-shoulder-press.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 437958,
+        "sha256": "c840be1bd075a695f119662aeb4d857adcb2d9835301a5b0ddb9a27b0264a1e4",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Seated Dumbbell Shoulder Press",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/567/f8d771f9-492f-4743-a45d-747a3ef735ae.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/114/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 1.0
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "lateral-raise",
+      "name": {
+        "ar": "رفرفة جانبي بالدامبل",
+        "en": "Dumbbell Lateral Raise"
+      },
+      "category": "upper",
+      "target_muscles": {
+        "ar": "الجزء الجانبي من الكتف",
+        "en": "Lateral deltoids"
+      },
+      "steps_ar": [
+        "امسك دامبل خفيف وخلّي الكوع مثني سنة.",
+        "ارفع الذراعين للجانبين وأمام الجسم سنة، لغاية ارتفاع مريح لا يتجاوز الكتف.",
+        "انزل ببطء من غير تأرجح."
+      ],
+      "common_mistake_ar": "رفع الكتفين للأذنين أو المرجحة بالجسم.",
+      "starting_weight": {
+        "mode": "suggested_trial",
+        "value_kg": 1,
+        "unit_basis": "kg_per_dumbbell",
+        "ar": "جرّب ١ كجم لكل دامبل أو أخف لو متاح.",
+        "en": "Try 1 kg per dumbbell or lighter if available."
+      },
+      "video": {
+        "path": "videos/lateral-raise.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 404465,
+        "sha256": "eee9cd88fc4cc156b515a986e11df3f2ac31732889e35563b046907dfe3dbdfa",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Dumbbell Lateral Raise",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/348/db747ec0-6f38-4735-a0e4-5e5048a7536c.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/184/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 3.5
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "face-pull",
+      "name": {
+        "ar": "سحب الحبل ناحية الوجه",
+        "en": "Cable Face Pull"
+      },
+      "category": "posture",
+      "target_muscles": {
+        "ar": "خلف الكتف وأعلى الظهر",
+        "en": "Rear deltoids and upper back"
+      },
+      "steps_ar": [
+        "خلّي الحبل قريب من ارتفاع العين وامسك الطرفين.",
+        "اسحب الحبل ناحية الجبهة وافصل طرفيه مع بقاء الرقبة مرتاحة.",
+        "رجّع الحبل ببطء بدون ميل للخلف."
+      ],
+      "common_mistake_ar": "دفع الرقبة للأمام عشان تقابل الحبل.",
+      "starting_weight": {
+        "mode": "lowest_setting",
+        "value_kg": null,
+        "unit_basis": "machine_display",
+        "ar": "ابدأ بأقل مقاومة فعليّة على الجهاز؛ في ضغط الرجلين جرّب العربة بدون أقراص لو وزنها مناسب.",
+        "en": "Start at the lowest available resistance; for leg press use the empty sled only if manageable."
+      },
+      "video": {
+        "path": "videos/face-pull.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 343222,
+        "sha256": "4e85c821b27ffe8eb926329a7ca8588dec21c7773c535d41bebd6f18d9e08eb2",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Cable Face Pull",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/222/8cce1853-e034-4953-8c41-0ba52b4442e7.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/251/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 2.2
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "rear-delt-fly",
+      "name": {
+        "ar": "رفرفة خلفية بالدامبل",
+        "en": "Bent-Over Dumbbell Rear Delt Fly"
+      },
+      "category": "posture",
+      "target_muscles": {
+        "ar": "الجزء الخلفي من الكتف",
+        "en": "Rear deltoids"
+      },
+      "steps_ar": [
+        "ارجع بالحوض للخلف وثبّت الجذع، أو اعمل التمرين جالس ومائل زي الفيديو.",
+        "مع ثنية بسيطة للكوع، افتح الذراعين للجانبين في مدى مريح.",
+        "انزل ببطء من غير ما ترفع صدرك فجأة."
+      ],
+      "common_mistake_ar": "رفع الدامبل بالمرجحة أو شد الكتفين للأذنين.",
+      "starting_weight": {
+        "mode": "suggested_trial",
+        "value_kg": 1,
+        "unit_basis": "kg_per_dumbbell",
+        "ar": "جرّب ١ كجم لكل دامبل أو أخف لو متاح.",
+        "en": "Try 1 kg per dumbbell or lighter if available."
+      },
+      "video": {
+        "path": "videos/rear-delt-fly.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 396361,
+        "sha256": "fe2fbcd5dd5bd664c7054302086aa8ce73258e265061e26c9e5b1cc4edb3bfbd",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Bent-Over Dumbbell Rear Delt Fly",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/82/8a184f93-3097-4bb7-8abf-6902a9e609ae.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/185/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 1.5
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "hammer-curl",
+      "name": {
+        "ar": "بايسبس هامر بالدامبل",
+        "en": "Dumbbell Hammer Curl"
+      },
+      "category": "upper",
+      "target_muscles": {
+        "ar": "العضدية والعضدية الكعبرية",
+        "en": "Brachialis and brachioradialis"
+      },
+      "steps_ar": [
+        "قف والدراعين جنب جسمك والكفين مواجهين لبعض.",
+        "اثنِ الكوعين وقرّب الدامبلز للأعلى والرسغين ثابتين.",
+        "نزّل ببطء من غير ما تحرّك الكوع للأمام."
+      ],
+      "common_mistake_ar": "الميل للخلف عشان تزق الوزن.",
+      "starting_weight": {
+        "mode": "suggested_trial",
+        "value_kg": 2,
+        "unit_basis": "kg_per_dumbbell",
+        "ar": "جرّب ٢ كجم لكل دامبل أو أخف لو متاح.",
+        "en": "Try 2 kg per dumbbell or lighter if available."
+      },
+      "video": {
+        "path": "videos/hammer-curl.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 244992,
+        "sha256": "dd23b8df7859b441b2abe467f7d17dfafa826ebd5cf72a5c6df52814b1a9464d",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Dumbbell Hammer Curl",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/272/90caa959-13da-4620-94cb-d99212158bb8.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/227/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 3.6
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "rope-pushdown",
+      "name": {
+        "ar": "ترايسبس بالحبل للأسفل",
+        "en": "Cable Rope Pushdown"
+      },
+      "category": "upper",
+      "target_muscles": {
+        "ar": "الترايسبس",
+        "en": "Triceps"
+      },
+      "steps_ar": [
+        "ثبت الكوعين جنب الضلوع وامسك طرفي الحبل.",
+        "مد الكوعين لتحريك الحبل ناحية الفخذين.",
+        "اثنِ الكوعين من جديد ببطء، بدون تحريك الكتف."
+      ],
+      "common_mistake_ar": "جلب الكتف للأمام أو الاتكاء على الحبل.",
+      "starting_weight": {
+        "mode": "lowest_setting",
+        "value_kg": null,
+        "unit_basis": "machine_display",
+        "ar": "ابدأ بأقل مقاومة فعليّة على الجهاز؛ في ضغط الرجلين جرّب العربة بدون أقراص لو وزنها مناسب.",
+        "en": "Start at the lowest available resistance; for leg press use the empty sled only if manageable."
+      },
+      "video": {
+        "path": "videos/rope-pushdown.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 435871,
+        "sha256": "505dfcfd8de1952a7f29da548a82ac1fc4da3e7818dc7a23a280a57cd3d7a793",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Cable Rope Pushdown",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/1900/007caf9d-6be0-4e9e-8b72-577a666d23e5.MP4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/137/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 1.2
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "assisted-pull-up",
+      "name": {
+        "ar": "عقلة بمساعدة الجهاز",
+        "en": "Machine-Assisted Pull-Up"
+      },
+      "category": "upper",
+      "target_muscles": {
+        "ar": "العضلة الظهرية العريضة والبايسبس",
+        "en": "Lats and biceps"
+      },
+      "steps_ar": [
+        "اختار مساعدة عالية تكفي للسيطرة على جسمك وخد وضع ثابت حسب الجهاز.",
+        "اسحب الكوعين لأسفل وارفع صدرك ناحية البار من غير مد الرقبة.",
+        "انزل بتحكم في مدى الكتف المريح."
+      ],
+      "common_mistake_ar": "الركل بالرجلين أو دفع الذقن للأمام لتعدّي البار.",
+      "starting_weight": {
+        "mode": "high_assistance",
+        "value_kg": null,
+        "unit_basis": "machine_display_assistance",
+        "ar": "ابدأ بمساعدة عالية تكفي للحركة المتحكم فيها. رقم الجهاز مساعدة مش وزن بترفعه.",
+        "en": "Start with enough assistance for good form; the machine number indicates assistance, not lifted weight."
+      },
+      "video": {
+        "path": "videos/assisted-pull-up.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 245119,
+        "sha256": "5a63b3990ce41c596a1b579578d62b5d03c323074d75ab2ac178fdbda50e4bc7",
+        "type": "filmed_demo"
+      },
+      "media_attribution": {
+        "title_en": "Machine-Assisted Pull-Up",
+        "publisher": "wger",
+        "author": "Goulart",
+        "license_id": "CC-BY-SA-4.0",
+        "license_url": "https://creativecommons.org/licenses/by-sa/4.0/",
+        "asset_source_url": "https://wger.de/media/exercise-video/477/ad0da0a4-fe77-4c21-ba44-abb85a603f5f.mp4",
+        "asset_metadata_url": "https://wger.de/api/v2/video/243/",
+        "changes_en": "Trimmed to 4.5 s; reframed/padded for portrait, resized, audio removed, and re-encoded.",
+        "changes_ar": "اقتطاع ٤٫٥ ثانية، وإعادة تأطير عمودي وإضافة هوامش وتغيير المقاس وحذف الصوت وإعادة الترميز.",
+        "source_start_seconds": 8.7
+      },
+      "technique_references": [
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "chin-tuck",
+      "name": {
+        "ar": "سحب الذقن بهدوء",
+        "en": "Seated Chin Tuck"
+      },
+      "category": "posture",
+      "target_muscles": {
+        "ar": "عضلات الرقبة العميقة",
+        "en": "Deep neck flexors"
+      },
+      "steps_ar": [
+        "اقعد معتدل وعينيك لقدام والكتفين مرتاحين.",
+        "رجّع الرأس لورا مسافة صغيرة كأنك بتعمل دقن مزدوجة من غير ما تبص لفوق أو لتحت.",
+        "استرخي وارجع للوضع الأول. الحركة صغيرة ومن غير ضغط بالإيد."
+      ],
+      "common_mistake_ar": "ثني الرأس لأسفل بدل سحبه للخلف، أو الدفع القوي.",
+      "starting_weight": {
+        "mode": "bodyweight",
+        "value_kg": 0,
+        "unit_basis": "external_load_kg",
+        "ar": "من غير وزن إضافي.",
+        "en": "No added load."
+      },
+      "video": {
+        "path": "videos/chin-tuck.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 10692,
+        "sha256": "098bd8825f1471eeb103f46334c0214ba57d27a0a7982fcf29da53c5df29f2db",
+        "type": "original_animation"
+      },
+      "media_attribution": {
+        "title_en": "Seated Chin Tuck",
+        "publisher": "Offline Exercise Pack",
+        "author": "Original illustration made for this pack",
+        "license_id": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "asset_source_url": null,
+        "asset_origin": "original_animation",
+        "changes_en": null,
+        "changes_ar": null
+      },
+      "technique_references": [
+        "https://leedscommunityhealthcare.nhs.uk/our-services-a-z/musculoskeletal-msk/neck-problems/new-and-undiagnosed-neck-problems/",
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "scapular-retraction",
+      "name": {
+        "ar": "ضم لوحي الكتف",
+        "en": "Scapular Retraction"
+      },
+      "category": "posture",
+      "target_muscles": {
+        "ar": "عضلات منتصف الظهر وبين لوحي الكتف",
+        "en": "Middle trapezius and rhomboids"
+      },
+      "steps_ar": [
+        "قف أو اقعد مرتاح والرقبة طويلة والكوعين مثنيين شوية.",
+        "حرّك لوحي الكتف ناحية بعض برفق من غير ما ترفع الكتفين.",
+        "استرخي وارجع ببطء مع استمرار النفس."
+      ],
+      "common_mistake_ar": "تقويس الظهر أو شد الكتفين ناحية الأذن.",
+      "starting_weight": {
+        "mode": "bodyweight",
+        "value_kg": 0,
+        "unit_basis": "external_load_kg",
+        "ar": "من غير وزن إضافي.",
+        "en": "No added load."
+      },
+      "video": {
+        "path": "videos/scapular-retraction.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 30435,
+        "sha256": "65dcebee3900fb2b048f34eafe3d3599e5dc109f02b2a52885f253832194c971",
+        "type": "original_animation"
+      },
+      "media_attribution": {
+        "title_en": "Scapular Retraction",
+        "publisher": "Offline Exercise Pack",
+        "author": "Original illustration made for this pack",
+        "license_id": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "asset_source_url": null,
+        "asset_origin": "original_animation",
+        "changes_en": null,
+        "changes_ar": null
+      },
+      "technique_references": [
+        "https://www.cuh.nhs.uk/patient-information/scapular-stabilisation-exercises/",
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "wall-slide",
+      "name": {
+        "ar": "انزلاق الذراعين على الحيطة",
+        "en": "Back-to-Wall Arm Slide"
+      },
+      "category": "posture",
+      "target_muscles": {
+        "ar": "العضلات المحركة للوح الكتف",
+        "en": "Scapular stabilizers"
+      },
+      "steps_ar": [
+        "قف وظهرك قريب من الحيطة والقدمين متقدمين شوية؛ ابدأ بالكوعين مثنيين.",
+        "حرّك الذراعين لفوق في المدى المريح من غير إجبار إيدك تلمس الحيطة.",
+        "انزل ببطء وخلي الضلوع فوق الحوض."
+      ],
+      "common_mistake_ar": "رفع الذراعين بالقوة أو تقويس أسفل الظهر.",
+      "starting_weight": {
+        "mode": "bodyweight",
+        "value_kg": 0,
+        "unit_basis": "external_load_kg",
+        "ar": "من غير وزن إضافي.",
+        "en": "No added load."
+      },
+      "video": {
+        "path": "videos/wall-slide.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 25944,
+        "sha256": "710548f229d05908c2a15a5f4f861903301eed043664f1350489dc228a8a2813",
+        "type": "original_animation"
+      },
+      "media_attribution": {
+        "title_en": "Back-to-Wall Arm Slide",
+        "publisher": "Offline Exercise Pack",
+        "author": "Original illustration made for this pack",
+        "license_id": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "asset_source_url": null,
+        "asset_origin": "original_animation",
+        "changes_en": null,
+        "changes_ar": null
+      },
+      "technique_references": [
+        "https://www.cuh.nhs.uk/patient-information/scapular-stabilisation-exercises/",
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "bird-dog",
+      "name": {
+        "ar": "مد ذراع ورجل عكس بعض",
+        "en": "Bird Dog"
+      },
+      "category": "core",
+      "target_muscles": {
+        "ar": "مثبتات الجذع والأرداف",
+        "en": "Trunk stabilizers and glutes"
+      },
+      "steps_ar": [
+        "ابدأ على الإيدين والركبتين: الإيدين تحت الكتفين والركبتين تحت الحوض.",
+        "مد ذراع ورجل من الناحيتين العكسيتين من غير لف الحوض. لو صعب، ابدأ بطرف واحد.",
+        "ارجع ببطء وبدّل الناحية والرقبة في وضع مريح."
+      ],
+      "common_mistake_ar": "رفع الرجل أعلى من الجذع أو لف الحوض.",
+      "starting_weight": {
+        "mode": "bodyweight",
+        "value_kg": 0,
+        "unit_basis": "external_load_kg",
+        "ar": "من غير وزن إضافي.",
+        "en": "No added load."
+      },
+      "video": {
+        "path": "videos/bird-dog.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 33459,
+        "sha256": "a970413933bc5b993dca5580c0d6d11b1ba999fbf0d3e618f1a726d63df5ff2c",
+        "type": "original_animation"
+      },
+      "media_attribution": {
+        "title_en": "Bird Dog",
+        "publisher": "Offline Exercise Pack",
+        "author": "Original illustration made for this pack",
+        "license_id": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "asset_source_url": null,
+        "asset_origin": "original_animation",
+        "changes_en": null,
+        "changes_ar": null
+      },
+      "technique_references": [
+        "https://sirona-cic.org.uk/advice-information/leaflet-library/musculoskeletal-msk-services/core-stability-exercises/",
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "dead-bug",
+      "name": {
+        "ar": "ديد باغ",
+        "en": "Dead Bug"
+      },
+      "category": "core",
+      "target_muscles": {
+        "ar": "عضلات البطن ومثبتات الجذع",
+        "en": "Abdominals and trunk stabilizers"
+      },
+      "steps_ar": [
+        "استلقِ على ظهرك، ارفع الذراعين واثنِ الركبتين فوق الحوض.",
+        "حرّك ذراع ورجل من الناحيتين العكسيتين تدريجيًا من غير ما يزيد تقوس الظهر.",
+        "ارجع للوضع الأول وبدّل، أو قصّر مدى الرجل لو التحكم صعب."
+      ],
+      "common_mistake_ar": "خفض القدم بعيد لدرجة إن أسفل الظهر يتقوس.",
+      "starting_weight": {
+        "mode": "bodyweight",
+        "value_kg": 0,
+        "unit_basis": "external_load_kg",
+        "ar": "من غير وزن إضافي.",
+        "en": "No added load."
+      },
+      "video": {
+        "path": "videos/dead-bug.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 37238,
+        "sha256": "e90abacae62928cbfd34ce921add5cc0fe79ae7509bb33c81aafc35fa9017c8c",
+        "type": "original_animation"
+      },
+      "media_attribution": {
+        "title_en": "Dead Bug",
+        "publisher": "Offline Exercise Pack",
+        "author": "Original illustration made for this pack",
+        "license_id": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "asset_source_url": null,
+        "asset_origin": "original_animation",
+        "changes_en": null,
+        "changes_ar": null
+      },
+      "technique_references": [
+        "https://sirona-cic.org.uk/advice-information/leaflet-library/musculoskeletal-msk-services/core-stability-exercises/",
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "glute-bridge",
+      "name": {
+        "ar": "جسر الأرداف",
+        "en": "Glute Bridge"
+      },
+      "category": "core",
+      "target_muscles": {
+        "ar": "عضلات الأرداف",
+        "en": "Glutes"
+      },
+      "steps_ar": [
+        "استلقِ على ظهرك واثنِ الركبتين وثبّت القدمين على الأرض.",
+        "ادفع بالقدمين وارفع الحوض لحد ما الكتفين والحوض والركبتين يقربوا من خط واحد.",
+        "نزّل ببطء وخلّي رقبتك على الأرض من غير ضغط."
+      ],
+      "common_mistake_ar": "رفع الحوض لدرجة تقويس أسفل الظهر.",
+      "starting_weight": {
+        "mode": "bodyweight",
+        "value_kg": 0,
+        "unit_basis": "external_load_kg",
+        "ar": "من غير وزن إضافي.",
+        "en": "No added load."
+      },
+      "video": {
+        "path": "videos/glute-bridge.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 26053,
+        "sha256": "3a22d78eebdb168e3fdb985ab7d4154da1135a49434ceb01e3fb5a49323ebc9f",
+        "type": "original_animation"
+      },
+      "media_attribution": {
+        "title_en": "Glute Bridge",
+        "publisher": "Offline Exercise Pack",
+        "author": "Original illustration made for this pack",
+        "license_id": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "asset_source_url": null,
+        "asset_origin": "original_animation",
+        "changes_en": null,
+        "changes_ar": null
+      },
+      "technique_references": [
+        "https://sirona-cic.org.uk/advice-information/leaflet-library/musculoskeletal-msk-services/core-stability-exercises/",
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    },
+    {
+      "id": "forearm-plank",
+      "name": {
+        "ar": "بلانك على الساعدين",
+        "en": "Forearm Plank"
+      },
+      "category": "core",
+      "target_muscles": {
+        "ar": "عضلات البطن ومثبتات الجذع",
+        "en": "Abdominals and trunk stabilizers"
+      },
+      "steps_ar": [
+        "حط الكوعين تحت الكتفين واسند على الساعدين وأصابع القدمين. لو صعب ابدأ على الركبتين.",
+        "شد البطن برفق وخلي الرأس والحوض امتداد للجذع.",
+        "اثبت لثوانٍ مريحة مع نفس طبيعي، ثم نزّل الركبتين بهدوء."
+      ],
+      "common_mistake_ar": "هبوط الحوض أو حبس النفس.",
+      "starting_weight": {
+        "mode": "bodyweight",
+        "value_kg": 0,
+        "unit_basis": "external_load_kg",
+        "ar": "من غير وزن إضافي.",
+        "en": "No added load."
+      },
+      "video": {
+        "path": "videos/forearm-plank.mp4",
+        "duration_seconds": 4.5,
+        "width": 480,
+        "height": 854,
+        "frames_per_second": 24,
+        "codec": "h264",
+        "content_type": "video/mp4",
+        "audio": false,
+        "bytes": 10782,
+        "sha256": "7c102a15632915e0320e863ffddb65655b9090bd36410654fc257615a45c98e3",
+        "type": "original_animation"
+      },
+      "media_attribution": {
+        "title_en": "Forearm Plank",
+        "publisher": "Offline Exercise Pack",
+        "author": "Original illustration made for this pack",
+        "license_id": "CC0-1.0",
+        "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "asset_source_url": null,
+        "asset_origin": "original_animation",
+        "changes_en": null,
+        "changes_ar": null
+      },
+      "technique_references": [
+        "https://sirona-cic.org.uk/advice-information/leaflet-library/musculoskeletal-msk-services/core-stability-exercises/",
+        "https://www.mayoclinic.org/healthy-lifestyle/fitness/in-depth/weight-training/art-20045842"
+      ]
+    }
+  ]
+}
