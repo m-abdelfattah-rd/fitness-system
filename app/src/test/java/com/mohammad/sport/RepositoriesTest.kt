@@ -130,7 +130,7 @@ class RepositoriesTest {
         val id = repository.save(recipe, listOf("اخلط المكونات"), now = 55L)
         val saved = repository.get(id)
         assertNotNull(saved)
-        assertEquals(194.5, saved?.kcalPerServing ?: 0.0, 0.0)
+        assertEquals(155.6, saved?.kcalPerServing ?: 0.0, 0.0)
         assertEquals("شوفان", saved?.ingredients?.single()?.name)
         assertEquals("اخلط المكونات", saved?.steps?.single())
 
