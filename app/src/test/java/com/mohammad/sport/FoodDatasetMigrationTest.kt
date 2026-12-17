@@ -71,9 +71,42 @@ class FoodDatasetMigrationTest {
             (0..3).map { nutrient -> oldMeals.sumOf { it[nutrient] * it[4] / 100 } }
         }
         val db = Room.databaseBuilder(ctx, AppDb::class.java, databaseName)
-            .addMigrations(AppDb.MIGRATION_1_2).build()
+            .addMigrations(AppDb.MIGRATION_1_2, AppDb.MIGRATION_2_3).build()
         try {
+            assertEquals(6, db.mealDao().all().size)
             assertEquals(baseline, totals(db))
+            val expectedTables = setOf(
+                "off_product", "off_product_fts", "barcode_pending",
+                "usda_food", "usda_food_fts", "search_cache", "recipe",
+                "recipe_ingredient", "recipe_step", "water_entry", "water_goal",
+                "fast_protocol", "fast_session", "fast_day_log"
+            )
+            val actualTables = tableNames(db)
+            assertTrue(expectedTables.all { it in actualTables })
+            assertFalse("hijri_offset" in actualTables)
+            val mealColumns = tableColumns(db, "meal_entry")
+            val snapshotColumns =
+                setOf("source_type", "source_id", "quantity_g", "kcal", "protein_g", "carbs_g", "fat_g")
+            assertTrue(snapshotColumns.all { it in mealColumns })
+            assertTrue(snapshotColumns.none { it in notNullColumns(db, "meal_entry") })
+            assertTrue(
+                db.mealDao().all().all {
+                    it.sourceType == null && it.sourceId == null && it.quantityG == null &&
+                        it.kcal == null && it.proteinG == null && it.carbsG == null && it.fatG == null
+                }
+            )
+
+            val sqlDb = db.openHelper.writableDatabase
+            sqlDb.execSQL(
+                "INSERT INTO off_product (barcode, name, brand, source, fetched_at) VALUES ('w5-test', 'offline index test', 'brand', 'off', 1)"
+            )
+            assertEquals(1, countFtsMatches(db, "offline"))
+            sqlDb.execSQL("UPDATE off_product SET name = 'updated product' WHERE barcode = 'w5-test'")
+            assertEquals(0, countFtsMatches(db, "offline"))
+            assertEquals(1, countFtsMatches(db, "updated"))
+            sqlDb.execSQL("DELETE FROM off_product WHERE barcode = 'w5-test'")
+            assertEquals(0, countFtsMatches(db, "updated"))
+
             FoodDatasetUpgrade.install(db, legacy + listOf(unmatched, ambiguous), testCatalog)
             assertEquals("2026-12-17.1", db.foodDatasetDao().get()?.version)
             val meals = db.mealDao().all().associateBy { it.id }
@@ -154,6 +187,35 @@ class FoodDatasetMigrationTest {
             listOf(food.kcal100, food.protein100, food.carbs100, food.fat100)[field] * meal.grams / 100
         } }
     }
+
+    private fun tableNames(db: AppDb): Set<String> =
+        db.openHelper.writableDatabase.query(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        ).use { cursor ->
+            buildSet { while (cursor.moveToNext()) add(cursor.getString(0)) }
+        }
+
+    private fun tableColumns(db: AppDb, table: String): Set<String> =
+        db.openHelper.writableDatabase.query("PRAGMA table_info(`$table`)").use { cursor ->
+            buildSet { while (cursor.moveToNext()) add(cursor.getString(1)) }
+        }
+
+    private fun notNullColumns(db: AppDb, table: String): Set<String> =
+        db.openHelper.writableDatabase.query("PRAGMA table_info(`$table`)").use { cursor ->
+            buildSet {
+                while (cursor.moveToNext()) {
+                    if (cursor.getInt(3) != 0) add(cursor.getString(1))
+                }
+            }
+        }
+
+    private fun countFtsMatches(db: AppDb, term: String): Int =
+        db.openHelper.writableDatabase.query(
+            "SELECT COUNT(*) FROM off_product_fts WHERE off_product_fts MATCH '$term'"
+        ).use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            cursor.getInt(0)
+        }
 
     private fun createV1(db: SupportSQLiteDatabase) {
         db.execSQL("CREATE TABLE profile (id INTEGER NOT NULL PRIMARY KEY, sex TEXT NOT NULL, birthYear INTEGER NOT NULL, heightCm REAL NOT NULL, activity TEXT NOT NULL, goal TEXT NOT NULL, targetKcalOverride INTEGER)")
