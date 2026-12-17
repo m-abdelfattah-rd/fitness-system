@@ -14,6 +14,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.mohammad.sport.data.AppDb
+import com.mohammad.sport.data.Backup
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.MealEntryEntity
 import com.mohammad.sport.data.MealTimes
@@ -88,6 +89,32 @@ class UsualMealTest {
         }
     }
 
+    @Test fun versionThreeBackupRestoresTemplateAndVersionTwoDoesNotRemoveIt() = runBlocking {
+        context.deleteSharedPreferences("usual_meal")
+        val db = Room.inMemoryDatabaseBuilder(context, AppDb::class.java).build()
+        try {
+            val store = UsualMealStore(context, db)
+            db.foodDao().insertAll(listOf(food))
+            db.mealDao().insert(MealEntryEntity("backup-fixture", 20800, "DINNER", food.id, 72.5, 1L))
+            assertEquals(1, store.saveFrom(20800, "DINNER"))
+            val initial = store.backupItems()
+            val backup = Backup.build(0, null, db.foodDao().all(), db.mealDao().all(), emptyList(), usualMeal = initial)
+            assertEquals(3, backup.schema)
+            assertEquals(initial, Backup.decode(Backup.encode(backup)).usualMeal)
+            store.replaceFromBackup(emptyList())
+            assertEquals(0, store.count())
+            Backup.restore(db, Backup.encode(backup), store)
+            assertEquals(initial, store.backupItems())
+            Backup.restore(db, """{"schema":2}""", store)
+            assertEquals(initial, store.backupItems())
+            Backup.restore(db, Backup.encode(backup.copy(usualMeal = emptyList())), store)
+            assertEquals(0, store.count())
+        } finally {
+            db.close()
+            context.deleteSharedPreferences("usual_meal")
+        }
+    }
+
     @Test fun usualMealButtonSavesThenAddsWithOneTapAndCapturesToday() {
         val chosen = mutableStateOf<String?>(null)
         var clicked = 0
@@ -114,5 +141,8 @@ class UsualMealTest {
         compose.onNodeWithText("عشا").assertIsSelected()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/18-default-meal-time.png")
         compose.onNodeWithText("سناك").performClick().assertIsSelected()
+        compose.onNodeWithTag("food-query").performTextReplacement("بيض")
+        compose.onNodeWithTag("food-candidate-usual-fixture").performClick()
+        compose.onNodeWithText("سناك").assertIsSelected()
     }
 }
