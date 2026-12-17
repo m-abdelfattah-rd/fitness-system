@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,8 +67,8 @@ fun OnboardingContent(
         Text("منظومتي", fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text("بياناتك الأساسية مرة واحدة، وبعدها كل حاجة أوتوماتيك.", fontSize = 14.sp)
         ChoiceRow("النوع", listOf("MALE" to "ذكر", "FEMALE" to "أنثى"), state.sex, onSex)
-        OutlinedTextField(state.birthYear, onYear, label = { Text("سنة الميلاد") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.heightCm, onHeight, label = { Text("الطول سم") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.birthYear, onYear, label = { Text("سنة الميلاد") }, modifier = Modifier.fillMaxWidth().testTag("onboarding-year"))
+        OutlinedTextField(state.heightCm, onHeight, label = { Text("الطول سم") }, modifier = Modifier.fillMaxWidth().testTag("onboarding-height"))
         ChoiceRow(
             "النشاط",
             listOf("SEDENTARY" to "قليل", "LIGHT" to "خفيف", "MODERATE" to "متوسط", "ACTIVE" to "عالي"),
