@@ -52,6 +52,17 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Cache Robolectric SDK artifact
+        id: robolectric-sdk-cache
+        uses: actions/cache@v4
+        with:
+          path: app/build/robolectric/preinstrumented
+          key: robolectric-sdk-${{ runner.os }}-android-14-robolectric-10818077-i6
+
+      - name: Report Robolectric SDK cache result
+        run: |
+          echo "Robolectric SDK cache hit: ${{ steps.robolectric-sdk-cache.outputs.cache-hit }}"
+
       - name: Pre-download pinned Robolectric SDK
         run: gradle :app:prepareRobolectricSdk --no-daemon --stacktrace
 
