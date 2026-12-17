@@ -3,11 +3,13 @@ package com.mohammad.sport
 import androidx.compose.material3.Text
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -18,6 +20,7 @@ import com.mohammad.sport.ui.OnboardingForm
 import com.mohammad.sport.ui.ProfileGate
 import com.mohammad.sport.ui.ProfileLoadState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -82,7 +85,10 @@ class ProfileGateTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("food-query").assertTextContains("200 جرام فراخ")
         compose.onNodeWithTag("food-grams").assertTextContains("175")
-        compose.onNodeWithText("سجل").performClick()
+        // Exercise the restored form's save action without depending on IME/pointer routing.
+        compose.onNodeWithText("سجل").performSemanticsAction(SemanticsActions.OnClick) { action ->
+            assertTrue(action())
+        }
         compose.runOnIdle { assertEquals(175.0 to "DINNER", saved) }
     }
 }
