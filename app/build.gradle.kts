@@ -6,6 +6,24 @@ plugins {
     id("com.google.devtools.ksp")
 }
 
+val robolectricSdk by configurations.creating {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+}
+
+val prepareRobolectricSdk by tasks.registering(Copy::class) {
+    from(robolectricSdk)
+    into(layout.buildDirectory.dir("robolectric/preinstrumented"))
+}
+
+tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    dependsOn(prepareRobolectricSdk)
+    systemProperty(
+        "robolectric.dependency.dir",
+        layout.buildDirectory.dir("robolectric/preinstrumented").get().asFile.absolutePath
+    )
+}
+
 android {
     namespace = "com.mohammad.sport"
     compileSdk = 34
@@ -43,6 +61,7 @@ android {
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
+    robolectricSdk("org.robolectric:android-all-instrumented:14-robolectric-10818077-i6")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")

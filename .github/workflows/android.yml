@@ -52,8 +52,16 @@ jobs:
         with:
           gradle-version: '8.9'
 
+      - name: Pre-download pinned Robolectric SDK
+        run: gradle :app:prepareRobolectricSdk --no-daemon --stacktrace
+
+      - name: Verify Robolectric SDK is available locally
+        run: test -s app/build/robolectric/preinstrumented/android-all-instrumented-14-robolectric-10818077-i6.jar
+
       - name: Unit tests + Compose screenshots (Roborazzi)
-        run: gradle :app:testDebugUnitTest --no-daemon --stacktrace
+        run: |
+          gradle :app:testDebugUnitTest --no-daemon --stacktrace
+          gradle :app:testDebugUnitTest --offline --rerun-tasks --no-daemon --stacktrace
 
       - name: Assemble debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
