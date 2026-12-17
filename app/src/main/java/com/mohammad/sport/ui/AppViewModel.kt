@@ -11,6 +11,7 @@ import com.mohammad.sport.data.FoodCatalog
 import com.mohammad.sport.data.FoodDatasetEntity
 import com.mohammad.sport.data.FoodDatasetUpgrade
 import com.mohammad.sport.data.MealEntryEntity
+import com.mohammad.sport.data.UsualMealStore
 import com.mohammad.sport.data.ProfileEntity
 import com.mohammad.sport.data.Seed
 import com.mohammad.sport.data.WeightEntryEntity
@@ -41,6 +42,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val profileLoad: StateFlow<ProfileLoadState> = db.profileDao().flow()
         .map<ProfileEntity?, ProfileLoadState> { ProfileLoadState.Loaded(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, ProfileLoadState.Loading)
+
+    private val usualMealStore = UsualMealStore(ctx, db)
+    private val usualCount = MutableStateFlow(runCatching { usualMealStore.count() }.getOrDefault(0))
+    val usualMealCount = usualCount.asStateFlow()
+    private val usualBusy = MutableStateFlow(false)
+    val usualMealBusy = usualBusy.asStateFlow()
+    private val usualNote = MutableStateFlow<String?>(null)
+    val usualMealNote = usualNote.asStateFlow()
 
     private val today = MutableStateFlow(LocalDate.now().toEpochDay())
     val todayEpochDay: StateFlow<Long> = today.asStateFlow()
@@ -84,12 +93,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun addMeal(food: FoodEntity, grams: Double, meal: String) {
         viewModelScope.launch {
+            val currentDay = LocalDate.now().toEpochDay()
+            today.value = currentDay
             db.withTransaction {
                 val snapshotId = FoodDatasetUpgrade.snapshot(db.foodDao(), food)
                 db.mealDao().insert(
                     MealEntryEntity(
                         id = UUID.randomUUID().toString(),
-                        dateEpochDay = today.value,
+                        dateEpochDay = currentDay,
                         meal = meal,
                         foodId = food.id,
                         grams = grams,
@@ -97,6 +108,33 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                         nutritionFoodId = snapshotId
                     )
                 )
+            }
+        }
+    }
+
+    fun rememberUsualMeal(day: Long, meal: String) = runUsual {
+        usualCount.value = usualMealStore.saveFrom(day, meal)
+        "الوجبة اتحفظت في أكلي المعتاد."
+    }
+
+    fun addUsualMeal() = runUsual {
+        val (day, meal) = usualMealStore.logNow()
+        today.value = day
+        val label = MEAL_OPTIONS.first { it.first == meal }.second
+        "أكلك المعتاد اتسجّل في $label."
+    }
+
+    private fun runUsual(operation: suspend () -> String) {
+        if (!usualBusy.compareAndSet(false, true)) return
+        viewModelScope.launch {
+            try {
+                usualNote.value = operation()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                usualNote.value = "الوجبة ما اتسجّلتش. راجع الأصناف وحاول تاني."
+            } finally {
+                usualBusy.value = false
             }
         }
     }
@@ -137,9 +175,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             foods = db.foodDao().all(),
             meals = db.mealDao().all(),
             weights = db.weightDao().all(),
-            datasetVersion = db.foodDatasetDao().get()?.version
+            datasetVersion = db.foodDatasetDao().get()?.version,
+            usualMeal = usualMealStore.backupItems()
         ))
     }
 
-    suspend fun importJson(text: String) = Backup.restore(db, text)
+    suspend fun importJson(text: String) {
+        Backup.restore(db, text, usualMealStore)
+        usualCount.value = usualMealStore.count()
+    }
 }

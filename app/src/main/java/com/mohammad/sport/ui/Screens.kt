@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammad.sport.data.FoodEntity
+import com.mohammad.sport.data.MealTimes
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.domain.FoodParser
 import kotlinx.coroutines.CancellationException
@@ -142,6 +143,10 @@ fun TodayScreen(vm: AppViewModel) {
     val meals by vm.meals.collectAsStateWithLifecycle()
     val foods by vm.foods.collectAsStateWithLifecycle()
     val weights by vm.weights.collectAsStateWithLifecycle()
+    val day by vm.todayEpochDay.collectAsStateWithLifecycle()
+    val usualCount by vm.usualMealCount.collectAsStateWithLifecycle()
+    val usualBusy by vm.usualMealBusy.collectAsStateWithLifecycle()
+    val usualNote by vm.usualMealNote.collectAsStateWithLifecycle()
 
     val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return
     val weight = weights.firstOrNull()?.weightKg ?: 80.0
@@ -164,7 +169,7 @@ fun TodayScreen(vm: AppViewModel) {
     }
 
     val state = TodayState(
-        dateLabel = LocalDate.now().toString(),
+        dateLabel = LocalDate.ofEpochDay(day).toString(),
         consumedKcal = consumed.toInt(),
         targetKcal = target,
         proteinG = protein.toInt(),
@@ -183,9 +188,15 @@ fun TodayScreen(vm: AppViewModel) {
                 kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt()
             )
         },
-        currentWeightKg = weight
+        currentWeightKg = weight,
+        showUsualMeal = true,
+        usualMealCount = usualCount,
+        usualMealBusy = usualBusy,
+        usualMealNote = usualNote,
+        usualMealOptions = MEAL_OPTIONS.filter { (key, _) -> meals.any { it.meal == key && it.dateEpochDay == day } }
     )
-    TodayContent(state) { id -> vm.deleteMeal(id) }
+    TodayContent(state, onAddUsual = vm::addUsualMeal,
+        onSaveUsual = { vm.rememberUsualMeal(day, it) }, onDelete = vm::deleteMeal)
 }
 
 @Composable
@@ -209,12 +220,14 @@ fun AddFoodForm(
     datasetVersion: String? = null,
     needsReview: List<String> = emptyList(),
     datasetError: String? = null,
+    suggestedMeal: () -> String = { MealTimes.suggest() },
     onSaveFood: (FoodEntity, Double, String) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedFoodId by rememberSaveable { mutableStateOf<String?>(null) }
     var grams by rememberSaveable { mutableStateOf("") }
-    var meal by rememberSaveable { mutableStateOf("LUNCH") }
+    var meal by rememberSaveable { mutableStateOf(suggestedMeal()) }
+    var mealPickedManually by rememberSaveable { mutableStateOf(false) }
 
     val candidates = remember(query, foods) {
         if (query.isBlank()) emptyList() else FoodParser.parse(query, foods, 8)
@@ -249,9 +262,10 @@ fun AddFoodForm(
         onPick = { c ->
             selectedFoodId = c.id
             grams = foodNumber(c.exactGrams)
+            if (!mealPickedManually) meal = suggestedMeal()
         },
         onGrams = { grams = it },
-        onMeal = { meal = it },
+        onMeal = { meal = it; mealPickedManually = true },
         onSave = {
             val f = sel
             val g = grams.toDoubleOrNull() ?: 0.0
@@ -260,6 +274,8 @@ fun AddFoodForm(
                 selectedFoodId = null
                 query = ""
                 grams = ""
+                mealPickedManually = false
+                meal = suggestedMeal()
             }
         },
         onBack = { selectedFoodId = null }
