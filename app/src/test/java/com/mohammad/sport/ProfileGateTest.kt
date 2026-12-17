@@ -4,9 +4,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.mohammad.sport.data.ProfileEntity
+import com.mohammad.sport.ui.OnboardingForm
 import com.mohammad.sport.ui.ProfileGate
 import com.mohammad.sport.ui.ProfileLoadState
 import org.junit.Assert.assertEquals
@@ -51,5 +56,14 @@ class ProfileGateTest {
         compose.runOnIdle { state.value = ProfileLoadState.Loaded(null) }
         compose.onNodeWithText("Onboarding").assertIsDisplayed()
         compose.onNodeWithText("Home").assertDoesNotExist()
+    }
+    @Test fun registrationFieldsSurviveStateRestoration() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { OnboardingForm(onStart = {}) }
+        compose.onNodeWithTag("onboarding-year").performTextReplacement("1998")
+        compose.onNodeWithTag("onboarding-height").performTextReplacement("181")
+        restoration.emulateSavedInstanceStateRestore()
+        compose.onNodeWithTag("onboarding-year").assertTextContains("1998")
+        compose.onNodeWithTag("onboarding-height").assertTextContains("181")
     }
 }
