@@ -2,11 +2,21 @@ package com.mohammad.sport
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
-import androidx.test.core.app.ApplicationProvider
 import com.github.takahirom.roborazzi.captureRoboImage
-import com.mohammad.sport.ui.AppViewModel
-import com.mohammad.sport.ui.OnboardingScreen
+import com.mohammad.sport.ui.AddFoodContent
+import com.mohammad.sport.ui.AddFoodState
+import com.mohammad.sport.ui.BackupContent
+import com.mohammad.sport.ui.BackupState
+import com.mohammad.sport.ui.CandidateUi
+import com.mohammad.sport.ui.MealRowUi
+import com.mohammad.sport.ui.OnboardingContent
+import com.mohammad.sport.ui.OnboardingState
+import com.mohammad.sport.ui.SelectedFoodUi
 import com.mohammad.sport.ui.SportTheme
+import com.mohammad.sport.ui.TodayContent
+import com.mohammad.sport.ui.TodayState
+import com.mohammad.sport.ui.WeightContent
+import com.mohammad.sport.ui.WeightState
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -22,13 +32,96 @@ class ScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
+        compose.setContent { SportTheme { content() } }
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
+    }
+
     @Test
-    fun onboarding() {
-        val app = ApplicationProvider.getApplicationContext<android.app.Application>()
-        val vm = AppViewModel(app)
-        compose.setContent {
-            SportTheme { OnboardingScreen(vm) }
-        }
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/01-onboarding.png")
+    fun onboarding() = shot("01-onboarding") {
+        OnboardingContent(
+            state = OnboardingState(),
+            onSex = {}, onYear = {}, onHeight = {}, onActivity = {}, onGoal = {}, onStart = {}
+        )
+    }
+
+    @Test
+    fun today() = shot("02-today") {
+        TodayContent(
+            state = TodayState(
+                dateLabel = "2026-12-17",
+                consumedKcal = 1240,
+                targetKcal = 1950,
+                proteinG = 96,
+                carbsG = 118,
+                fatG = 42,
+                targetProteinG = 160,
+                targetCarbsG = 206,
+                targetFatG = 54,
+                meals = listOf(
+                    MealRowUi("1", "فراخ مشوية", 200, "غدا", 330),
+                    MealRowUi("2", "رز ابيض مطبوخ", 150, "غدا", 195),
+                    MealRowUi("3", "زبادي", 170, "فطار", 104)
+                ),
+                currentWeightKg = 92.4
+            ),
+            onDelete = {}
+        )
+    }
+
+    @Test
+    fun addFoodSearch() = shot("03-add-food-search") {
+        AddFoodContent(
+            state = AddFoodState(
+                query = "200 جرام فراخ",
+                candidates = listOf(
+                    CandidateUi("f001", "فراخ مشوية", 165, 200),
+                    CandidateUi("f002", "صدور فراخ", 165, 200)
+                ),
+                selected = null
+            ),
+            onQuery = {}, onPick = {}, onGrams = {}, onMeal = {}, onSave = {}, onBack = {}
+        )
+    }
+
+    @Test
+    fun addFoodConfirm() = shot("04-add-food-confirm") {
+        AddFoodContent(
+            state = AddFoodState(
+                query = "200 جرام فراخ",
+                candidates = emptyList(),
+                selected = SelectedFoodUi("فراخ مشوية", 165, "200", "LUNCH", 330)
+            ),
+            onQuery = {}, onPick = {}, onGrams = {}, onMeal = {}, onSave = {}, onBack = {}
+        )
+    }
+
+    @Test
+    fun weight() = shot("05-weight") {
+        WeightContent(
+            state = WeightState(
+                weight = "92.4",
+                fat = "31.2",
+                muscle = "28.4",
+                water = "47.5",
+                bone = "3.1",
+                bmr = "1820",
+                note = "كل رقم بيتأكد قبل الحفظ.",
+                history = listOf(
+                    "2026-12-17 · 92.4 كجم · دهون 31.2% · HUAWEI_IMAGE",
+                    "2026-12-10 · 93.1 كجم · دهون 31.8% · MANUAL"
+                )
+            ),
+            onWeight = {}, onFat = {}, onMuscle = {}, onWater = {}, onBone = {}, onBmr = {},
+            onPickImage = {}, onSave = {}
+        )
+    }
+
+    @Test
+    fun backup() = shot("06-backup") {
+        BackupContent(
+            state = BackupState("اتعمل نسخة احتياطية (18240 حرف)."),
+            onExport = {}, onImport = {}
+        )
     }
 }
