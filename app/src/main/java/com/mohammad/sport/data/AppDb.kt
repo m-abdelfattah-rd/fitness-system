@@ -271,6 +271,13 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        internal val ftsSyncCallback = object : RoomDatabase.Callback() {
+            override fun onCreate(db: SupportSQLiteDatabase) {
+                createFtsSyncTriggers(db, "off_product", "off_product_fts", listOf("name", "brand"))
+                createFtsSyncTriggers(db, "usda_food", "usda_food_fts", listOf("description"))
+            }
+        }
+
         private fun createFtsSyncTriggers(
             db: SupportSQLiteDatabase,
             contentTable: String,
@@ -305,7 +312,9 @@ abstract class AppDb : RoomDatabase() {
                 context.applicationContext,
                 AppDb::class.java,
                 "sport.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addCallback(ftsSyncCallback)
+                .build().also { instance = it }
         }
     }
 }
