@@ -3,9 +3,16 @@ package com.mohammad.sport
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import androidx.test.core.app.ApplicationProvider
+import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.mohammad.sport.data.FoodCatalog
 import com.mohammad.sport.ui.AddFoodContent
+import com.mohammad.sport.ui.AddFoodForm
 import com.mohammad.sport.ui.AddFoodState
 import com.mohammad.sport.ui.BackupContent
 import com.mohammad.sport.ui.BackupState
@@ -178,5 +185,18 @@ class ScreenshotTest {
     @Test
     fun neutralStartup() = shot("08-neutral-startup") {
         ProfileGate(ProfileLoadState.Loading, onboarding = {}, home = {})
+    }
+    @Test fun catalogAliasAndSourceScreens() {
+        val ctx = ApplicationProvider.getApplicationContext<Context>()
+        val catalog = ctx.assets.open("egypt-food-offline.json").bufferedReader().use { FoodCatalog.read(it.readText()) }
+        compose.setContent { SportTheme { AddFoodForm(catalog.foods, datasetVersion = catalog.version, onSaveFood = { _, _, _ -> }) } }
+        compose.onNodeWithTag("food-query").performTextReplacement("خبز بلدي")
+        compose.onNodeWithTag("food-candidate-eg:baladi-brown").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/09-food-v2-alias.png")
+        compose.onNodeWithTag("food-candidate-eg:baladi-brown").performClick()
+        compose.onNodeWithTag("food-value-type").assertIsDisplayed()
+        compose.onNodeWithText("المصدر: FAO/USDA Near East Table I").assertIsDisplayed()
+        compose.onNodeWithText("244 سعرة / 100 جم").assertIsDisplayed()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/10-food-v2-confirm.png")
     }
 }

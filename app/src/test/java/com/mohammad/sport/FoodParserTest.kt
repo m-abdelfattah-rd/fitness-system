@@ -52,4 +52,11 @@ class FoodParserTest {
     fun unrelatedTextGivesNothing() {
         assertTrue(FoodParser.parse("قهوة بالحليب", foods).isEmpty())
     }
+    @Test
+    fun aliasesRespectFullEggTokenAndAlifNormalization() {
+        val rice = foods[1].copy(nameAr = "رز مطبوخ", nameEn = null, aliasesAr = listOf("أبيض"))
+        val egg = foods[2].copy(nameAr = "صنف إفطار", nameEn = null, aliasesAr = listOf("بيض"))
+        assertEquals(egg.id, FoodParser.parse("2 بَيض", listOf(rice, egg)).first().food.id)
+        assertEquals(rice.id, FoodParser.parse("أبيض", listOf(egg, rice)).first().food.id)
+    }
 }
