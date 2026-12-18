@@ -3,20 +3,24 @@ package com.mohammad.sport.ui
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.room.withTransaction
-import com.mohammad.sport.data.AppDb
-import com.mohammad.sport.data.Backup
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.FoodCatalog
 import com.mohammad.sport.data.FoodDatasetEntity
-import com.mohammad.sport.data.FoodDatasetUpgrade
 import com.mohammad.sport.data.MealEntryEntity
-import com.mohammad.sport.data.UsualMealStore
 import com.mohammad.sport.data.ProfileEntity
 import com.mohammad.sport.data.Seed
 import com.mohammad.sport.data.WeightEntryEntity
+import com.mohammad.sport.data.repo.AppRepository
+import com.mohammad.sport.data.repo.FastSessionUi
+import com.mohammad.sport.data.repo.FastProtocolUi
+import com.mohammad.sport.data.repo.FoodSearchUi
+import com.mohammad.sport.data.repo.RecipeDetailsUi
+import com.mohammad.sport.data.repo.WaterEntryUi
+import com.mohammad.sport.data.repo.WaterGoalUi
 import com.mohammad.sport.domain.Macros
+import com.mohammad.sport.domain.MappedFood
 import com.mohammad.sport.domain.Nutrition
+import com.mohammad.sport.domain.Recipe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,6 +32,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.Year
@@ -36,15 +41,14 @@ import java.util.UUID
 @OptIn(ExperimentalCoroutinesApi::class)
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
-    private val db = AppDb.get(app)
     private val ctx = app.applicationContext
+    private val repository = AppRepository(ctx)
 
-    val profileLoad: StateFlow<ProfileLoadState> = db.profileDao().flow()
+    val profileLoad: StateFlow<ProfileLoadState> = repository.profile
         .map<ProfileEntity?, ProfileLoadState> { ProfileLoadState.Loaded(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, ProfileLoadState.Loading)
 
-    private val usualMealStore = UsualMealStore(ctx, db)
-    private val usualCount = MutableStateFlow(runCatching { usualMealStore.count() }.getOrDefault(0))
+    private val usualCount = MutableStateFlow(0)
     val usualMealCount = usualCount.asStateFlow()
     private val usualBusy = MutableStateFlow(false)
     val usualMealBusy = usualBusy.asStateFlow()
@@ -55,16 +59,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val todayEpochDay: StateFlow<Long> = today.asStateFlow()
 
     val meals: StateFlow<List<MealEntryEntity>> = today
-        .flatMapLatest { db.mealDao().flowForDay(it) }
+        .flatMapLatest { repository.mealsForDay(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val foods: StateFlow<List<FoodEntity>> =
-        db.foodDao().flowAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        repository.foods.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val weights: StateFlow<List<WeightEntryEntity>> =
-        db.weightDao().flowAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        repository.weights.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    val foodDataset: StateFlow<FoodDatasetEntity?> = db.foodDatasetDao().flow()
+    val foodDataset: StateFlow<FoodDatasetEntity?> = repository.foodDataset
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val foodError = MutableStateFlow<String?>(null)
     val foodDatasetError: StateFlow<String?> = foodError.asStateFlow()
@@ -72,10 +76,19 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     init {
         viewModelScope.launch {
             try {
+                usualCount.value = repository.usualMealCount()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                usualNote.value = "تعذّر تحميل أكلك المعتاد."
+            }
+        }
+        viewModelScope.launch {
+            try {
                 withContext(Dispatchers.IO) {
                     val legacy = ctx.assets.open("foods_ar.json").bufferedReader().use { Seed.parse(it.readText()) }
                     val catalog = ctx.assets.open("egypt-food-offline.json").bufferedReader().use { FoodCatalog.read(it.readText()) }
-                    FoodDatasetUpgrade.install(db, legacy, catalog)
+                    repository.installFoodDataset(legacy, catalog)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -87,7 +100,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveProfile(sex: String, birthYear: Int, heightCm: Double, activity: String, goal: String) {
         viewModelScope.launch {
-            db.profileDao().upsert(ProfileEntity(1, sex, birthYear, heightCm, activity, goal, null))
+            repository.saveProfile(ProfileEntity(1, sex, birthYear, heightCm, activity, goal, null))
         }
     }
 
@@ -95,30 +108,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             val currentDay = LocalDate.now().toEpochDay()
             today.value = currentDay
-            db.withTransaction {
-                val snapshotId = FoodDatasetUpgrade.snapshot(db.foodDao(), food)
-                db.mealDao().insert(
-                    MealEntryEntity(
-                        id = UUID.randomUUID().toString(),
-                        dateEpochDay = currentDay,
-                        meal = meal,
-                        foodId = food.id,
-                        grams = grams,
-                        loggedAt = System.currentTimeMillis(),
-                        nutritionFoodId = snapshotId
-                    )
-                )
-            }
+            repository.addMeal(currentDay, meal, food, grams, System.currentTimeMillis(), UUID.randomUUID().toString())
         }
     }
 
     fun rememberUsualMeal(day: Long, meal: String) = runUsual {
-        usualCount.value = usualMealStore.saveFrom(day, meal)
+        usualCount.value = repository.rememberUsualMeal(day, meal)
         "الوجبة اتحفظت في أكلي المعتاد."
     }
 
     fun addUsualMeal() = runUsual {
-        val (day, meal) = usualMealStore.logNow()
+        val (day, meal) = repository.addUsualMeal()
         today.value = day
         val label = MEAL_OPTIONS.first { it.first == meal }.second
         "أكلك المعتاد اتسجّل في $label."
@@ -140,11 +140,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteMeal(id: String) {
-        viewModelScope.launch { db.mealDao().delete(id) }
+        viewModelScope.launch { repository.deleteMeal(id) }
     }
 
     suspend fun saveWeight(entry: WeightEntryEntity) {
-        db.weightDao().insert(entry)
+        repository.saveWeight(entry)
     }
 
     fun latestWeightKg(): Double? = weights.value.firstOrNull()?.weightKg
@@ -168,20 +168,35 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun weightTrendKgPerWeek(): Double? =
         Nutrition.weightTrendKgPerWeek(weights.value.map { it.dateEpochDay to it.weightKg })
 
-    suspend fun exportJson(): String = db.withTransaction {
-        Backup.encode(Backup.build(
-            now = System.currentTimeMillis(),
-            profile = db.profileDao().get(),
-            foods = db.foodDao().all(),
-            meals = db.mealDao().all(),
-            weights = db.weightDao().all(),
-            datasetVersion = db.foodDatasetDao().get()?.version,
-            usualMeal = usualMealStore.backupItems()
-        ))
-    }
+    suspend fun exportJson(): String = repository.exportJson()
 
     suspend fun importJson(text: String) {
-        Backup.restore(db, text, usualMealStore)
-        usualCount.value = usualMealStore.count()
+        repository.importJson(text)
+        usualCount.value = repository.usualMealCount()
     }
+
+    suspend fun findBarcode(barcode: String): MappedFood? = repository.findBarcode(barcode)
+    suspend fun saveBarcode(food: MappedFood) = repository.saveBarcode(food)
+    suspend fun recordBarcodeMiss(barcode: String) = repository.recordBarcodeMiss(barcode)
+    suspend fun searchOfflineFoods(query: String, limit: Int = 20): List<FoodSearchUi> =
+        repository.searchOfflineFoods(query, limit)
+    suspend fun saveRecipe(
+        recipe: Recipe,
+        steps: List<String> = emptyList(),
+        now: Long = System.currentTimeMillis()
+    ): Long =
+        repository.saveRecipe(recipe, steps, now)
+    suspend fun recipe(id: Long): RecipeDetailsUi? = repository.recipe(id)
+    suspend fun deleteRecipe(id: Long) = repository.deleteRecipe(id)
+    fun waterEntries(date: LocalDate): Flow<List<WaterEntryUi>> = repository.waterEntries(date)
+    suspend fun logWater(date: LocalDate, amountMl: Int, timestamp: Long, source: String = "quick"): Long =
+        repository.logWater(date, amountMl, timestamp, source)
+    suspend fun waterGoal(date: LocalDate): WaterGoalUi? = repository.waterGoal(date)
+    suspend fun setWaterGoal(date: LocalDate, amountMl: Int): Long = repository.setWaterGoal(date, amountMl)
+    suspend fun fastProtocols(): List<FastProtocolUi> = repository.fastProtocols()
+    suspend fun activeFast(): FastSessionUi? = repository.activeFast()
+    suspend fun startFast(protocolId: Long?, startedAt: Long, expectedEnd: Long, date: LocalDate): Long =
+        repository.startFast(protocolId, startedAt, expectedEnd, date)
+    suspend fun finishFast(id: Long, endedAt: Long, reason: String? = null) =
+        repository.finishFast(id, endedAt, reason)
 }

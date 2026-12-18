@@ -40,6 +40,16 @@ abstract class AppDb : RoomDatabase() {
     abstract fun mealDao(): MealDao
     abstract fun weightDao(): WeightDao
     abstract fun foodDatasetDao(): FoodDatasetDao
+    abstract fun offProductDao(): OffProductDao
+    abstract fun barcodePendingDao(): BarcodePendingDao
+    abstract fun usdaFoodDao(): UsdaFoodDao
+    abstract fun foodSearchDao(): FoodSearchDao
+    abstract fun searchCacheDao(): SearchCacheDao
+    abstract fun recipeDao(): RecipeDao
+    abstract fun waterDao(): WaterDao
+    abstract fun fastProtocolDao(): FastProtocolDao
+    abstract fun fastSessionDao(): FastSessionDao
+    abstract fun fastDayLogDao(): FastDayLogDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -261,6 +271,32 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        internal val ftsSyncCallback = object : RoomDatabase.Callback() {
+            override fun onOpen(db: SupportSQLiteDatabase) {
+                ensureFtsSyncTriggers(db, "off_product", "off_product_fts", listOf("name", "brand"))
+                ensureFtsSyncTriggers(db, "usda_food", "usda_food_fts", listOf("description"))
+            }
+        }
+
+        private fun ensureFtsSyncTriggers(
+            db: SupportSQLiteDatabase,
+            contentTable: String,
+            ftsTable: String,
+            columns: List<String>
+        ) {
+            val query = """
+                SELECT 1 FROM sqlite_master
+                WHERE type = 'trigger'
+                    AND name IN (
+                        'room_fts_content_sync_${ftsTable}_AFTER_INSERT',
+                        '${ftsTable}_after_insert'
+                    )
+                LIMIT 1
+            """.trimIndent()
+            val hasInsertTrigger = db.query(query).use { it.moveToFirst() }
+            if (!hasInsertTrigger) createFtsSyncTriggers(db, contentTable, ftsTable, columns)
+        }
+
         private fun createFtsSyncTriggers(
             db: SupportSQLiteDatabase,
             contentTable: String,
@@ -295,7 +331,9 @@ abstract class AppDb : RoomDatabase() {
                 context.applicationContext,
                 AppDb::class.java,
                 "sport.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addCallback(ftsSyncCallback)
+                .build().also { instance = it }
         }
     }
 }

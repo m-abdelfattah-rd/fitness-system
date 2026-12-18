@@ -92,3 +92,138 @@ interface FoodDatasetDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun set(value: FoodDatasetEntity)
 }
+
+@Dao
+interface OffProductDao {
+    @Query("SELECT * FROM off_product WHERE barcode = :barcode")
+    suspend fun get(barcode: String): OffProductEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(product: OffProductEntity)
+
+    @Query("DELETE FROM off_product WHERE barcode = :barcode")
+    suspend fun delete(barcode: String)
+}
+
+@Dao
+interface BarcodePendingDao {
+    @Query("SELECT * FROM barcode_pending WHERE barcode = :barcode")
+    suspend fun get(barcode: String): BarcodePendingEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: BarcodePendingEntity)
+
+    @Query("DELETE FROM barcode_pending WHERE barcode = :barcode")
+    suspend fun delete(barcode: String)
+}
+
+@Dao
+interface UsdaFoodDao {
+    @Query("SELECT * FROM usda_food WHERE fdc_id = :fdcId")
+    suspend fun get(fdcId: Long): UsdaFoodEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(items: List<UsdaFoodEntity>)
+}
+
+@Dao
+interface FoodSearchDao {
+    @Query("SELECT * FROM off_product_fts WHERE off_product_fts MATCH :match LIMIT :limit")
+    suspend fun searchOff(match: String, limit: Int): List<OffProductFtsEntity>
+
+    @Query("SELECT * FROM usda_food_fts WHERE usda_food_fts MATCH :match LIMIT :limit")
+    suspend fun searchUsda(match: String, limit: Int): List<UsdaFoodFtsEntity>
+}
+
+@Dao
+interface SearchCacheDao {
+    @Query("SELECT * FROM search_cache WHERE query_norm = :query AND source = :source LIMIT 1")
+    suspend fun get(query: String, source: String): SearchCacheEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(value: SearchCacheEntity)
+}
+
+@Dao
+interface RecipeDao {
+    @Query("SELECT * FROM recipe WHERE id = :id")
+    suspend fun get(id: Long): RecipeEntity?
+
+    @Query("SELECT * FROM recipe ORDER BY updated_at DESC, id DESC")
+    suspend fun all(): List<RecipeEntity>
+
+    @Query("SELECT * FROM recipe_ingredient WHERE recipe_id = :recipeId ORDER BY position")
+    suspend fun ingredients(recipeId: Long): List<RecipeIngredientEntity>
+
+    @Query("SELECT * FROM recipe_step WHERE recipe_id = :recipeId ORDER BY position")
+    suspend fun steps(recipeId: Long): List<RecipeStepEntity>
+
+    @Insert
+    suspend fun insert(recipe: RecipeEntity): Long
+
+    @Insert
+    suspend fun insertIngredients(ingredients: List<RecipeIngredientEntity>)
+
+    @Insert
+    suspend fun insertSteps(steps: List<RecipeStepEntity>)
+
+    @Query("DELETE FROM recipe WHERE id = :id")
+    suspend fun delete(id: Long)
+}
+
+@Dao
+interface WaterDao {
+    @Query("SELECT * FROM water_entry WHERE local_date = :localDate ORDER BY ts, id")
+    fun flowForDate(localDate: String): Flow<List<WaterEntryEntity>>
+
+    @Query("SELECT * FROM water_entry WHERE local_date = :localDate ORDER BY ts, id")
+    suspend fun entriesForDate(localDate: String): List<WaterEntryEntity>
+
+    @Insert
+    suspend fun insert(entry: WaterEntryEntity): Long
+
+    @Query("DELETE FROM water_entry WHERE id = :id")
+    suspend fun delete(id: Long)
+
+    @Query("SELECT * FROM water_goal WHERE effective_from <= :date ORDER BY effective_from DESC, id DESC LIMIT 1")
+    suspend fun goalForDate(date: String): WaterGoalEntity?
+
+    @Insert
+    suspend fun insertGoal(goal: WaterGoalEntity): Long
+}
+
+@Dao
+interface FastProtocolDao {
+    @Query("SELECT * FROM fast_protocol WHERE id = :id")
+    suspend fun get(id: Long): FastProtocolEntity?
+
+    @Query("SELECT * FROM fast_protocol ORDER BY id")
+    suspend fun all(): List<FastProtocolEntity>
+
+    @Insert
+    suspend fun insert(protocol: FastProtocolEntity): Long
+}
+
+@Dao
+interface FastSessionDao {
+    @Query("SELECT * FROM fast_session WHERE status = 'active' LIMIT 1")
+    suspend fun active(): FastSessionEntity?
+
+    @Query("SELECT * FROM fast_session WHERE local_date = :date ORDER BY started_at DESC, id DESC")
+    suspend fun forDate(date: String): List<FastSessionEntity>
+
+    @Insert
+    suspend fun insert(session: FastSessionEntity): Long
+
+    @Query("UPDATE fast_session SET ended_at = :endedAt, status = :status, end_reason = :endReason WHERE id = :id")
+    suspend fun finish(id: Long, endedAt: Long, status: String, endReason: String?): Int
+}
+
+@Dao
+interface FastDayLogDao {
+    @Query("SELECT * FROM fast_day_log WHERE hijri_date = :date")
+    suspend fun get(date: String): FastDayLogEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(log: FastDayLogEntity)
+}
