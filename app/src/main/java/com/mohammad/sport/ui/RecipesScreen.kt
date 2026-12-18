@@ -275,9 +275,6 @@ fun RecipeManagerContent(
                         }
                     }
 
-                    private fun Int.toArabicIndic(): String = toString().map { char ->
-                        if (char in '0'..'9') ('٠'.code + (char.code - '0'.code)).toChar() else char
-                    }.joinToString("")
                     selectedFoodName?.let { Text("المكوّن المختار: $it", fontSize = 13.sp) }
                     if (selectedFoodName != null) {
                         OutlinedTextField(
@@ -378,3 +375,7 @@ fun RecipeManagerContent(
         message?.let { item { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp) } }
     }
 }
+
+private fun Int.toArabicIndic(): String = toString().map { char ->
+    if (char in '0'..'9') ('٠'.code + (char.code - '0'.code)).toChar() else char
+}.joinToString("")
