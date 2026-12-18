@@ -160,11 +160,15 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun consumedToday(): Double {
         val byId = foods.value.associateBy { it.id }
         return meals.value.sumOf { entry ->
-            if (entry.sourceType == "RECIPE") return@sumOf entry.kcal ?: 0.0
+            // Unknown recipe kcal contributes nothing and is flagged via hasUnknownKcalToday().
+            if (entry.sourceType == "RECIPE") return@sumOf if (entry.kcal == null) 0.0 else entry.kcal
             val food = byId[entry.nutritionFoodId ?: entry.foodId]
             if (food == null) 0.0 else food.kcal100 * entry.grams / 100.0
         }
     }
+
+    fun hasUnknownKcalToday(): Boolean =
+        meals.value.any { it.sourceType == "RECIPE" && it.kcal == null }
 
     fun weightTrendKgPerWeek(): Double? =
         Nutrition.weightTrendKgPerWeek(weights.value.map { it.dateEpochDay to it.weightKg })

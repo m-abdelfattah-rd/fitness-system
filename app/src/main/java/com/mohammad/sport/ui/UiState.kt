@@ -15,7 +15,8 @@ data class MealRowUi(
     val name: String,
     val grams: Int,
     val mealLabel: String,
-    val kcal: Int
+    // Null = unknown (e.g. legacy recipe row without kcal snapshot); never display as 0.
+    val kcal: Int?
 )
 
 data class TodayState(
@@ -34,7 +35,9 @@ data class TodayState(
     val usualMealCount: Int = 0,
     val usualMealBusy: Boolean = false,
     val usualMealNote: String? = null,
-    val usualMealOptions: List<Pair<String, String>> = emptyList()
+    val usualMealOptions: List<Pair<String, String>> = emptyList(),
+    // True when a meal has unknown kcal, so consumedKcal understates the day.
+    val totalIncomplete: Boolean = false
 )
 
 data class CandidateUi(

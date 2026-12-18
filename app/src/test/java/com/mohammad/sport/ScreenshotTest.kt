@@ -152,6 +152,33 @@ class ScreenshotTest {
     }
 
     @Test
+    fun unknownRecipeKcalShowsUnknownAndIncompleteTotal() {
+        compose.setContent {
+            SportTheme {
+                TodayContent(
+                    state = TodayState(
+                        dateLabel = "2026-12-18",
+                        consumedKcal = 330,
+                        targetKcal = 1950,
+                        proteinG = 40, carbsG = 0, fatG = 10,
+                        targetProteinG = 160, targetCarbsG = 206, targetFatG = 54,
+                        meals = listOf(
+                            MealRowUi("1", "فراخ مشوية", 200, "غدا", 330),
+                            MealRowUi("2", "وصفة قديمة", 150, "عشا", null)
+                        ),
+                        currentWeightKg = 92.4,
+                        totalIncomplete = true
+                    ),
+                    onDelete = {}
+                )
+            }
+        }
+        compose.onNodeWithText("سعرات غير معروفة").assertIsDisplayed()
+        compose.onNodeWithText("إجمالي اليوم غير مكتمل: فيه وجبة سعراتها غير معروفة").assertIsDisplayed()
+        compose.onNodeWithText("0 سعرة").assertDoesNotExist()
+    }
+
+    @Test
     fun backupTextHasNoTrailingLatinWord() {
         compose.setContent {
             SportTheme { BackupContent(state = BackupState(""), onExport = {}, onImport = {}) }

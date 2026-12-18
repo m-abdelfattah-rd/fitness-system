@@ -184,12 +184,14 @@ fun TodayScreen(vm: AppViewModel, onRecipes: () -> Unit = {}) {
     var protein = 0.0
     var carbs = 0.0
     var fat = 0.0
+    var totalIncomplete = false
     for (e in meals) {
         if (e.sourceType == "RECIPE") {
-            consumed += e.kcal ?: 0.0
-            protein += e.proteinG ?: 0.0
-            carbs += e.carbsG ?: 0.0
-            fat += e.fatG ?: 0.0
+            // Unknown kcal is excluded from totals and flagged, never counted as 0.
+            if (e.kcal == null) totalIncomplete = true else consumed += e.kcal
+            e.proteinG?.let { protein += it }
+            e.carbsG?.let { carbs += it }
+            e.fatG?.let { fat += it }
             continue
         }
         val f = byId[e.nutritionFoodId ?: e.foodId] ?: continue
@@ -222,7 +224,7 @@ fun TodayScreen(vm: AppViewModel, onRecipes: () -> Unit = {}) {
                 grams = e.grams.toInt(),
                 mealLabel = MEAL_OPTIONS.firstOrNull { it.first == e.meal }?.second ?: e.meal,
                 kcal = if (e.sourceType == "RECIPE") {
-                    (e.kcal ?: 0.0).toInt()
+                    e.kcal?.toInt()
                 } else {
                     ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt()
                 }
@@ -233,7 +235,8 @@ fun TodayScreen(vm: AppViewModel, onRecipes: () -> Unit = {}) {
         usualMealCount = usualCount,
         usualMealBusy = usualBusy,
         usualMealNote = usualNote,
-        usualMealOptions = MEAL_OPTIONS.filter { (key, _) -> meals.any { it.meal == key && it.dateEpochDay == day } }
+        usualMealOptions = MEAL_OPTIONS.filter { (key, _) -> meals.any { it.meal == key && it.dateEpochDay == day } },
+        totalIncomplete = totalIncomplete
     )
     TodayContent(
         state,

@@ -107,6 +107,9 @@ fun TodayContent(
                     Text("سعرات", fontSize = 13.sp)
                     Text("اتستهلك " + state.consumedKcal, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     Text("الهدف " + state.targetKcal + " سعرة · فاضل " + (state.targetKcal - state.consumedKcal), fontSize = 13.sp)
+                    if (state.totalIncomplete) {
+                        Text("إجمالي اليوم غير مكتمل: فيه وجبة سعراتها غير معروفة", fontSize = 13.sp)
+                    }
                     ProgressBar(if (state.targetKcal > 0) state.consumedKcal.toFloat() / state.targetKcal else 0f)
                 }
             }
@@ -162,7 +165,7 @@ fun TodayContent(
                         Text(row.name, fontWeight = FontWeight.Medium)
                         Text(row.grams.toString() + " جم · " + row.mealLabel, fontSize = 12.sp)
                     }
-                    Text(row.kcal.toString() + " سعرة", fontSize = 13.sp)
+                    Text(row.kcal?.let { it.toString() + " سعرة" } ?: "سعرات غير معروفة", fontSize = 13.sp)
                     IconButton(onClick = { onDelete(row.id) }) {
                         Icon(Icons.Default.Delete, contentDescription = "حذف")
                     }
