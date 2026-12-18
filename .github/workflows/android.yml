@@ -142,6 +142,14 @@ jobs:
             app/build/reports/tests/testDebugUnitTest/**
           if-no-files-found: warn
 
+      - name: Upload Room schema exports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schemas
+          path: app/schemas/**
+          if-no-files-found: warn
+
       - name: Real Android offline exercise playback
         timeout-minutes: 18
         run: |
