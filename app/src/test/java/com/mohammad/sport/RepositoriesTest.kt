@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteConstraintException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.mohammad.sport.data.AppDb
+import com.mohammad.sport.data.Backup
 import com.mohammad.sport.data.OffProductEntity
 import com.mohammad.sport.data.UsdaFoodEntity
 import com.mohammad.sport.data.repo.BarcodeRepository
@@ -178,10 +179,24 @@ class RepositoriesTest {
         val meal = db.mealDao().all().single()
         assertEquals("RECIPE", meal.sourceType)
         assertEquals(recipeId.toString(), meal.sourceId)
-        assertEquals("recipe-name:وجبة اختبار", meal.nutritionFoodId)
+        assertEquals("recipe-snapshot:$recipeId", meal.nutritionFoodId)
+        assertEquals(meal.nutritionFoodId, meal.foodId)
         assertEquals(75.0, meal.grams, 0.000001)
         assertEquals(195.0, meal.kcal ?: 0.0, 0.000001)
         assertEquals(15.0, meal.proteinG ?: 0.0, 0.000001)
+        val snapshot = requireNotNull(db.foodDao().get(meal.nutritionFoodId!!))
+        assertEquals(260.0, snapshot.kcal100, 0.000001)
+
+        val backup = Backup.build(
+            now = 3L,
+            profile = null,
+            foods = db.foodDao().all(),
+            meals = db.mealDao().all(),
+            weights = emptyList()
+        )
+        val restored = Backup.decode(Backup.encode(backup))
+        assertEquals(meal.nutritionFoodId, restored.meals.single().nutritionFoodId)
+        assertEquals(meal.foodId, restored.foods.single().id)
     }
 
     @Test

@@ -348,15 +348,31 @@ class RecipeRepository(private val db: AppDb) {
         val recipe = requireNotNull(db.recipeDao().get(id)) { "Recipe not found" }
         val gramsPerServing = requireNotNull(recipe.totalWeightG) / recipe.servings
         require(gramsPerServing.isFinite() && gramsPerServing > 0.0) { "Recipe weight is missing" }
+        val snapshotId = "recipe-snapshot:$id"
+        db.foodDao().insertIfAbsent(
+            listOf(
+                FoodEntity(
+                    id = snapshotId,
+                    nameAr = recipe.name,
+                    kcal100 = requireNotNull(recipe.kcalPerServing) / gramsPerServing * 100.0,
+                    protein100 = requireNotNull(recipe.proteinPerServing) / gramsPerServing * 100.0,
+                    carbs100 = requireNotNull(recipe.carbsPerServing) / gramsPerServing * 100.0,
+                    fat100 = requireNotNull(recipe.fatPerServing) / gramsPerServing * 100.0,
+                    source = "RECIPE_SNAPSHOT",
+                    kind = "recipe_snapshot",
+                    sourceLabel = "وصفة محفوظة"
+                )
+            )
+        )
         db.mealDao().insert(
             MealEntryEntity(
                 id = mealId,
                 dateEpochDay = day,
                 meal = meal,
-                foodId = "recipe:$id",
+                foodId = snapshotId,
                 grams = gramsPerServing * servings,
                 loggedAt = loggedAt,
-                nutritionFoodId = "recipe-name:${recipe.name}",
+                nutritionFoodId = snapshotId,
                 sourceType = "RECIPE",
                 sourceId = id.toString(),
                 quantityG = gramsPerServing * servings,
