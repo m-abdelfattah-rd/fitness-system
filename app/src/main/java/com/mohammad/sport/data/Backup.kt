@@ -6,6 +6,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.time.LocalDate
 
 @Serializable
 data class ProfileDto(
@@ -62,6 +63,14 @@ data class WeightDto(
 )
 
 @Serializable
+data class DailyWellnessDto(
+    val localDate: String,
+    val sleepMinutes: Int? = null,
+    val walkMinutes: Int? = null,
+    val updatedAt: Long
+)
+
+@Serializable
 data class BackupFile(
     val schema: Int = 1,
     val app: String = "sport-system",
@@ -71,11 +80,12 @@ data class BackupFile(
     val foods: List<FoodDto> = emptyList(),
     val meals: List<MealDto> = emptyList(),
     val weights: List<WeightDto> = emptyList(),
-    val usualMeal: List<UsualMealItemDto>? = null
+    val usualMeal: List<UsualMealItemDto>? = null,
+    val dailyWellness: List<DailyWellnessDto> = emptyList()
 )
 
 object Backup {
-    const val backupFormatVersion = 3
+    const val backupFormatVersion = 4
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
@@ -117,6 +127,9 @@ object Backup {
                     db.mealDao().insert(entry.copy(nutritionFoodId = pinned))
                 }
                 file.weights.forEach { db.weightDao().insert(toWeight(it)) }
+                if (file.schema >= 4) {
+                    file.dailyWellness.forEach { db.dailyWellnessDao().upsert(toDailyWellness(it)) }
+                }
                 if (replacement != null && usualMeals != null) {
                     mayHaveWritten = true
                     usualMeals.replaceFromBackup(replacement)
@@ -139,12 +152,16 @@ object Backup {
         meals: List<MealEntryEntity>,
         weights: List<WeightEntryEntity>,
         datasetVersion: String? = null,
-        usualMeal: List<UsualMealItemDto>? = null
+        usualMeal: List<UsualMealItemDto>? = null,
+        dailyWellness: List<DailyWellnessEntity> = emptyList()
     ): BackupFile = BackupFile(
         schema = backupFormatVersion,
         exportedAt = now,
         datasetVersion = datasetVersion,
         usualMeal = usualMeal,
+        dailyWellness = dailyWellness.map {
+            DailyWellnessDto(it.localDate, it.sleepMinutes, it.walkMinutes, it.updatedAt)
+        },
         profile = profile?.let {
             ProfileDto(it.sex, it.birthYear, it.heightCm, it.activity, it.goal, it.targetKcalOverride)
         },
@@ -180,4 +197,13 @@ object Backup {
         dto.id, dto.dateEpochDay, dto.weightKg, dto.bodyFatPct, dto.musclePct, dto.waterPct,
         dto.boneKg, dto.bmrKcal, dto.source, dto.reportImageUri
     )
+
+    private fun toDailyWellness(dto: DailyWellnessDto): DailyWellnessEntity {
+        LocalDate.parse(dto.localDate)
+        require(dto.sleepMinutes == null || dto.sleepMinutes in 1..(24 * 60))
+        require(dto.walkMinutes == null || dto.walkMinutes in 1..(24 * 60))
+        require(dto.sleepMinutes != null || dto.walkMinutes != null)
+        require(dto.updatedAt >= 0L)
+        return DailyWellnessEntity(dto.localDate, dto.sleepMinutes, dto.walkMinutes, dto.updatedAt)
+    }
 }

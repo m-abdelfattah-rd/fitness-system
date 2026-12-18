@@ -208,3 +208,51 @@ data class FastDayLogEntity(
     val note: String? = null,
     @ColumnInfo(name = "updated_at") val updatedAt: Long
 )
+
+@Entity(
+    tableName = "workout_session",
+    indices = [
+        Index(value = ["status"], name = "idx_workout_session_status"),
+        Index(value = ["started_at"], name = "idx_workout_session_started")
+    ]
+)
+data class WorkoutSessionEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    @ColumnInfo(name = "started_at") val startedAt: Long,
+    @ColumnInfo(name = "ended_at") val endedAt: Long? = null,
+    val status: String
+)
+
+@Entity(
+    tableName = "workout_set",
+    foreignKeys = [
+        ForeignKey(
+            entity = WorkoutSessionEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["session_id"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [
+        Index(value = ["session_id", "exercise_name", "set_number"], unique = true, name = "idx_workout_set_order"),
+        Index(value = ["exercise_name", "logged_at"], name = "idx_workout_set_exercise_time")
+    ]
+)
+data class WorkoutSetEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(name = "session_id") val sessionId: Long,
+    @ColumnInfo(name = "exercise_name") val exerciseName: String,
+    @ColumnInfo(name = "set_number") val setNumber: Int,
+    val reps: Int,
+    @ColumnInfo(name = "weight_kg") val weightKg: Double,
+    @ColumnInfo(name = "logged_at") val loggedAt: Long
+)
+
+@Entity(tableName = "daily_wellness")
+data class DailyWellnessEntity(
+    @PrimaryKey @ColumnInfo(name = "local_date") val localDate: String,
+    @ColumnInfo(name = "sleep_minutes") val sleepMinutes: Int? = null,
+    @ColumnInfo(name = "walk_minutes") val walkMinutes: Int? = null,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long
+)
