@@ -94,7 +94,9 @@ fun TodayContent(
     onAddUsual: () -> Unit = {},
     onSaveUsual: (String) -> Unit = {},
     onDelete: (String) -> Unit,
-    onRecipes: () -> Unit = {}
+    onRecipes: () -> Unit = {},
+    onWater: () -> Unit = {},
+    onFasting: () -> Unit = {}
 ) {
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -122,8 +124,23 @@ fun TodayContent(
             }
         }
         item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onRecipes, modifier = Modifier.fillMaxWidth().testTag("open-recipes")) {
                 Text("وصفاتي وحساب مكوناتها")
+            }
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("متابعة يومك", style = MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = onWater, modifier = Modifier.weight(1f).testTag("open-water")) {
+                            Text("الماء")
+                        }
+                        OutlinedButton(onClick = onFasting, modifier = Modifier.weight(1f).testTag("open-fasting")) {
+                            Text("الصيام")
+                        }
+                    }
+                }
+            }
             }
         }
         if (state.showUsualMeal) {

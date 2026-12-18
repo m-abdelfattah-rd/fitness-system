@@ -6,9 +6,12 @@ import androidx.lifecycle.viewModelScope
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.FoodCatalog
 import com.mohammad.sport.data.FoodDatasetEntity
+import com.mohammad.sport.data.FastDayLogEntity
 import com.mohammad.sport.data.MealEntryEntity
 import com.mohammad.sport.data.ProfileEntity
 import com.mohammad.sport.data.Seed
+import com.mohammad.sport.data.AppSettings
+import com.mohammad.sport.data.SettingsStore
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.repo.AppRepository
 import com.mohammad.sport.data.repo.FastSessionUi
@@ -43,6 +46,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val ctx = app.applicationContext
     private val repository = AppRepository(ctx)
+    private val settingsStore = SettingsStore.get(ctx)
+
+    val appSettings: StateFlow<AppSettings> = settingsStore.data
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     val profileLoad: StateFlow<ProfileLoadState> = repository.profile
         .map<ProfileEntity?, ProfileLoadState> { ProfileLoadState.Loaded(it) }
@@ -207,12 +214,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
     suspend fun deleteRecipe(id: Long) = repository.deleteRecipe(id)
     fun waterEntries(date: LocalDate): Flow<List<WaterEntryUi>> = repository.waterEntries(date)
-    suspend fun logWater(date: LocalDate, amountMl: Int, timestamp: Long, source: String = "quick"): Long =
-        repository.logWater(date, amountMl, timestamp, source)
+    suspend fun logWater(amountMl: Int, timestamp: Long, source: String = "quick"): Long =
+        repository.logWater(amountMl, timestamp, source)
+    suspend fun deleteWaterEntry(id: Long) = repository.deleteWaterEntry(id)
     suspend fun waterGoal(date: LocalDate): WaterGoalUi? = repository.waterGoal(date)
     suspend fun setWaterGoal(date: LocalDate, amountMl: Int): Long = repository.setWaterGoal(date, amountMl)
     suspend fun fastProtocols(): List<FastProtocolUi> = repository.fastProtocols()
     suspend fun activeFast(): FastSessionUi? = repository.activeFast()
+    suspend fun fastDayLog(hijriDate: String): FastDayLogEntity? = repository.fastDayLog(hijriDate)
+    suspend fun saveFastDayLog(
+        hijriDate: String,
+        gregorianDate: LocalDate,
+        offsetUsed: Int,
+        status: String,
+        isRamadan: Boolean,
+        note: String?,
+        updatedAt: Long
+    ) = repository.saveFastDayLog(
+        hijriDate, gregorianDate, offsetUsed, status, isRamadan, note, updatedAt
+    )
+    suspend fun setHijriOffset(year: Int, offsetDays: Int) = settingsStore.setHijriOffset(year, offsetDays)
     suspend fun startFast(protocolId: Long?, startedAt: Long, expectedEnd: Long, date: LocalDate): Long =
         repository.startFast(protocolId, startedAt, expectedEnd, date)
     suspend fun finishFast(id: Long, endedAt: Long, reason: String? = null) =
