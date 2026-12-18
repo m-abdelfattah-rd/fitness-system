@@ -3,11 +3,25 @@ package com.mohammad.sport.ui
 import com.mohammad.sport.data.ProfileEntity
 
 data class OnboardingState(
-    val sex: String = "MALE",
-    val birthYear: String = "2003",
-    val heightCm: String = "175",
-    val activity: String = "LIGHT",
-    val goal: String = "CUT"
+    val sex: String = "",
+    val birthYear: String = "",
+    val heightCm: String = "",
+    val activity: String = "",
+    val goal: String = ""
+)
+
+data class OnboardingProfile(
+    val sex: String,
+    val birthYear: Int,
+    val heightCm: Double,
+    val activity: String,
+    val goal: String
+)
+
+data class OnboardingErrors(
+    val birthYear: String? = null,
+    val heightCm: String? = null,
+    val selections: String? = null
 )
 
 data class MealRowUi(
@@ -15,7 +29,8 @@ data class MealRowUi(
     val name: String,
     val grams: Int,
     val mealLabel: String,
-    val kcal: Int
+    // Null = unknown (e.g. legacy recipe row without kcal snapshot); never display as 0.
+    val kcal: Int?
 )
 
 data class TodayState(
@@ -34,17 +49,19 @@ data class TodayState(
     val usualMealCount: Int = 0,
     val usualMealBusy: Boolean = false,
     val usualMealNote: String? = null,
-    val usualMealOptions: List<Pair<String, String>> = emptyList()
+    val usualMealOptions: List<Pair<String, String>> = emptyList(),
+    // True when a meal has unknown kcal, so consumedKcal understates the day.
+    val totalIncomplete: Boolean = false
 )
 
 data class CandidateUi(
     val id: String,
     val name: String,
     val kcal100: Int,
-    val grams: Int,
+    val grams: Int?,
     val sourceLabel: String? = null,
     val exactKcal100: Double = kcal100.toDouble(),
-    val exactGrams: Double = grams.toDouble()
+    val exactGrams: Double? = grams?.toDouble()
 )
 
 data class SelectedFoodUi(
@@ -52,7 +69,7 @@ data class SelectedFoodUi(
     val kcal100: Int,
     val gramsText: String,
     val meal: String,
-    val kcalForGrams: Int,
+    val kcalForGrams: Int?,
     val valueKind: String? = null,
     val sourceLabel: String? = null,
     val sourceNote: String? = null,
@@ -65,7 +82,9 @@ data class AddFoodState(
     val selected: SelectedFoodUi?,
     val datasetVersion: String? = null,
     val needsReview: List<String> = emptyList(),
-    val datasetError: String? = null
+    val datasetError: String? = null,
+    val gramsError: String? = null,
+    val queryError: String? = null
 )
 
 data class WeightState(
@@ -76,6 +95,7 @@ data class WeightState(
     val bone: String = "",
     val bmr: String = "",
     val note: String? = null,
+    val inputError: String? = null,
     val history: List<String> = emptyList()
 )
 
