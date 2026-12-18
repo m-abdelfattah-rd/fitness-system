@@ -9,6 +9,7 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.core.app.ApplicationProvider
 import com.mohammad.sport.data.AppDb
 import com.mohammad.sport.data.Backup
+import com.mohammad.sport.data.DailyWellnessEntity
 import com.mohammad.sport.data.FoodCatalog
 import com.mohammad.sport.data.FoodDatasetUpgrade
 import com.mohammad.sport.data.FoodEntity
@@ -92,6 +93,17 @@ class FoodDatasetMigrationTest {
             val actualTables = tableNames(db)
             assertTrue(expectedTables.all { it in actualTables })
             assertFalse("hijri_offset" in actualTables)
+            // AppDb is version 5: the v1 -> v5 chain must land on user_version 5
+            // with daily_wellness (MIGRATION_4_5) matching DailyWellnessEntity.
+            assertEquals(5, userVersion(db))
+            assertEquals(
+                setOf("local_date", "sleep_minutes", "walk_minutes", "updated_at"),
+                tableColumns(db, "daily_wellness")
+            )
+            assertEquals(setOf("local_date", "updated_at"), notNullColumns(db, "daily_wellness"))
+            val wellness = DailyWellnessEntity("2026-12-17", sleepMinutes = 420, walkMinutes = 35, updatedAt = 11L)
+            db.dailyWellnessDao().upsert(wellness)
+            assertEquals(wellness, db.dailyWellnessDao().getForDate(wellness.localDate))
             val mealColumns = tableColumns(db, "meal_entry")
             val snapshotColumns =
                 setOf("source_type", "source_id", "quantity_g", "kcal", "protein_g", "carbs_g", "fat_g")
@@ -222,6 +234,12 @@ class FoodDatasetMigrationTest {
             listOf(food.kcal100, food.protein100, food.carbs100, food.fat100)[field] * meal.grams / 100
         } }
     }
+
+    private fun userVersion(db: AppDb): Int =
+        db.openHelper.writableDatabase.query("PRAGMA user_version").use { cursor ->
+            assertTrue(cursor.moveToFirst())
+            cursor.getInt(0)
+        }
 
     private fun tableNames(db: AppDb): Set<String> =
         db.openHelper.writableDatabase.query(

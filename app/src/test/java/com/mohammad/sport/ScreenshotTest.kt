@@ -26,7 +26,7 @@ import com.mohammad.sport.ui.OnboardingState
 import com.mohammad.sport.ui.ProfileGate
 import com.mohammad.sport.ui.ProfileLoadState
 import com.mohammad.sport.ui.SelectedFoodUi
-import com.mohammad.sport.ui.SportTheme
+import androidx.compose.material3.MaterialTheme
 import com.mohammad.sport.ui.TodayContent
 import com.mohammad.sport.ui.TodayState
 import com.mohammad.sport.ui.WeightContent
@@ -49,7 +49,7 @@ class ScreenshotTest {
     val compose = createComposeRule()
 
     private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
-        compose.setContent { SportTheme { content() } }
+        compose.setContent { MaterialTheme { content() } }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
@@ -76,7 +76,7 @@ class ScreenshotTest {
                 targetFatG = 54,
                 meals = listOf(
                     MealRowUi("1", "فراخ مشوية", 200, "غدا", 330),
-                    MealRowUi("2", "رز ابيض مطبوخ", 150, "غدا", 195),
+                    MealRowUi("2", "رز أبيض مطبوخ", 150, "غدا", 195),
                     MealRowUi("3", "زبادي", 170, "فطار", 104)
                 ),
                 currentWeightKg = 92.4
@@ -136,7 +136,7 @@ class ScreenshotTest {
     @Test
     fun todayNumbersAreExplicit() {
         compose.setContent {
-            SportTheme {
+            MaterialTheme {
                 TodayContent(
                     state = TodayState(
                         dateLabel = "2026-12-17",
@@ -158,7 +158,7 @@ class ScreenshotTest {
     @Test
     fun unknownRecipeKcalShowsUnknownAndIncompleteTotal() {
         compose.setContent {
-            SportTheme {
+            MaterialTheme {
                 TodayContent(
                     state = TodayState(
                         dateLabel = "2026-12-18",
@@ -185,7 +185,7 @@ class ScreenshotTest {
     @Test
     fun backupTextHasNoTrailingLatinWord() {
         compose.setContent {
-            SportTheme { BackupContent(state = BackupState(""), onExport = {}, onImport = {}) }
+            MaterialTheme { BackupContent(state = BackupState(""), onExport = {}, onImport = {}) }
         }
         compose.onNodeWithText("كل بياناتك على الموبايل بس. صدّر نسخة كل أسبوع واحفظها على اللابتوب أو جوجل درايف.").assertIsDisplayed()
     }
@@ -291,7 +291,7 @@ class ScreenshotTest {
     @Test fun catalogAliasAndSourceScreens() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val catalog = ctx.assets.open("egypt-food-offline.json").bufferedReader().use { FoodCatalog.read(it.readText()) }
-        compose.setContent { SportTheme { AddFoodForm(catalog.foods, datasetVersion = catalog.version, onSaveFood = { _, _, _ -> }) } }
+        compose.setContent { MaterialTheme { AddFoodForm(catalog.foods, datasetVersion = catalog.version, onSaveFood = { _, _, _ -> }) } }
         compose.onNodeWithText("إصدار قاعدة الأكل: \u20662026-12-17.1\u2069").assertIsDisplayed()
         compose.onNodeWithTag("food-query").performTextReplacement("خبز بلدي")
         compose.onNodeWithTag("food-candidate-eg:baladi-brown").assertIsDisplayed()

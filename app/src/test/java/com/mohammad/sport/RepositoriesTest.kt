@@ -294,6 +294,7 @@ class RepositoriesTest {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.addSet(sessionId, "ضغط صدر", 5, 40.0, 15L) }
         }
+        Unit
     }
 
     @Test
