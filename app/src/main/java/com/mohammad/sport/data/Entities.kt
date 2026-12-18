@@ -42,7 +42,14 @@ data class MealEntryEntity(
     val foodId: String,
     val grams: Double,
     val loggedAt: Long,
-    val nutritionFoodId: String? = null
+    val nutritionFoodId: String? = null,
+    @ColumnInfo(name = "source_type") val sourceType: String? = null,
+    @ColumnInfo(name = "source_id") val sourceId: String? = null,
+    @ColumnInfo(name = "quantity_g") val quantityG: Double? = null,
+    val kcal: Double? = null,
+    @ColumnInfo(name = "protein_g") val proteinG: Double? = null,
+    @ColumnInfo(name = "carbs_g") val carbsG: Double? = null,
+    @ColumnInfo(name = "fat_g") val fatG: Double? = null
 )
 
 @Entity(tableName = "weight_entry")
