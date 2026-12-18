@@ -764,7 +764,7 @@ private fun parseWellnessInteger(input: String): Int? {
     val normalized = input.trim().map { char ->
         val digit = Character.digit(char, 10)
         if (digit in 0..9) ('0'.code + digit).toChar() else char
-    }
+    }.joinToString("")
     if (normalized.isEmpty()) return null
     val groups = normalized.split(',', '٬')
     if (groups.any { group -> group.isEmpty() || group.any { it !in '0'..'9' } }) return null
