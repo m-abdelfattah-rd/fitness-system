@@ -25,19 +25,40 @@ data class HuaweiDraft(
     fun confirm(): HuaweiDraft? = if (validate() == null) copy(confirmed = true) else null
 }
 
+/** Split one CSV record, honouring double quotes, so a quoted thousands value
+ *  like "1,234" stays one field. A doubled quote inside quotes is a literal quote. */
+internal fun splitCsvLine(line: String): List<String> {
+    val fields = mutableListOf<String>()
+    val field = StringBuilder()
+    var inQuotes = false
+    var i = 0
+    while (i < line.length) {
+        val ch = line[i]
+        when {
+            ch == '"' && inQuotes && i + 1 < line.length && line[i + 1] == '"' -> { field.append('"'); i++ }
+            ch == '"' -> inQuotes = !inQuotes
+            ch == ',' && !inQuotes -> { fields.add(field.toString()); field.setLength(0) }
+            else -> field.append(ch)
+        }
+        i++
+    }
+    fields.add(field.toString())
+    return fields
+}
+
 /** Parse a user-picked CSV export (date,weight_kg,steps,sleep_min,resting_hr).
  *  Unknown columns ignored; bad rows reported, never guessed. */
 fun parseHuaweiCsv(text: String, sourceName: String): Pair<List<HuaweiDraft>, List<String>> {
     val lines = text.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
     if (lines.isEmpty()) return emptyList<HuaweiDraft>() to listOf("الملف فاضي")
-    val header = lines.first().split(',').map { it.trim().lowercase() }
+    val header = splitCsvLine(lines.first()).map { it.trim().lowercase() }
     fun idx(vararg names: String) = names.firstNotNullOfOrNull { n -> header.indexOf(n).takeIf { it >= 0 } }
     val dI = idx("date", "day") ?: return emptyList<HuaweiDraft>() to listOf("مفيش عمود date")
     val wI = idx("weight_kg", "weight"); val sI = idx("steps", "step_count")
     val slI = idx("sleep_min", "sleep_minutes"); val hrI = idx("resting_hr", "heart_rate")
     val drafts = mutableListOf<HuaweiDraft>(); val errors = mutableListOf<String>()
     lines.drop(1).forEachIndexed { n, line ->
-        val c = line.split(',').map { it.trim() }
+        val c = splitCsvLine(line).map { it.trim() }
         fun num(i: Int?) = i?.let { c.getOrNull(it)?.takeIf(String::isNotEmpty)?.let(::parseLocalizedDecimal) }
         val draft = HuaweiDraft(
             dateIso = c.getOrNull(dI).orEmpty().take(10),
