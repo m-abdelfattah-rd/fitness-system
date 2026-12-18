@@ -16,6 +16,7 @@ class NumericInputTest {
     fun parsesArabicIndicDigitsAndBothGroupingAndDecimalMarks() {
         assertEquals(92.4, parseLocalizedDecimal("٩٢٫٤")!!, 0.0)
         assertEquals(1234.5, parseLocalizedDecimal("١٬٢٣٤٫٥")!!, 0.0)
+        assertEquals(1234.0, parseLocalizedDecimal("١٬٢٣٤")!!, 0.0)
         assertEquals(1234.5, parseLocalizedDecimal("1,234.5")!!, 0.0)
         assertEquals(0.5, parseLocalizedDecimal("٫٥")!!, 0.0)
         assertEquals(1234, parseLocalizedInteger("١٬٢٣٤"))
@@ -27,6 +28,7 @@ class NumericInputTest {
         assertNull(parseLocalizedDecimal("1,23.5"))
         assertNull(parseLocalizedDecimal("1.2.3"))
         assertNull(parseLocalizedDecimal("1،234"))
+        assertNull(parseLocalizedDecimal("١٫٢٣٤,٥"))
         assertNull(parseLocalizedInteger("١٢٫٣"))
     }
 
