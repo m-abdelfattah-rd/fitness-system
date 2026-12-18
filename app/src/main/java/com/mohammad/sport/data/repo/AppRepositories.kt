@@ -22,6 +22,8 @@ import com.mohammad.sport.data.UsualMealStore
 import com.mohammad.sport.data.WaterEntryEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.WaterGoalEntity
+import com.mohammad.sport.data.WorkoutSessionEntity
+import com.mohammad.sport.data.WorkoutSetEntity
 import com.mohammad.sport.domain.MappedFood
 import com.mohammad.sport.domain.Recipe
 import kotlinx.coroutines.flow.Flow
@@ -35,6 +37,7 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     private val recipeRepository = RecipeRepository(db)
     private val waterRepository = WaterRepository(db)
     private val fastingRepository = FastingRepository(db)
+    private val workoutRepository = WorkoutRepository(db)
 
     val profile: Flow<ProfileEntity?> = db.profileDao().flow()
     val foods: Flow<List<FoodEntity>> = db.foodDao().flowAll()
@@ -127,6 +130,18 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
         fastingRepository.start(protocolId, startedAt, expectedEnd, date)
     suspend fun finishFast(id: Long, endedAt: Long, reason: String? = null) =
         fastingRepository.finish(id, endedAt, reason)
+    suspend fun activeWorkout(): WorkoutSessionDetailsUi? = workoutRepository.active()
+    suspend fun workoutHistory(): List<WorkoutSessionDetailsUi> = workoutRepository.history()
+    suspend fun startWorkout(name: String, startedAt: Long): Long = workoutRepository.start(name, startedAt)
+    suspend fun addWorkoutSet(
+        sessionId: Long,
+        exerciseName: String,
+        reps: Int,
+        weightKg: Double,
+        loggedAt: Long
+    ): Long = workoutRepository.addSet(sessionId, exerciseName, reps, weightKg, loggedAt)
+    suspend fun finishWorkout(sessionId: Long, endedAt: Long) =
+        workoutRepository.finish(sessionId, endedAt)
 }
 
 data class FoodSearchUi(
@@ -415,6 +430,77 @@ class WaterRepository(private val db: AppDb) {
 class FastingRepository(private val db: AppDb) {
     suspend fun protocols(): List<FastProtocolUi> = db.fastProtocolDao().all().map {
         FastProtocolUi(it.id, it.name, it.fastHours, it.eatHours, it.startLocal, it.isActive != 0)
+    }
+
+    data class WorkoutSessionDetailsUi(
+        val id: Long,
+        val name: String,
+        val startedAt: Long,
+        val endedAt: Long?,
+        val status: String,
+        val sets: List<WorkoutSetEntity>
+    )
+
+    class WorkoutRepository(private val db: AppDb) {
+        suspend fun active(): WorkoutSessionDetailsUi? =
+            db.workoutSessionDao().active()?.let(::details)
+
+        suspend fun history(): List<WorkoutSessionDetailsUi> =
+            db.workoutSessionDao().all().map(::details)
+
+        suspend fun start(name: String, startedAt: Long): Long {
+            require(name.isNotBlank() && startedAt >= 0L)
+            return db.withTransaction {
+                check(db.workoutSessionDao().active() == null) { "A gym session is already active" }
+                db.workoutSessionDao().insert(
+                    WorkoutSessionEntity(name = name.trim(), startedAt = startedAt, status = "active")
+                )
+            }
+        }
+
+        suspend fun addSet(
+            sessionId: Long,
+            exerciseName: String,
+            reps: Int,
+            weightKg: Double,
+            loggedAt: Long
+        ): Long {
+            require(exerciseName.isNotBlank() && reps in 1..1000 && weightKg.isFinite() && weightKg >= 0.0 && loggedAt >= 0L)
+            return db.withTransaction {
+                val active = requireNotNull(db.workoutSessionDao().active()) { "No active gym session" }
+                require(active.id == sessionId) { "Gym session is no longer active" }
+                val name = exerciseName.trim()
+                val setNumber = db.workoutSetDao().countForExercise(sessionId, name) + 1
+                db.workoutSetDao().insert(
+                    WorkoutSetEntity(
+                        sessionId = sessionId,
+                        exerciseName = name,
+                        setNumber = setNumber,
+                        reps = reps,
+                        weightKg = weightKg,
+                        loggedAt = loggedAt
+                    )
+                )
+            }
+        }
+
+        suspend fun finish(sessionId: Long, endedAt: Long) {
+            require(endedAt >= 0L)
+            db.withTransaction {
+                val active = requireNotNull(db.workoutSessionDao().active()) { "No active gym session" }
+                require(active.id == sessionId && endedAt >= active.startedAt) { "Invalid gym session end" }
+                check(db.workoutSessionDao().finish(sessionId, endedAt) == 1) { "Gym session could not be finished" }
+            }
+        }
+
+        private suspend fun details(session: WorkoutSessionEntity) = WorkoutSessionDetailsUi(
+            id = session.id,
+            name = session.name,
+            startedAt = session.startedAt,
+            endedAt = session.endedAt,
+            status = session.status,
+            sets = db.workoutSetDao().forSession(session.id)
+        )
     }
     suspend fun activeSession(): FastSessionUi? = db.fastSessionDao().active()?.toUi()
 

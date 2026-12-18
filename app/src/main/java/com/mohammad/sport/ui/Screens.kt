@@ -108,7 +108,8 @@ private fun AppHome(vm: AppViewModel) {
                 "today" -> TodayScreen(vm, onRecipes = { tab = "recipes" })
                 "food" -> AddFoodScreen(vm)
                 "weight" -> WeightScreen(vm)
-                "exercises" -> ExerciseLibraryScreen()
+                "exercises" -> ExerciseLibraryScreen { tab = "gym" }
+                "gym" -> GymWorkoutScreen(vm) { tab = "exercises" }
                 "recipes" -> RecipesScreen(vm) { tab = "today" }
                 else -> BackupScreen(vm)
             }

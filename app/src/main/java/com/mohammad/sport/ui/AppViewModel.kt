@@ -17,6 +17,7 @@ import com.mohammad.sport.data.repo.FoodSearchUi
 import com.mohammad.sport.data.repo.RecipeDetailsUi
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
+import com.mohammad.sport.data.repo.WorkoutSessionDetailsUi
 import com.mohammad.sport.domain.Macros
 import com.mohammad.sport.domain.MappedFood
 import com.mohammad.sport.domain.Nutrition
@@ -213,4 +214,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repository.startFast(protocolId, startedAt, expectedEnd, date)
     suspend fun finishFast(id: Long, endedAt: Long, reason: String? = null) =
         repository.finishFast(id, endedAt, reason)
+    suspend fun activeWorkout(): WorkoutSessionDetailsUi? = repository.activeWorkout()
+    suspend fun workoutHistory(): List<WorkoutSessionDetailsUi> = repository.workoutHistory()
+    suspend fun startWorkout(name: String, startedAt: Long): Long =
+        repository.startWorkout(name, startedAt)
+    suspend fun addWorkoutSet(
+        sessionId: Long,
+        exerciseName: String,
+        reps: Int,
+        weightKg: Double,
+        loggedAt: Long
+    ): Long = repository.addWorkoutSet(sessionId, exerciseName, reps, weightKg, loggedAt)
+    suspend fun finishWorkout(sessionId: Long, endedAt: Long) =
+        repository.finishWorkout(sessionId, endedAt)
 }

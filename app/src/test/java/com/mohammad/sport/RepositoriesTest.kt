@@ -13,6 +13,7 @@ import com.mohammad.sport.data.repo.FastingRepository
 import com.mohammad.sport.data.repo.FoodSearchRepository
 import com.mohammad.sport.data.repo.RecipeRepository
 import com.mohammad.sport.data.repo.WaterRepository
+import com.mohammad.sport.data.repo.WorkoutRepository
 import com.mohammad.sport.domain.Recipe
 import com.mohammad.sport.domain.RecipeIngredient
 import com.mohammad.sport.domain.RecipeNutritionPer100g
@@ -245,6 +246,28 @@ class RepositoriesTest {
             runBlocking { repository.log(date, amountMl = 0, timestamp = 100L) }
         }
         Unit
+    }
+
+    @Test
+    fun workoutRepositoryLogsOrderedSetsAndFinishesSession() = runBlocking {
+        val repository = WorkoutRepository(db)
+        val sessionId = repository.start("تمرين علوي", startedAt = 10L)
+        assertThrows(IllegalStateException::class.java) {
+            runBlocking { repository.start("تمرين آخر", startedAt = 11L) }
+        }
+
+        repository.addSet(sessionId, "ضغط صدر", reps = 8, weightKg = 30.5, loggedAt = 12L)
+        repository.addSet(sessionId, "ضغط صدر", reps = 6, weightKg = 35.0, loggedAt = 13L)
+        repository.finish(sessionId, endedAt = 14L)
+
+        val session = repository.history().single()
+        assertEquals("completed", session.status)
+        assertEquals(14L, session.endedAt)
+        assertEquals(listOf(1, 2), session.sets.map { it.setNumber })
+        assertEquals(listOf(30.5, 35.0), session.sets.map { it.weightKg })
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.addSet(sessionId, "ضغط صدر", 5, 40.0, 15L) }
+        }
     }
 
     @Test

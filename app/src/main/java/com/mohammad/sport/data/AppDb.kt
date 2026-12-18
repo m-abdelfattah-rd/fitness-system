@@ -28,9 +28,11 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WaterGoalEntity::class,
         FastProtocolEntity::class,
         FastSessionEntity::class,
-        FastDayLogEntity::class
+        FastDayLogEntity::class,
+        WorkoutSessionEntity::class,
+        WorkoutSetEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(FoodConverters::class)
@@ -50,6 +52,8 @@ abstract class AppDb : RoomDatabase() {
     abstract fun fastProtocolDao(): FastProtocolDao
     abstract fun fastSessionDao(): FastSessionDao
     abstract fun fastDayLogDao(): FastDayLogDao
+    abstract fun workoutSessionDao(): WorkoutSessionDao
+    abstract fun workoutSetDao(): WorkoutSetDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -269,6 +273,62 @@ abstract class AppDb : RoomDatabase() {
                 )
                 db.execSQL("CREATE UNIQUE INDEX idx_fast_day ON fast_day_log(hijri_date)")
             }
+
+            val MIGRATION_3_4 = object : Migration(3, 4) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        """CREATE TABLE workout_session (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                            name TEXT NOT NULL,
+                            started_at INTEGER NOT NULL,
+                            ended_at INTEGER,
+                            status TEXT NOT NULL
+                        )""".trimIndent()
+                    )
+                    db.execSQL("CREATE INDEX idx_workout_session_status ON workout_session(status)")
+                    db.execSQL("CREATE INDEX idx_workout_session_started ON workout_session(started_at)")
+                    db.execSQL(
+                        """CREATE TABLE workout_set (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                            session_id INTEGER NOT NULL,
+                            exercise_name TEXT NOT NULL,
+                            set_number INTEGER NOT NULL,
+                            reps INTEGER NOT NULL,
+                            weight_kg REAL NOT NULL,
+                            logged_at INTEGER NOT NULL,
+                            FOREIGN KEY(session_id) REFERENCES workout_session(id)
+                                ON UPDATE NO ACTION ON DELETE CASCADE
+                        )""".trimIndent()
+                    )
+                    db.execSQL(
+                        "CREATE UNIQUE INDEX idx_workout_set_order ON workout_set(session_id, exercise_name, set_number)"
+                    )
+                    db.execSQL(
+                        "CREATE INDEX idx_workout_set_exercise_time ON workout_set(exercise_name, logged_at)"
+                    )
+                    db.execSQL(
+                        """CREATE TRIGGER workout_session_single_active_before_insert
+                            BEFORE INSERT ON workout_session
+                            WHEN NEW.status = 'active'
+                                AND EXISTS (SELECT 1 FROM workout_session WHERE status = 'active')
+                            BEGIN
+                                SELECT RAISE(ABORT, 'Only one gym session may be active');
+                            END""".trimIndent()
+                    )
+                    db.execSQL(
+                        """CREATE TRIGGER workout_session_single_active_before_update
+                            BEFORE UPDATE OF status ON workout_session
+                            WHEN NEW.status = 'active'
+                                AND EXISTS (
+                                    SELECT 1 FROM workout_session
+                                    WHERE status = 'active' AND id != OLD.id
+                                )
+                            BEGIN
+                                SELECT RAISE(ABORT, 'Only one gym session may be active');
+                            END""".trimIndent()
+                    )
+                }
+            }
         }
 
         internal val ftsSyncCallback = object : RoomDatabase.Callback() {
@@ -331,7 +391,7 @@ abstract class AppDb : RoomDatabase() {
                 context.applicationContext,
                 AppDb::class.java,
                 "sport.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .addCallback(ftsSyncCallback)
                 .build().also { instance = it }
         }

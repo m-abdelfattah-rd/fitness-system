@@ -227,3 +227,33 @@ interface FastDayLogDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(log: FastDayLogEntity)
 }
+
+@Dao
+interface WorkoutSessionDao {
+    @Query("SELECT * FROM workout_session WHERE status = 'active' LIMIT 1")
+    suspend fun active(): WorkoutSessionEntity?
+
+    @Query("SELECT * FROM workout_session ORDER BY started_at DESC, id DESC")
+    suspend fun all(): List<WorkoutSessionEntity>
+
+    @Insert
+    suspend fun insert(session: WorkoutSessionEntity): Long
+
+    @Query("UPDATE workout_session SET ended_at = :endedAt, status = 'completed' WHERE id = :id AND status = 'active'")
+    suspend fun finish(id: Long, endedAt: Long): Int
+}
+
+@Dao
+interface WorkoutSetDao {
+    @Query("SELECT * FROM workout_set WHERE session_id = :sessionId ORDER BY logged_at, id")
+    suspend fun forSession(sessionId: Long): List<WorkoutSetEntity>
+
+    @Query("SELECT * FROM workout_set ORDER BY logged_at DESC, id DESC")
+    suspend fun all(): List<WorkoutSetEntity>
+
+    @Query("SELECT COUNT(*) FROM workout_set WHERE session_id = :sessionId AND exercise_name = :exerciseName")
+    suspend fun countForExercise(sessionId: Long, exerciseName: String): Int
+
+    @Insert
+    suspend fun insert(set: WorkoutSetEntity): Long
+}
