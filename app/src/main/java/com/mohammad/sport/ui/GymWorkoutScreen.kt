@@ -43,6 +43,7 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
     var active by remember { mutableStateOf<WorkoutSessionDetailsUi?>(null) }
     var history by remember { mutableStateOf<List<WorkoutSessionDetailsUi>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
+    var busy by remember { mutableStateOf(false) }
     var sessionName by rememberSaveable { mutableStateOf("") }
     var exerciseName by rememberSaveable { mutableStateOf("") }
     var repsText by rememberSaveable { mutableStateOf("") }
@@ -106,6 +107,8 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
                         )
                         Button(
                             onClick = {
+                                if (busy) return@Button
+                                busy = true
                                 scope.launch {
                                     try {
                                         vm.startWorkout(sessionName.trim(), System.currentTimeMillis())
@@ -116,10 +119,12 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
                                         throw cancelled
                                     } catch (failure: Exception) {
                                         error = "ما قدرناش نبدأ التمرين. راجع الاسم أو أنهِ الجلسة المفتوحة."
+                                    } finally {
+                                        busy = false
                                     }
                                 }
                             },
-                            enabled = sessionName.isNotBlank(),
+                            enabled = !busy && sessionName.isNotBlank(),
                             modifier = Modifier.fillMaxWidth().testTag("gym-start")
                         ) { Text("ابدأ التمرين") }
                     }
@@ -162,7 +167,8 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
                                 val loadKg = weight
                                 if (count == null || loadKg == null || exerciseName.isBlank()) {
                                     error = "اكتب اسم التمرين والعدّات والوزن بوضوح."
-                                } else {
+                                } else if (!busy) {
+                                    busy = true
                                     scope.launch {
                                         try {
                                             vm.addWorkoutSet(
@@ -181,15 +187,19 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
                                             throw cancelled
                                         } catch (failure: Exception) {
                                             error = "ما قدرناش نحفظ المجموعة. راجع القيم وحاول تاني."
+                                        } finally {
+                                            busy = false
                                         }
                                     }
                                 }
                             },
-                            enabled = exerciseName.isNotBlank() && reps != null && weight != null,
+                            enabled = !busy && exerciseName.isNotBlank() && reps != null && weight != null,
                             modifier = Modifier.fillMaxWidth().testTag("gym-add-set")
                         ) { Text("سجّل المجموعة") }
                         OutlinedButton(
                             onClick = {
+                                if (busy) return@OutlinedButton
+                                busy = true
                                 scope.launch {
                                     try {
                                         vm.finishWorkout(current.id, System.currentTimeMillis())
@@ -199,9 +209,12 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
                                         throw cancelled
                                     } catch (failure: Exception) {
                                         error = "ما قدرناش ننهي التمرين."
+                                    } finally {
+                                        busy = false
                                     }
                                 }
                             },
+                            enabled = !busy,
                             modifier = Modifier.fillMaxWidth().testTag("gym-finish")
                         ) { Text("إنهاء التمرين") }
                     }
