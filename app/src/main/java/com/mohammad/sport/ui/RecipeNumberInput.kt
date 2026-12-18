@@ -4,7 +4,7 @@ internal fun parseRecipeDecimal(input: String): Double? {
     val text = input.trim().map { char ->
         val digit = Character.digit(char, 10)
         if (digit in 0..9) ('0'.code + digit).toChar() else char
-    }
+    }.joinToString("")
     if (text.isEmpty()) return null
 
     val sign = if (text.first() == '-' || text.first() == '+') text.first().toString() else ""
