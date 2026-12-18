@@ -105,16 +105,54 @@ jobs:
             adb pull "/sdcard/$name.xml" "$ev/$name.xml" > /dev/null 2>&1 || true
           }
           shot 01-launch
-          i=2
-          for x in 90 270 450 630 810; do
-            adb shell input tap "$x" 1640
-            sleep 3
-            shot "0${i}-tab-$x"
-            i=$((i+1))
-          done
-          adb shell input keyevent 4
-          sleep 2
-          shot 07-after-back
+          tap_text() {
+            want="$1"
+            adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+            adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1 || true
+            coords=$(python3 - "$want" <<'PYTAP'
+          import sys, re, xml.etree.ElementTree as ET
+          want = sys.argv[1]
+          try:
+              tree = ET.parse('/tmp/ui.xml')
+          except Exception:
+              print(""); raise SystemExit
+          best = None
+          for node in tree.iter('node'):
+              txt = (node.get('text') or '').strip()
+              desc = (node.get('content-desc') or '').strip()
+              if txt == want or desc == want:
+                  best = node; break
+              if best is None and (want in txt or want in desc):
+                  best = node
+          if best is None:
+              print(""); raise SystemExit
+          m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', best.get('bounds') or '')
+          if not m:
+              print(""); raise SystemExit
+          print(f"{(int(m.group(1))+int(m.group(3)))//2} {(int(m.group(2))+int(m.group(4)))//2}")
+          PYTAP
+          )
+            if [ -n "$coords" ]; then adb shell input tap $coords; return 0; fi
+            return 1
+          }
+          tap_text "يلا نبدأ" || adb shell input tap 450 1090
+          sleep 5
+          shot 02-today
+          tap_text "أكل" || adb shell input tap 270 1640
+          sleep 4
+          shot 03-food
+          tap_text "الجسم" || adb shell input tap 450 1640
+          sleep 4
+          shot 04-body
+          tap_text "تمارين" || adb shell input tap 630 1640
+          sleep 4
+          shot 05-exercises
+          tap_text "نسخ" || adb shell input tap 810 1640
+          sleep 4
+          shot 06-backup
+          tap_text "اليوم" || adb shell input tap 90 1640
+          sleep 3
+          shot 07-today-again
           adb logcat -d -b crash > "$ev/crash-buffer.txt" 2>&1 || true
           adb logcat -d | grep -iE 'FATAL EXCEPTION|AndroidRuntime|ANR in com.mohammad.sport' > "$ev/fatal.txt" 2>&1 || true
           echo "--- fatal lines:"; cat "$ev/fatal.txt" || true
