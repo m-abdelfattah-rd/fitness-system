@@ -10,7 +10,7 @@ import com.mohammad.sport.data.MealEntryEntity
 import com.mohammad.sport.data.ProfileEntity
 import com.mohammad.sport.data.Seed
 import com.mohammad.sport.data.repo.ActivityDayUi
-import com.mohammad.sport.data.repo.DailyWellnessEntity
+import com.mohammad.sport.data.DailyWellnessEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.repo.AppRepository
 import com.mohammad.sport.data.repo.FastSessionUi

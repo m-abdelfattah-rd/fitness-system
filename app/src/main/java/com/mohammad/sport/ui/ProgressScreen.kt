@@ -57,7 +57,7 @@ fun ProgressScreen(vm: AppViewModel) {
 
     val validSleepMinutes = parseRecipeDecimal(sleepHours)?.takeIf {
         it.isFinite() && it > 0.0 && it <= 24.0
-    }?.let { (it * 60.0).roundToInt() }
+    }?.let { (it * 60.0).roundToInt() }?.takeIf { it in 1..(24 * 60) }
     val validWalkingMinutes = parseRecipeDecimal(walkingMinutes)?.takeIf {
         it.isFinite() && it % 1.0 == 0.0 && it in 1.0..1440.0
     }?.toInt()
