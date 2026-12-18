@@ -72,4 +72,10 @@ class FoodParserTest {
         assertEquals(27.5, FoodParser.parse("٠٫٥ بيض", foods).first().grams, 0.01)
         assertEquals("1234", ArabicText.normalize("١٬٢٣٤"))
     }
+
+    @Test
+    fun latinThousandsComma() {
+        assertEquals("1234", ArabicText.normalize("1,234"))
+        assertEquals("1.5", ArabicText.normalize("1,5"))
+    }
 }
