@@ -1,0 +1,47 @@
+# swarm/owners.tsv — مالك واحد لكل مسار. الأطول يغلب. الافتراضي: instinct
+# الصيغة: <المسار أو بادئة المسار>	<المقعد>
+docs/swarm/	instinct
+.github/	instinct
+team/orders.md	instinct
+team/decisions.md	instinct
+team/ci-runbook.md	instinct
+team/reports/README.md	instinct
+team/log.md	all
+team/reports/	all
+SWARM.md	instinct
+SKILLS-INDEX.md	instinct
+README.md	instinct
+gradle/	instinct
+build.gradle.kts	instinct
+settings.gradle.kts	instinct
+app/build.gradle.kts	instinct
+app/src/main/AndroidManifest.xml	instinct
+app/src/main/res/	muse-1
+app/src/main/assets/fonts/	muse-1
+app/src/main/java/com/mohammad/sport/ui/	muse-1
+app/src/test/java/com/mohammad/sport/ui/	muse-1
+app/src/androidTest/java/com/mohammad/sport/ui/	muse-1
+app/src/main/assets/foods_ar.json	muse-2
+# 21 Dec 2026: طبقة البيانات اتسندت لـinstinct مؤقتًا (muse-2 مش داخل). ترجع لـmuse-2 لما يسجل.
+app/schemas/	instinct
+app/src/main/java/com/mohammad/sport/data/	instinct
+app/src/main/java/com/mohammad/sport/domain/	muse-2
+app/src/test/java/com/mohammad/sport/data/	instinct
+app/src/test/java/com/mohammad/sport/domain/	muse-2
+app/src/androidTest/java/com/mohammad/sport/data/	instinct
+app/src/main/assets/exercises/	muse-3
+app/src/main/assets/videos/	muse-3
+app/src/main/java/com/mohammad/sport/integration/	muse-3
+app/src/main/java/com/mohammad/sport/sync/	muse-3
+app/src/main/java/com/mohammad/sport/llm/	muse-3
+app/src/main/java/com/mohammad/sport/media/	muse-3
+app/src/test/java/com/mohammad/sport/integration/	muse-3
+app/src/test/java/com/mohammad/sport/media/	muse-3
+
+# legacy-prefix	<بادئة الفرع> — فروع اتفتحت قبل الحراس (21 Dec 2026). فحص الملكية متخطّى ليها بس،
+# والسبب بيتكتب في لوج الـCI. تتمسح لما الـPRs القديمة تقفل: #33 #32 #31 #30 #28 #27.
+legacy-prefix	feat/
+legacy-prefix	docs/
+legacy-prefix	fix/
+legacy-prefix	chore/
+legacy-prefix	phase2/

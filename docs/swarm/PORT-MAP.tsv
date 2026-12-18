@@ -1,0 +1,34 @@
+# swarm/PORT-MAP.tsv — خريطة البورت من SparkyFitness. أي شاشة أو جدول جديد لازم سطر هنا.
+# kind	source	Kotlin/Room target	owner	block
+screen	SparkyFitnessMobile/src/screens/DashboardScreen.tsx	app/src/main/java/com/mohammad/sport/ui/screens/DashboardScreen.kt	muse-1	B1
+screen	SparkyFitnessMobile/src/screens/DiaryScreen.tsx	app/src/main/java/com/mohammad/sport/ui/screens/DiaryScreen.kt	muse-1	B1
+screen	SparkyFitnessMobile/src/screens/FoodSearchScreen.tsx	app/src/main/java/com/mohammad/sport/ui/screens/FoodSearchScreen.kt	muse-1	B1
+screen	SparkyFitnessMobile/src/screens/FoodEntryAddScreen.tsx	app/src/main/java/com/mohammad/sport/ui/screens/FoodEntryAddScreen.kt	muse-1	B1
+screen	SparkyFitnessMobile/src/screens/FoodDetailScreen.tsx	app/src/main/java/com/mohammad/sport/ui/screens/FoodDetailScreen.kt	muse-1	B1
+screen	SparkyFitnessMobile/src/screens/GoalsScreen.tsx	app/src/main/java/com/mohammad/sport/ui/screens/GoalsScreen.kt	muse-1	B1
+screen	SparkyFitnessMobile/src/screens/ExercisesLibraryScreen.tsx	app/src/main/java/com/mohammad/sport/ui/screens/ExercisesLibraryScreen.kt	muse-1	B2
+screen	SparkyFitnessMobile/src/screens/ActiveWorkoutScreen.tsx	app/src/main/java/com/mohammad/sport/ui/screens/ActiveWorkoutScreen.kt	muse-1	B2
+screen	SparkyFitnessMobile/src/screens/ExerciseStatisticsScreen.tsx	app/src/main/java/com/mohammad/sport/ui/screens/ExerciseStatsScreen.kt	muse-1	B2
+screen	SparkyFitnessMobile/src/screens/FastingDetailScreen.tsx	app/src/main/java/com/mohammad/sport/ui/screens/FastingScreen.kt	muse-1	B2
+screen	SparkyFitnessMobile/src/screens/CompareReportScreen.tsx	app/src/main/java/com/mohammad/sport/ui/screens/TrendsScreen.kt	muse-1	B3
+screen	SparkyFitnessMobile/src/screens/AppSettingsScreen.tsx	app/src/main/java/com/mohammad/sport/ui/screens/SettingsScreen.kt	muse-1	B3
+component	SparkyFitnessMobile/src/components/AddSheet.tsx	app/src/main/java/com/mohammad/sport/ui/sheets/WaterSheet.kt	muse-1	B2
+component	SparkyFitnessMobile/src/screens/DashboardScreen.tsx	app/src/main/java/com/mohammad/sport/ui/sheets/WeightSheet.kt	muse-1	B2
+component	SparkyFitnessMobile/src/components/Hypnogram.tsx	app/src/main/java/com/mohammad/sport/ui/sheets/SleepSheet.kt	muse-1	B2
+entity	SparkyFitnessServer/db/migrations (profiles)	app/src/main/java/com/mohammad/sport/data/entity/ProfileEntity.kt	muse-2	B1
+entity	SparkyFitnessServer/db/migrations (user_preferences)	app/src/main/java/com/mohammad/sport/data/entity/PrefsEntity.kt	muse-2	B1
+entity	SparkyFitnessServer/db/migrations (foods)	app/src/main/java/com/mohammad/sport/data/entity/FoodEntity.kt	muse-2	B1
+entity	SparkyFitnessServer/db/migrations (food_variants)	app/src/main/java/com/mohammad/sport/data/entity/FoodVariantEntity.kt	muse-2	B1
+entity	SparkyFitnessServer/db/migrations (food_entries)	app/src/main/java/com/mohammad/sport/data/entity/FoodEntryEntity.kt	muse-2	B1
+entity	SparkyFitnessServer/db/migrations (meal_types)	app/src/main/java/com/mohammad/sport/data/entity/MealTypeEntity.kt	muse-2	B1
+entity	SparkyFitnessServer/db/migrations (exercises)	app/src/main/java/com/mohammad/sport/data/entity/ExerciseEntity.kt	muse-2	B2
+entity	SparkyFitnessServer/db/migrations (exercise_entries)	app/src/main/java/com/mohammad/sport/data/entity/WorkoutEntity.kt	muse-2	B2
+entity	SparkyFitnessServer/db/migrations (exercise_entry_sets)	app/src/main/java/com/mohammad/sport/data/entity/WorkoutSetEntity.kt	muse-2	B2
+entity	SparkyFitnessServer/db/migrations (check_in_measurements)	app/src/main/java/com/mohammad/sport/data/entity/MeasurementEntity.kt	muse-2	B2
+entity	SparkyFitnessServer/db/migrations (water_intake)	app/src/main/java/com/mohammad/sport/data/entity/WaterEntity.kt	muse-2	B2
+entity	SparkyFitnessServer/db/migrations (sleep_entries)	app/src/main/java/com/mohammad/sport/data/entity/SleepEntity.kt	muse-2	B2
+entity	SparkyFitnessServer/db/migrations (fasting_logs)	app/src/main/java/com/mohammad/sport/data/entity/FastingEntity.kt	muse-2	B2
+entity	SparkyFitnessServer/db/migrations (user_fasting_preferences)	app/src/main/java/com/mohammad/sport/data/entity/FastingPrefsEntity.kt	muse-2	B2
+integration	SparkyFitnessMobile/modules/step-counter/android/src/main/java/expo/modules/stepcounter/StepCounterModule.kt	app/src/main/java/com/mohammad/sport/integration/StepCounterSource.kt	muse-3	B2
+integration	SparkyFitnessMobile/targets/android-widget/kotlin/com/sparkyapps/sparkyfitness/widget/WaterWidgetStore.kt	app/src/main/java/com/mohammad/sport/integration/WaterQuickAdd.kt	muse-3	B2
+entity	SparkyFitnessServer/db/migrations (goals)	app/src/main/java/com/mohammad/sport/data/entity/GoalsEntity.kt	instinct	B1

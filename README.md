@@ -49,9 +49,14 @@ app/src/main/java/com/mohammad/sport/
 app/src/main/assets/foods_ar.json   قاعدة الأكل المبدئية
 app/src/test/java/...               اختبارات وحدة
 .github/workflows/android.yml       بناء آلي + APK كـartifact (لما يتعمل ريبو)
+docs/swarm/                         خريطة البورت والحراس وسجل السباقات
 ```
 
 ## ملاحظات
 - لا Firebase، لا ML Kit، لا Google Play Services، لا أي مكتبة تحتاج جوجل.
 - minSdk 26، targetSdk 34، compileSdk 35.
 - كل البيانات محلية في Room، والنسخ الاحتياطي ملف JSON على الجهاز.
+
+## الإسناد والترخيص
+- أجزاء من الشاشات وطبقة البيانات متاخدة بالبورت من [SparkyFitness](https://github.com/CodeWithCJ/SparkyFitness) — مشروع source-available مرخّص للاستخدام غير التجاري بس.
+- التطبيق ده مشروع شخصي للاستخدام الشخصي، مش منتج تجاري، ومش بيتباع ومش بيتوزع تجاريًا.
