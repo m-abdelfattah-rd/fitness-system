@@ -150,6 +150,13 @@ private fun ExerciseDetailContent(
     }
 }
 
+object VideoPositionStore {
+    private val positions = mutableMapOf<String, Int>()
+    fun get(id: String): Int = positions[id] ?: 0
+    fun put(id: String, ms: Int) { if (ms > 0) positions[id] = ms }
+    fun clear(id: String) { positions.remove(id) }
+}
+
 internal const val EXERCISE_VIDEO_TAG = "offline-exercise-video-view"
 
 private class ExercisePlayerHandle {
@@ -164,6 +171,7 @@ private fun ExercisePlayer(exercise: OfflineExercise) {
     val handle = remember(exercise.resourceId) { ExercisePlayerHandle() }
     var error by remember(exercise.resourceId) { mutableStateOf(false) }
     var userPaused by rememberSaveable(exercise.resourceId) { mutableStateOf(false) }
+    var savedPositionMs by remember(exercise.resourceId) { mutableStateOf(VideoPositionStore.get(exercise.asset.id)) }
     DisposableEffect(owner, handle) {
         val lifecycle = owner.lifecycle
         val observer = LifecycleEventObserver { _, _ ->
@@ -173,6 +181,8 @@ private fun ExercisePlayer(exercise: OfflineExercise) {
         handle.visible = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
         onDispose {
             lifecycle.removeObserver(observer)
+            savedPositionMs = handle.view?.currentPosition ?: savedPositionMs
+            VideoPositionStore.put(exercise.asset.id, savedPositionMs)
             handle.visible = false
             handle.view?.stopPlayback()
             handle.view = null
@@ -186,7 +196,7 @@ private fun ExercisePlayer(exercise: OfflineExercise) {
                     native.contentDescription = exercise.asset.name.ar
                     handle.view = native
                     native.setVisibleForPlayback(handle.visible)
-                    native.bind(exercise.resourceId) { error = true }
+                    native.bind(exercise.resourceId, savedPositionMs) { error = true }
                 }
             }
         )
@@ -195,7 +205,7 @@ private fun ExercisePlayer(exercise: OfflineExercise) {
                 Text("مش قادر أشغّل الفيديو ده.", color = Color.White)
                 Button(onClick = {
                     error = false
-                    handle.view?.bind(exercise.resourceId) { error = true }
+                    handle.view?.bind(exercise.resourceId, savedPositionMs) { error = true }
                 }, modifier = Modifier.testTag("exercise-video-retry")) { Text("حاول تاني") }
             }
         }
@@ -231,13 +241,14 @@ internal class ExerciseVideoView(context: Context) : VideoView(context) {
         setAudioFocusRequest(AudioManager.AUDIOFOCUS_NONE)
     }
 
-    fun bind(resourceId: Int, onError: () -> Unit) {
+    fun bind(resourceId: Int, startPositionMs: Int = 0, onError: () -> Unit) {
         setOnPreparedListener { player ->
             player.isLooping = true
             player.setVolume(0f, 0f)
             loopingEnabled = player.isLooping
             muted = true
             prepared = true
+            if (startPositionMs > 0) seekTo(startPositionMs)
             if (visibleForPlayback && !userPaused) start()
         }
         setOnInfoListener { _, what, _ ->
