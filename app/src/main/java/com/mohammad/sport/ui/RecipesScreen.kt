@@ -274,6 +274,10 @@ fun RecipeManagerContent(
                             Text(food.nameAr)
                         }
                     }
+
+                    private fun Int.toArabicIndic(): String = toString().map { char ->
+                        if (char in '0'..'9') ('٠'.code + (char.code - '0'.code)).toChar() else char
+                    }.joinToString("")
                     selectedFoodName?.let { Text("المكوّن المختار: $it", fontSize = 13.sp) }
                     if (selectedFoodName != null) {
                         OutlinedTextField(
@@ -340,8 +344,8 @@ fun RecipeManagerContent(
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(recipe.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "الحصة: ${recipe.kcalPerServing?.toInt() ?: 0} سعرة · " +
-                            "${recipe.proteinPerServing?.toInt() ?: 0} جم بروتين",
+                        "الحصة: ${recipe.kcalPerServing?.toInt()?.toArabicIndic() ?: "غير متاح"} سعرة · " +
+                            "${recipe.proteinPerServing?.toInt()?.toArabicIndic() ?: "غير متاح"} جم بروتين",
                         fontSize = 13.sp
                     )
                     Text("المكونات: ${recipe.ingredients.joinToString("، ") { it.name }}", fontSize = 12.sp)
@@ -355,7 +359,12 @@ fun RecipeManagerContent(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = { onLogRecipe(recipe.id, servingInputs[recipe.id].orEmpty()) },
-                            enabled = RECIPE_MEALS.any { it.first == mealType } &&
+                            enabled = recipe.totalWeightG?.let { it.isFinite() && it > 0.0 } == true &&
+                                recipe.kcalPerServing?.isFinite() == true &&
+                                recipe.proteinPerServing?.isFinite() == true &&
+                                recipe.carbsPerServing?.isFinite() == true &&
+                                recipe.fatPerServing?.isFinite() == true &&
+                                RECIPE_MEALS.any { it.first == mealType } &&
                                 parseRecipeDecimal(servingInputs[recipe.id].orEmpty())
                                     ?.let { it.isFinite() && it > 0.0 } == true,
                             modifier = Modifier.weight(1f)
