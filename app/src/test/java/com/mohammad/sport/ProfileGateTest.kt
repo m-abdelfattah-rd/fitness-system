@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -19,9 +20,11 @@ import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.ProfileEntity
 import com.mohammad.sport.ui.AddFoodForm
 import com.mohammad.sport.ui.OnboardingForm
+import com.mohammad.sport.ui.OnboardingProfile
 import com.mohammad.sport.ui.ProfileGate
 import com.mohammad.sport.ui.ProfileLoadState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -73,6 +76,96 @@ class ProfileGateTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("onboarding-year").assertTextContains("1998")
         compose.onNodeWithTag("onboarding-height").assertTextContains("181")
+    }
+
+    @Test fun onboardingDoesNotSaveMissingProfileValues() {
+        var saved: OnboardingProfile? = null
+        compose.setContent { OnboardingForm { saved = it } }
+
+        compose.onNodeWithTag("onboarding-start").performClick()
+
+        compose.onNodeWithText("اكتب سنة الميلاد.").assertIsDisplayed()
+        compose.onNodeWithText("اكتب الطول بالسنتيمتر.").assertIsDisplayed()
+        compose.onNodeWithText("اختار النوع ومستوى النشاط والهدف.").assertIsDisplayed()
+        compose.runOnIdle { assertNull(saved) }
+    }
+
+    @Test fun onboardingAcceptsArabicIndicNumbersAfterExplicitChoices() {
+        var saved: OnboardingProfile? = null
+        compose.setContent { OnboardingForm { saved = it } }
+        compose.onNodeWithText("ذكر").performClick()
+        compose.onNodeWithText("متوسط").performClick()
+        compose.onNodeWithText("ثبات").performClick()
+        compose.onNodeWithTag("onboarding-year").performTextReplacement("١٩٩٠")
+        compose.onNodeWithTag("onboarding-height").performTextReplacement("١٧٨٫٥")
+        compose.onNodeWithTag("onboarding-start").performClick()
+
+        compose.runOnIdle {
+            assertEquals(OnboardingProfile("MALE", 1990, 178.5, "MODERATE", "MAINTAIN"), saved)
+        }
+    }
+
+    @Test fun invalidFoodWeightIsVisibleAndDoesNotSave() {
+        val foods = listOf(FoodEntity(id = "chicken", nameAr = "فراخ مشوية", kcal100 = 165.0,
+            protein100 = 31.0, carbs100 = 0.0, fat100 = 3.6))
+        var saved: Double? = null
+        compose.setContent {
+            AddFoodForm(foods) { _, grams, _ -> saved = grams }
+        }
+        compose.onNodeWithTag("food-query").performTextReplacement("200 جرام فراخ")
+        compose.onNodeWithTag("food-candidate-chicken").performClick()
+        compose.onNodeWithTag("food-grams").performTextReplacement("جرام")
+        compose.onNodeWithText("سجل").performClick()
+
+        compose.onNodeWithText("اكتب وزنًا صحيحًا أكبر من صفر.").assertIsDisplayed()
+        compose.runOnIdle { assertNull(saved) }
+    }
+
+    @Test fun foodWeightAcceptsArabicThousandsAndDecimalSeparators() {
+        val foods = listOf(FoodEntity(id = "chicken", nameAr = "فراخ مشوية", kcal100 = 165.0,
+            protein100 = 31.0, carbs100 = 0.0, fat100 = 3.6))
+        var saved: Double? = null
+        compose.setContent {
+            AddFoodForm(foods) { _, grams, _ -> saved = grams }
+        }
+        compose.onNodeWithTag("food-query").performTextReplacement("200 جرام فراخ")
+        compose.onNodeWithTag("food-candidate-chicken").performClick()
+        compose.onNodeWithTag("food-grams").performTextReplacement("١٬٢٣٤٫٥")
+        compose.onNodeWithText("سجل").performClick()
+
+        compose.runOnIdle { assertEquals(1234.5, saved!!, 0.0) }
+    }
+
+    @Test fun malformedFoodQuantityShowsCorrectionInsteadOfUsingDatasetPortion() {
+        val foods = listOf(FoodEntity(id = "egg", nameAr = "بيض مسلوق", kcal100 = 155.0,
+            protein100 = 13.0, carbs100 = 1.1, fat100 = 11.0))
+        var saved: Double? = null
+        compose.setContent {
+            AddFoodForm(foods) { _, grams, _ -> saved = grams }
+        }
+
+        compose.onNodeWithTag("food-query").performTextReplacement("1,5 بيض")
+
+        compose.onNodeWithText("الكمية غير واضحة. استخدم الفاصلة للألوف والنقطة أو ٫ للعشري، أو احذف الرقم وأدخله بعد اختيار الطعام.")
+            .assertIsDisplayed()
+        compose.runOnIdle { assertNull(saved) }
+    }
+
+    @Test fun foodWithoutDatasetPortionRequiresUserWeight() {
+        val foods = listOf(FoodEntity(id = "egg", nameAr = "بيض مسلوق", kcal100 = 155.0,
+            protein100 = 13.0, carbs100 = 1.1, fat100 = 11.0, defaultPortionGrams = null))
+        var saved: Double? = null
+        compose.setContent {
+            AddFoodForm(foods) { _, grams, _ -> saved = grams }
+        }
+
+        compose.onNodeWithTag("food-query").performTextReplacement("بيض")
+        compose.onNodeWithTag("food-candidate-egg").performClick()
+        compose.onNodeWithTag("food-grams").assertTextEquals("")
+        compose.onNodeWithText("أدخل وزن الطعام لحساب السعرات.").assertIsDisplayed()
+        compose.onNodeWithText("سجل").performClick()
+        compose.onNodeWithText("اكتب وزنًا صحيحًا أكبر من صفر.").assertIsDisplayed()
+        compose.runOnIdle { assertNull(saved) }
     }
     @Test fun pendingFoodEntrySurvivesStateRestoration() {
         val restoration = StateRestorationTester(compose)

@@ -150,10 +150,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun latestWeightKg(): Double? = weights.value.firstOrNull()?.weightKg
 
     fun computedTarget(p: ProfileEntity, weightKg: Double): Pair<Int, Macros> {
-        val age = (Year.now().value - p.birthYear).coerceIn(12, 90)
+        val age = Year.now().value - p.birthYear
+        require(age in 12..90) { "Profile age is outside the supported range" }
+        require(p.heightCm.isFinite() && p.heightCm > 0.0) { "Profile height must be positive" }
+        require(weightKg.isFinite() && weightKg > 0.0) { "Weight must be positive" }
         val bmr = Nutrition.bmrMifflin(p.sex, weightKg, p.heightCm, age)
         val tdee = Nutrition.tdee(bmr, p.activity)
         val target = p.targetKcalOverride?.toDouble() ?: Nutrition.baseTargetKcal(tdee, p.goal)
+        require(target.isFinite() && target > 0.0) { "Calorie target must be positive" }
         return target.toInt() to Nutrition.macros(target, weightKg, p.goal)
     }
 

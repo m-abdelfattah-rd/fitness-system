@@ -21,7 +21,7 @@ object ArabicText {
         s = s.replace("\u0626", "\u064A")
         s = s.replace("\u0640", "")
         s = s.replace(Regex("(?<=\\d),(?=\\d{3}(\\D|$))"), "\u0000")
-        s = s.replace(Regex("(?<=\\d)[.,](?=\\d)"), "\u0001")
+        s = s.replace(Regex("(?<=\\d)\\.(?=\\d)"), "\u0001")
         s = s.replace(punctuation, " ")
         s = s.replace("\u0000", "")
         s = s.replace("\u0001", ".")
@@ -34,7 +34,7 @@ object ArabicText {
 
 data class FoodCandidate(
     val food: FoodEntity,
-    val grams: Double,
+    val grams: Double?,
     val score: Double
 )
 
@@ -42,7 +42,7 @@ private data class Quantity(val value: Double, val unitGrams: Double?)
 
 object FoodParser {
 
-    private val numberRegex = Regex("[0-9]+([.,][0-9]+)?")
+    private val numberRegex = Regex("[+-]?[0-9٠-٩۰-۹][0-9٠-٩۰-۹,،٬٫.]*")
 
     private val units: Map<String, Double> = mapOf(
         "جرام" to 1.0, "جم" to 1.0, "غرام" to 1.0, "g" to 1.0, "gram" to 1.0,
@@ -54,11 +54,12 @@ object FoodParser {
     )
 
     fun parse(text: String, foods: List<FoodEntity>, limit: Int = 5): List<FoodCandidate> {
+        if (hasInvalidQuantity(text)) return emptyList()
         val norm = ArabicText.normalize(text)
         if (norm.isBlank()) return emptyList()
         val qTokens = norm.split(' ').filter { it.isNotBlank() }
         if (qTokens.isEmpty()) return emptyList()
-        val quantity = extractQuantity(norm)
+        val quantity = extractQuantity(text)
 
         val scored = foods.filterNot(FoodDatasetUpgrade::isDeprecated).mapNotNull { food ->
             val names = listOfNotNull(food.nameAr, food.nameEn) + food.aliasesAr
@@ -87,21 +88,26 @@ object FoodParser {
         return scored.sortedByDescending { it.score }.take(limit)
     }
 
-    private fun gramsFor(food: FoodEntity, quantity: Quantity?): Double {
-        val portion = food.defaultPortionGrams ?: 100.0
-        if (quantity == null) return portion
+    fun hasInvalidQuantity(text: String): Boolean {
+        val match = numberRegex.find(text) ?: return false
+        val quantity = parseLocalizedDecimal(match.value)
+        return quantity == null || quantity <= 0.0
+    }
+
+    private fun gramsFor(food: FoodEntity, quantity: Quantity?): Double? {
+        if (quantity == null) return food.defaultPortionGrams
         val unitGrams = quantity.unitGrams
         return when {
             unitGrams != null -> quantity.value * unitGrams
-            quantity.value in 0.0..20.0 -> quantity.value * portion
+            quantity.value in 0.0..20.0 -> food.defaultPortionGrams?.let { quantity.value * it }
             else -> quantity.value
         }
     }
 
-    private fun extractQuantity(norm: String): Quantity? {
-        val match = numberRegex.find(norm) ?: return null
-        val value = match.value.replace(',', '.').toDoubleOrNull() ?: return null
-        val rest = norm.substring(match.range.last + 1).trim()
+    private fun extractQuantity(text: String): Quantity? {
+        val match = numberRegex.find(text) ?: return null
+        val value = parseLocalizedDecimal(match.value) ?: return null
+        val rest = ArabicText.normalize(text.substring(match.range.last + 1))
         val unit = units.entries
             .filter { rest.startsWith(it.key) }
             .maxByOrNull { it.key.length }

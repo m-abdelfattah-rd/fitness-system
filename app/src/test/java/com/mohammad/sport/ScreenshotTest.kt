@@ -20,6 +20,7 @@ import com.mohammad.sport.ui.BackupState
 import com.mohammad.sport.ui.CandidateUi
 import com.mohammad.sport.ui.MealRowUi
 import com.mohammad.sport.ui.OnboardingContent
+import com.mohammad.sport.ui.OnboardingErrors
 import com.mohammad.sport.ui.OnboardingState
 import com.mohammad.sport.ui.ProfileGate
 import com.mohammad.sport.ui.ProfileLoadState
@@ -186,6 +187,50 @@ class ScreenshotTest {
     @Test
     fun neutralStartup() = shot("08-neutral-startup") {
         ProfileGate(ProfileLoadState.Loading, onboarding = {}, home = {})
+    }
+
+    @Test
+    fun onboardingValidationErrors() = shot("09-onboarding-validation-errors") {
+        OnboardingContent(
+            state = OnboardingState(),
+            onSex = {}, onYear = {}, onHeight = {}, onActivity = {}, onGoal = {}, onStart = {},
+            errors = OnboardingErrors("اكتب سنة الميلاد.", "اكتب الطول بالسنتيمتر.", "اختار النوع والنشاط والهدف.")
+        )
+    }
+
+    @Test
+    fun foodWeightValidationError() = shot("10-food-weight-validation-error") {
+        AddFoodContent(
+            state = AddFoodState(
+                query = "",
+                candidates = emptyList(),
+                selected = SelectedFoodUi("فراخ مشوية", 165, "", "LUNCH", null),
+                gramsError = "اكتب وزنًا صحيحًا أكبر من صفر."
+            ),
+            onQuery = {}, onPick = {}, onGrams = {}, onMeal = {}, onSave = {}, onBack = {}
+        )
+    }
+
+    @Test
+    fun foodQuantityCorrectionError() = shot("12-food-quantity-correction-error") {
+        AddFoodContent(
+            state = AddFoodState(
+                query = "1,5 بيض",
+                candidates = emptyList(),
+                selected = null,
+                queryError = "الكمية غير واضحة. استخدم الفاصلة للألوف والنقطة أو ٫ للعشري، أو احذف الرقم وأدخله بعد اختيار الطعام."
+            ),
+            onQuery = {}, onPick = {}, onGrams = {}, onMeal = {}, onSave = {}, onBack = {}
+        )
+    }
+
+    @Test
+    fun weightValidationError() = shot("11-weight-validation-error") {
+        WeightContent(
+            state = WeightState(weight = "٩٢٫٤", inputError = "اكتب نسبة الدهون بين 0 و100."),
+            onWeight = {}, onFat = {}, onMuscle = {}, onWater = {}, onBone = {}, onBmr = {},
+            onPickImage = {}, onSave = {}
+        )
     }
     @Test fun catalogAliasAndSourceScreens() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()

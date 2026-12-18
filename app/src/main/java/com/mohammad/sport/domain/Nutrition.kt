@@ -6,9 +6,17 @@ data class Macros(val proteinG: Double, val carbsG: Double, val fatG: Double) {
 
 object Nutrition {
 
-    fun bmrMifflin(sex: String, weightKg: Double, heightCm: Double, ageYears: Int): Double =
-        if (sex == "MALE") 10.0 * weightKg + 6.25 * heightCm - 5.0 * ageYears + 5.0
-        else 10.0 * weightKg + 6.25 * heightCm - 5.0 * ageYears - 161.0
+    fun bmrMifflin(sex: String, weightKg: Double, heightCm: Double, ageYears: Int): Double {
+        require(weightKg.isFinite() && weightKg > 0.0) { "Weight must be positive" }
+        require(heightCm.isFinite() && heightCm > 0.0) { "Height must be positive" }
+        require(ageYears in 12..90) { "Age is outside the supported range" }
+        val sexOffset = when (sex) {
+            "MALE" -> 5.0
+            "FEMALE" -> -161.0
+            else -> throw IllegalArgumentException("Unknown sex: $sex")
+        }
+        return 10.0 * weightKg + 6.25 * heightCm - 5.0 * ageYears + sexOffset
+    }
 
     fun activityFactor(activity: String): Double = when (activity) {
         "SEDENTARY" -> 1.2
@@ -16,22 +24,32 @@ object Nutrition {
         "MODERATE" -> 1.55
         "ACTIVE" -> 1.725
         "VERY_ACTIVE" -> 1.9
-        else -> 1.375
+        else -> throw IllegalArgumentException("Unknown activity: $activity")
     }
 
-    fun tdee(bmr: Double, activity: String): Double = bmr * activityFactor(activity)
+    fun tdee(bmr: Double, activity: String): Double {
+        require(bmr.isFinite() && bmr > 0.0) { "BMR must be positive" }
+        return bmr * activityFactor(activity)
+    }
 
-    fun baseTargetKcal(tdee: Double, goal: String): Double = when (goal) {
-        "CUT" -> tdee - 500.0
-        "BULK" -> tdee + 300.0
-        else -> tdee
+    fun baseTargetKcal(tdee: Double, goal: String): Double {
+        require(tdee.isFinite() && tdee > 0.0) { "TDEE must be positive" }
+        return when (goal) {
+            "CUT" -> tdee - 500.0
+            "BULK" -> tdee + 300.0
+            "MAINTAIN" -> tdee
+            else -> throw IllegalArgumentException("Unknown goal: $goal")
+        }
     }
 
     fun macros(targetKcal: Double, weightKg: Double, goal: String): Macros {
+        require(targetKcal.isFinite() && targetKcal > 0.0) { "Calorie target must be positive" }
+        require(weightKg.isFinite() && weightKg > 0.0) { "Weight must be positive" }
         val proteinPerKg = when (goal) {
             "CUT" -> 2.0
             "BULK" -> 1.8
-            else -> 1.6
+            "MAINTAIN" -> 1.6
+            else -> throw IllegalArgumentException("Unknown goal: $goal")
         }
         val protein = proteinPerKg * weightKg
         val fat = (targetKcal * 0.25) / 9.0

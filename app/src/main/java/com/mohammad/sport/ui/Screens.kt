@@ -116,19 +116,6 @@ private fun AppHome(vm: AppViewModel) {
 }
 
 
-private fun String.toWesternDigits(): String = map { c ->
-    when (c) {
-        in '٠'..'٩' -> '0' + (c - '٠')
-        in '۰'..'۹' -> '0' + (c - '۰')
-        '٫' -> '.'
-        '٬' -> '\u0000'
-        else -> c
-    }
-}.joinToString("").replace("\u0000", "")
-
-private fun String.toDoubleOrNullAr(): Double? = toWesternDigits().replace(',', '.').toDoubleOrNull()
-private fun String.toIntOrNullAr(): Int? = toWesternDigits().toIntOrNull()
-
 private val OnboardingDraftSaver = listSaver<OnboardingState, String>(
     save = { listOf(it.sex, it.birthYear, it.heightCm, it.activity, it.goal) },
     restore = { OnboardingState(it[0], it[1], it[2], it[3], it[4]) }
@@ -136,28 +123,34 @@ private val OnboardingDraftSaver = listSaver<OnboardingState, String>(
 
 @Composable
 fun OnboardingScreen(vm: AppViewModel) {
-    OnboardingForm { state ->
+    OnboardingForm { profile ->
         vm.saveProfile(
-            sex = state.sex,
-            birthYear = state.birthYear.toIntOrNullAr() ?: 2003,
-            heightCm = state.heightCm.toDoubleOrNullAr() ?: 175.0,
-            activity = state.activity,
-            goal = state.goal
+            sex = profile.sex,
+            birthYear = profile.birthYear,
+            heightCm = profile.heightCm,
+            activity = profile.activity,
+            goal = profile.goal
         )
     }
 }
 
 @Composable
-fun OnboardingForm(onStart: (OnboardingState) -> Unit) {
+fun OnboardingForm(onStart: (OnboardingProfile) -> Unit) {
     var state by rememberSaveable(stateSaver = OnboardingDraftSaver) { mutableStateOf(OnboardingState()) }
+    var errors by remember { mutableStateOf(OnboardingErrors()) }
     OnboardingContent(
         state = state,
-        onSex = { state = state.copy(sex = it) },
-        onYear = { state = state.copy(birthYear = it) },
-        onHeight = { state = state.copy(heightCm = it) },
-        onActivity = { state = state.copy(activity = it) },
-        onGoal = { state = state.copy(goal = it) },
-        onStart = { onStart(state) }
+        onSex = { state = state.copy(sex = it); errors = errors.copy(selections = null) },
+        onYear = { state = state.copy(birthYear = it); errors = errors.copy(birthYear = null) },
+        onHeight = { state = state.copy(heightCm = it); errors = errors.copy(heightCm = null) },
+        onActivity = { state = state.copy(activity = it); errors = errors.copy(selections = null) },
+        onGoal = { state = state.copy(goal = it); errors = errors.copy(selections = null) },
+        onStart = {
+            val result = validateOnboardingInput(state)
+            errors = result.errors
+            result.profile?.let(onStart)
+        },
+        errors = errors
     )
 }
 
@@ -174,7 +167,12 @@ fun TodayScreen(vm: AppViewModel) {
 
     val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return
     val weight = weights.firstOrNull()?.weightKg ?: run { Text("سجّل وزنك الأول عشان نحسب هدفك بدقة"); return }
-    val targetAndMacros = vm.computedTarget(p, weight)
+    val targetAndMacros = try {
+        vm.computedTarget(p, weight)
+    } catch (e: IllegalArgumentException) {
+        Text("بيانات الملف أو الوزن غير صالحة. راجع الإدخال أو استعد نسخة صحيحة.")
+        return
+    }
     val target = targetAndMacros.first
     val macros = targetAndMacros.second
     val byId = foods.associateBy { it.id }
@@ -252,16 +250,23 @@ fun AddFoodForm(
     var grams by rememberSaveable { mutableStateOf("") }
     var meal by rememberSaveable { mutableStateOf(suggestedMeal()) }
     var mealPickedManually by rememberSaveable { mutableStateOf(false) }
+    var gramsError by rememberSaveable { mutableStateOf<String?>(null) }
 
     val candidates = remember(query, foods) {
         if (query.isBlank()) emptyList() else FoodParser.parse(query, foods, 8)
     }
+    val queryError = if (FoodParser.hasInvalidQuantity(query)) {
+        "الكمية غير واضحة. استخدم الفاصلة للألوف والنقطة أو ٫ للعشري، أو احذف الرقم وأدخله بعد اختيار الطعام."
+    } else {
+        null
+    }
 
     val sel = foods.firstOrNull { it.id == selectedFoodId }
+    val parsedGrams = parseLocalizedDecimal(grams)?.takeIf { it > 0.0 }
     val state = AddFoodState(
         query = query,
         candidates = candidates.map {
-            CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams.toInt(),
+            CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams?.toInt(),
                 it.food.sourceLabel, it.food.kcal100, it.grams)
         },
         selected = if (sel == null) null else SelectedFoodUi(
@@ -269,7 +274,7 @@ fun AddFoodForm(
             kcal100 = sel.kcal100.toInt(),
             gramsText = grams,
             meal = meal,
-            kcalForGrams = (sel.kcal100 * (grams.toDoubleOrNullAr() ?: 0.0) / 100.0).toInt(),
+            kcalForGrams = parsedGrams?.let { (sel.kcal100 * it / 100.0).toInt() },
             valueKind = sel.kind,
             sourceLabel = sel.sourceLabel,
             sourceNote = sel.sourceNote,
@@ -277,7 +282,9 @@ fun AddFoodForm(
         ),
         datasetVersion = datasetVersion,
         needsReview = needsReview,
-        datasetError = datasetError
+        datasetError = datasetError,
+        gramsError = gramsError,
+        queryError = queryError
     )
 
     AddFoodContent(
@@ -285,19 +292,23 @@ fun AddFoodForm(
         onQuery = { query = it; selectedFoodId = null },
         onPick = { c ->
             selectedFoodId = c.id
-            grams = foodNumber(c.exactGrams)
+            grams = c.exactGrams?.let(::foodNumber).orEmpty()
+            gramsError = null
             if (!mealPickedManually) meal = suggestedMeal()
         },
-        onGrams = { grams = it },
+        onGrams = { grams = it; gramsError = null },
         onMeal = { meal = it; mealPickedManually = true },
         onSave = {
             val f = sel
-            val g = grams.toDoubleOrNullAr() ?: 0.0
-            if (f != null && g.isFinite() && g > 0) {
+            val g = parseLocalizedDecimal(grams)
+            if (f != null && (g == null || g <= 0.0)) {
+                gramsError = "اكتب وزنًا صحيحًا أكبر من صفر."
+            } else if (f != null && g != null) {
                 onSaveFood(f, g, meal)
                 selectedFoodId = null
                 query = ""
                 grams = ""
+                gramsError = null
                 mealPickedManually = false
                 meal = suggestedMeal()
             }
@@ -319,6 +330,7 @@ fun WeightScreen(vm: AppViewModel) {
     var bmr by rememberSaveable { mutableStateOf("") }
     var imageUri by rememberSaveable { mutableStateOf<String?>(null) }
     var note by rememberSaveable { mutableStateOf<String?>(null) }
+    var inputError by rememberSaveable { mutableStateOf<String?>(null) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -335,6 +347,7 @@ fun WeightScreen(vm: AppViewModel) {
         bone = bone,
         bmr = bmr,
         note = note,
+        inputError = inputError,
         history = weights.take(10).map { w ->
             LocalDate.ofEpochDay(w.dateEpochDay).toString() + " · " + w.weightKg + " كجم · دهون " +
                 (w.bodyFatPct ?: "-") + "% · " + w.source
@@ -343,26 +356,30 @@ fun WeightScreen(vm: AppViewModel) {
 
     WeightContent(
         state = state,
-        onWeight = { weight = it },
-        onFat = { fat = it },
-        onMuscle = { muscle = it },
-        onWater = { water = it },
-        onBone = { bone = it },
-        onBmr = { bmr = it },
+        onWeight = { weight = it; inputError = null },
+        onFat = { fat = it; inputError = null },
+        onMuscle = { muscle = it; inputError = null },
+        onWater = { water = it; inputError = null },
+        onBone = { bone = it; inputError = null },
+        onBmr = { bmr = it; inputError = null },
         onPickImage = { picker.launch("image/*") },
         onSave = {
-            val w = weight.toDoubleOrNullAr()
-            if (!saving && w != null && w > 20) {
+            val validation = validateWeightInput(weight, fat, muscle, water, bone, bmr)
+            if (!saving && validation is WeightInputValidation.Invalid) {
+                inputError = validation.message
+            } else if (!saving && validation is WeightInputValidation.Valid) {
+                inputError = null
+                val values = validation.values
                 val attachedImage = imageUri
                 val entry = WeightEntryEntity(
                     id = UUID.randomUUID().toString(),
                     dateEpochDay = LocalDate.now().toEpochDay(),
-                    weightKg = w,
-                    bodyFatPct = fat.toDoubleOrNullAr(),
-                    musclePct = muscle.toDoubleOrNullAr(),
-                    waterPct = water.toDoubleOrNullAr(),
-                    boneKg = bone.toDoubleOrNullAr(),
-                    bmrKcal = bmr.toIntOrNullAr(),
+                    weightKg = values.weightKg,
+                    bodyFatPct = values.bodyFatPct,
+                    musclePct = values.musclePct,
+                    waterPct = values.waterPct,
+                    boneKg = values.boneKg,
+                    bmrKcal = values.bmrKcal,
                     source = if (attachedImage != null) "HUAWEI_IMAGE" else "MANUAL",
                     reportImageUri = attachedImage
                 )
@@ -377,6 +394,7 @@ fun WeightScreen(vm: AppViewModel) {
                         bone = ""
                         bmr = ""
                         imageUri = null
+                        inputError = null
                         note = "اتسجل بعد التأكيد."
                     } catch (e: CancellationException) {
                         throw e
