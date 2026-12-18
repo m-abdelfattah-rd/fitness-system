@@ -93,11 +93,11 @@ class ProfileGateTest {
     @Test fun onboardingAcceptsArabicIndicNumbersAfterExplicitChoices() {
         var saved: OnboardingProfile? = null
         compose.setContent { OnboardingForm { saved = it } }
-        compose.onNodeWithText("ذكر").performClick()
-        compose.onNodeWithText("متوسط").performClick()
-        compose.onNodeWithText("ثبات").performClick()
-        compose.onNodeWithTag("onboarding-year").performTextReplacement("١٩٩٠")
-        compose.onNodeWithTag("onboarding-height").performTextReplacement("١٧٨٫٥")
+        compose.onNodeWithText("ذكر").performScrollTo().performClick()
+        compose.onNodeWithTag("onboarding-year").performScrollTo().performTextReplacement("١٩٩٠")
+        compose.onNodeWithTag("onboarding-height").performScrollTo().performTextReplacement("١٧٨٫٥")
+        compose.onNodeWithText("متوسط").performScrollTo().performClick()
+        compose.onNodeWithText("ثبات").performScrollTo().performClick()
         compose.onNodeWithTag("onboarding-start").performScrollTo()
             .performSemanticsAction(SemanticsActions.OnClick) { action -> assertTrue(action()) }
 
