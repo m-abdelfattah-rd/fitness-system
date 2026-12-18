@@ -21,6 +21,7 @@ import com.mohammad.sport.ui.BackupState
 import com.mohammad.sport.ui.CandidateUi
 import com.mohammad.sport.ui.MealRowUi
 import com.mohammad.sport.ui.OnboardingContent
+import com.mohammad.sport.ui.OnboardingErrors
 import com.mohammad.sport.ui.OnboardingState
 import com.mohammad.sport.ui.ProfileGate
 import com.mohammad.sport.ui.ProfileLoadState
@@ -155,6 +156,33 @@ class ScreenshotTest {
     }
 
     @Test
+    fun unknownRecipeKcalShowsUnknownAndIncompleteTotal() {
+        compose.setContent {
+            SportTheme {
+                TodayContent(
+                    state = TodayState(
+                        dateLabel = "2026-12-18",
+                        consumedKcal = 330,
+                        targetKcal = 1950,
+                        proteinG = 40, carbsG = 0, fatG = 10,
+                        targetProteinG = 160, targetCarbsG = 206, targetFatG = 54,
+                        meals = listOf(
+                            MealRowUi("1", "فراخ مشوية", 200, "غدا", 330),
+                            MealRowUi("2", "وصفة قديمة", 150, "عشا", null)
+                        ),
+                        currentWeightKg = 92.4,
+                        totalIncomplete = true
+                    ),
+                    onDelete = {}
+                )
+            }
+        }
+        compose.onNodeWithText("سعرات غير معروفة").assertIsDisplayed()
+        compose.onNodeWithText("إجمالي اليوم غير مكتمل: فيه وجبة سعراتها غير معروفة").assertIsDisplayed()
+        compose.onNodeWithText("0 سعرة").assertDoesNotExist()
+    }
+
+    @Test
     fun backupTextHasNoTrailingLatinWord() {
         compose.setContent {
             SportTheme { BackupContent(state = BackupState(""), onExport = {}, onImport = {}) }
@@ -215,6 +243,50 @@ class ScreenshotTest {
     @Test
     fun neutralStartup() = shot("08-neutral-startup") {
         ProfileGate(ProfileLoadState.Loading, onboarding = {}, home = {})
+    }
+
+    @Test
+    fun onboardingValidationErrors() = shot("09-onboarding-validation-errors") {
+        OnboardingContent(
+            state = OnboardingState(),
+            onSex = {}, onYear = {}, onHeight = {}, onActivity = {}, onGoal = {}, onStart = {},
+            errors = OnboardingErrors("اكتب سنة الميلاد.", "اكتب الطول بالسنتيمتر.", "اختار النوع والنشاط والهدف.")
+        )
+    }
+
+    @Test
+    fun foodWeightValidationError() = shot("10-food-weight-validation-error") {
+        AddFoodContent(
+            state = AddFoodState(
+                query = "",
+                candidates = emptyList(),
+                selected = SelectedFoodUi("فراخ مشوية", 165, "", "LUNCH", null),
+                gramsError = "اكتب وزنًا صحيحًا أكبر من صفر."
+            ),
+            onQuery = {}, onPick = {}, onGrams = {}, onMeal = {}, onSave = {}, onBack = {}
+        )
+    }
+
+    @Test
+    fun foodQuantityCorrectionError() = shot("12-food-quantity-correction-error") {
+        AddFoodContent(
+            state = AddFoodState(
+                query = "1,5 بيض",
+                candidates = emptyList(),
+                selected = null,
+                queryError = "الكمية غير واضحة. استخدم الفاصلة للألوف والنقطة أو ٫ للعشري، أو احذف الرقم وأدخله بعد اختيار الطعام."
+            ),
+            onQuery = {}, onPick = {}, onGrams = {}, onMeal = {}, onSave = {}, onBack = {}
+        )
+    }
+
+    @Test
+    fun weightValidationError() = shot("11-weight-validation-error") {
+        WeightContent(
+            state = WeightState(weight = "٩٢٫٤", inputError = "اكتب نسبة الدهون بين 0 و100."),
+            onWeight = {}, onFat = {}, onMuscle = {}, onWater = {}, onBone = {}, onBmr = {},
+            onPickImage = {}, onSave = {}
+        )
     }
     @Test fun catalogAliasAndSourceScreens() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
