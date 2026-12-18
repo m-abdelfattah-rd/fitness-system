@@ -50,7 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun ExerciseLibraryScreen() {
+internal fun ExerciseLibraryScreen(onOpenGym: () -> Unit = {}) {
     val context = LocalContext.current.applicationContext
     val load by produceState<Result<OfflineExerciseCatalog>?>(null, context) {
         value = withContext(Dispatchers.IO) {
@@ -71,12 +71,12 @@ internal fun ExerciseLibraryScreen() {
         result.isFailure -> Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
             Text("مش قادر أفتح مكتبة التمارين المرفقة.", color = MaterialTheme.colorScheme.error)
         }
-        else -> ExerciseLibraryContent(result.getOrThrow())
+        else -> ExerciseLibraryContent(result.getOrThrow(), onOpenGym)
     }
 }
 
 @Composable
-internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog) {
+internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog, onOpenGym: () -> Unit = {}) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var showCredits by rememberSaveable { mutableStateOf(false) }
     val selected = catalog.exercises.firstOrNull { it.asset.id == selectedId }
@@ -94,6 +94,9 @@ internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog) {
             item {
                 Text("التمارين", style = MaterialTheme.typography.headlineSmall)
                 Text("${catalog.exercises.size} فيديو قصير من غير نت", style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onOpenGym, modifier = Modifier.testTag("open-gym-session")) {
+                    Text("تسجيل تمرين الجيم")
+                }
                 TextButton(onClick = { showCredits = true }, modifier = Modifier.testTag("exercise-credits-button")) {
                     Text("المصادر والتراخيص")
                 }
