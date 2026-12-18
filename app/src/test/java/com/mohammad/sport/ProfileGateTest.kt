@@ -151,8 +151,12 @@ class ProfileGateTest {
         compose.setContent {
             AddFoodForm(foods) { _, grams, _ -> saved = grams }
         }
-
-        compose.onNodeWithTag("food-query").performTextReplacement("1,5 بيض")
+        compose.onNodeWithTag("food-query").performTextReplacement("بيض")
+        compose.onNodeWithTag("food-candidate-egg").performClick()
+        compose.onNodeWithTag("food-grams").performTextReplacement("1,5")
+        compose.onNodeWithText("سجل").performSemanticsAction(SemanticsActions.OnClick) { action ->
+            assertTrue(action())
+        }
 
         compose.runOnIdle { assertEquals(1.5, saved!!, 0.0) }
     }
