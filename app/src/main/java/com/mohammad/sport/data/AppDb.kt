@@ -325,6 +325,9 @@ abstract class AppDb : RoomDatabase() {
          * (kcal/proteinG/carbsG/fatG plus kcalPer100Snapshot and the food name),
          * so editing a food never rewrites a past day's totals.
          */
+        /** كل الميجريشنز بالترتيب — التيستات بتستخدمها عشان تفضل شغالة مع كل إصدار جديد. */
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+
         val MIGRATION_3_4 = object : Migration(3, 4) {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL(
@@ -575,7 +578,7 @@ abstract class AppDb : RoomDatabase() {
                 context.applicationContext,
                 AppDb::class.java,
                 "sport.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            ).addMigrations(*MIGRATIONS)
                 .addCallback(ftsSyncCallback)
                 .build().also { instance = it }
         }
