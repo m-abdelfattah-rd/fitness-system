@@ -105,10 +105,11 @@ private fun AppHome(vm: AppViewModel) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
-                "today" -> TodayScreen(vm)
+                "today" -> TodayScreen(vm, onRecipes = { tab = "recipes" })
                 "food" -> AddFoodScreen(vm)
                 "weight" -> WeightScreen(vm)
                 "exercises" -> ExerciseLibraryScreen()
+                "recipes" -> RecipesScreen(vm) { tab = "today" }
                 else -> BackupScreen(vm)
             }
         }
@@ -162,7 +163,7 @@ fun OnboardingForm(onStart: (OnboardingState) -> Unit) {
 }
 
 @Composable
-fun TodayScreen(vm: AppViewModel) {
+fun TodayScreen(vm: AppViewModel, onRecipes: () -> Unit = {}) {
     val profileLoad by vm.profileLoad.collectAsStateWithLifecycle()
     val meals by vm.meals.collectAsStateWithLifecycle()
     val foods by vm.foods.collectAsStateWithLifecycle()
@@ -184,6 +185,13 @@ fun TodayScreen(vm: AppViewModel) {
     var carbs = 0.0
     var fat = 0.0
     for (e in meals) {
+        if (e.sourceType == "RECIPE") {
+            consumed += e.kcal ?: 0.0
+            protein += e.proteinG ?: 0.0
+            carbs += e.carbsG ?: 0.0
+            fat += e.fatG ?: 0.0
+            continue
+        }
         val f = byId[e.nutritionFoodId ?: e.foodId] ?: continue
         val factor = e.grams / 100.0
         consumed += f.kcal100 * factor
@@ -206,10 +214,18 @@ fun TodayScreen(vm: AppViewModel) {
             val f = byId[e.nutritionFoodId ?: e.foodId]
             MealRowUi(
                 id = e.id,
-                name = f?.nameAr ?: "صنف محذوف",
+                name = if (e.sourceType == "RECIPE") {
+                    e.nutritionFoodId?.removePrefix("recipe-name:") ?: "وصفة"
+                } else {
+                    f?.nameAr ?: "صنف محذوف"
+                },
                 grams = e.grams.toInt(),
                 mealLabel = MEAL_OPTIONS.firstOrNull { it.first == e.meal }?.second ?: e.meal,
-                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt()
+                kcal = if (e.sourceType == "RECIPE") {
+                    (e.kcal ?: 0.0).toInt()
+                } else {
+                    ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt()
+                }
             )
         },
         currentWeightKg = weight,
@@ -219,8 +235,13 @@ fun TodayScreen(vm: AppViewModel) {
         usualMealNote = usualNote,
         usualMealOptions = MEAL_OPTIONS.filter { (key, _) -> meals.any { it.meal == key && it.dateEpochDay == day } }
     )
-    TodayContent(state, onAddUsual = vm::addUsualMeal,
-        onSaveUsual = { vm.rememberUsualMeal(day, it) }, onDelete = vm::deleteMeal)
+    TodayContent(
+        state,
+        onAddUsual = vm::addUsualMeal,
+        onSaveUsual = { vm.rememberUsualMeal(day, it) },
+        onDelete = vm::deleteMeal,
+        onRecipes = onRecipes
+    )
 }
 
 @Composable

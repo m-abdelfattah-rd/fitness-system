@@ -92,7 +92,8 @@ fun TodayContent(
     state: TodayState,
     onAddUsual: () -> Unit = {},
     onSaveUsual: (String) -> Unit = {},
-    onDelete: (String) -> Unit
+    onDelete: (String) -> Unit,
+    onRecipes: () -> Unit = {}
 ) {
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -114,6 +115,11 @@ fun TodayContent(
                 MacroCard("بروتين", state.proteinG, state.targetProteinG, Modifier.weight(1f))
                 MacroCard("كارب", state.carbsG, state.targetCarbsG, Modifier.weight(1f))
                 MacroCard("دهون", state.fatG, state.targetFatG, Modifier.weight(1f))
+            }
+        }
+        item {
+            OutlinedButton(onClick = onRecipes, modifier = Modifier.fillMaxWidth().testTag("open-recipes")) {
+                Text("وصفاتي وحساب مكوناتها")
             }
         }
         if (state.showUsualMeal) {

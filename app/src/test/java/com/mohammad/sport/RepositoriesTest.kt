@@ -144,6 +144,47 @@ class RepositoriesTest {
     }
 
     @Test
+    fun recipeRepositoryLogsServingWithSourceNutritionSnapshot() = runBlocking {
+        val recipe = Recipe(
+            id = "logged-recipe",
+            name = "وجبة اختبار",
+            ingredients = listOf(
+                RecipeIngredient(
+                    foodId = "food:source",
+                    nameSnapshot = "صنف مصدر",
+                    grams = 100.0,
+                    nutritionPer100g = RecipeNutritionPer100g(
+                        kcal = 260.0,
+                        proteinG = 20.0,
+                        carbsG = 30.0,
+                        fatG = 8.0
+                    )
+                )
+            ),
+            servings = 2.0
+        )
+        val repository = RecipeRepository(db)
+        val recipeId = repository.save(recipe, now = 1L)
+
+        repository.logServing(
+            id = recipeId,
+            servings = 1.5,
+            day = LocalDate.of(2026, 12, 18).toEpochDay(),
+            meal = "LUNCH",
+            loggedAt = 2L,
+            mealId = "logged-recipe-meal"
+        )
+
+        val meal = db.mealDao().all().single()
+        assertEquals("RECIPE", meal.sourceType)
+        assertEquals(recipeId.toString(), meal.sourceId)
+        assertEquals("recipe-name:وجبة اختبار", meal.nutritionFoodId)
+        assertEquals(75.0, meal.grams, 0.000001)
+        assertEquals(195.0, meal.kcal ?: 0.0, 0.000001)
+        assertEquals(15.0, meal.proteinG ?: 0.0, 0.000001)
+    }
+
+    @Test
     fun recipeRepositoryRollsBackWhenAChildInsertFails() = runBlocking {
         db.openHelper.writableDatabase.execSQL(
             """CREATE TRIGGER reject_test_recipe_step

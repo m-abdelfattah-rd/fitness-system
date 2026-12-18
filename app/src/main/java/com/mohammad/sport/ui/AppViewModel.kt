@@ -160,6 +160,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun consumedToday(): Double {
         val byId = foods.value.associateBy { it.id }
         return meals.value.sumOf { entry ->
+            if (entry.sourceType == "RECIPE") return@sumOf entry.kcal ?: 0.0
             val food = byId[entry.nutritionFoodId ?: entry.foodId]
             if (food == null) 0.0 else food.kcal100 * entry.grams / 100.0
         }
@@ -186,7 +187,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         now: Long = System.currentTimeMillis()
     ): Long =
         repository.saveRecipe(recipe, steps, now)
+    suspend fun recipes(): List<RecipeDetailsUi> = repository.recipes()
     suspend fun recipe(id: Long): RecipeDetailsUi? = repository.recipe(id)
+    suspend fun logRecipeMeal(id: Long, servings: Double, meal: String) {
+        val currentDay = LocalDate.now().toEpochDay()
+        repository.logRecipeMeal(
+            id = id,
+            servings = servings,
+            day = currentDay,
+            meal = meal,
+            loggedAt = System.currentTimeMillis(),
+            mealId = UUID.randomUUID().toString()
+        )
+        today.value = currentDay
+    }
     suspend fun deleteRecipe(id: Long) = repository.deleteRecipe(id)
     fun waterEntries(date: LocalDate): Flow<List<WaterEntryUi>> = repository.waterEntries(date)
     suspend fun logWater(date: LocalDate, amountMl: Int, timestamp: Long, source: String = "quick"): Long =
