@@ -37,7 +37,6 @@ import com.mohammad.sport.data.repo.RecipeDetailsUi
 import com.mohammad.sport.domain.Recipe
 import com.mohammad.sport.domain.RecipeIngredient
 import com.mohammad.sport.domain.RecipeNutritionPer100g
-import com.mohammad.sport.domain.parseLocalizedDecimal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.util.UUID
@@ -113,7 +112,7 @@ fun RecipesScreen(vm: AppViewModel, onBack: () -> Unit) {
         onServingChange = { id, value -> servingInputs[id] = value },
         onAddIngredient = {
             val food = selectedFood
-            val amount = parseLocalizedDecimal(grams)
+            val amount = parseRecipeDecimal(grams)
             when {
                 food == null -> error = "اختار صنفًا من قاعدة الأكل."
                 amount == null || !amount.isFinite() || amount <= 0.0 ->
@@ -143,7 +142,7 @@ fun RecipesScreen(vm: AppViewModel, onBack: () -> Unit) {
             ingredients = ingredients.filterNot { it.foodId == foodId }
         },
         onSaveRecipe = {
-            val servingsValue = parseLocalizedDecimal(servings)
+            val servingsValue = parseRecipeDecimal(servings)
             when {
                 recipeName.isBlank() -> error = "اكتب اسم الوصفة."
                 ingredients.isEmpty() -> error = "أضف مكوّنًا واحدًا على الأقل."
@@ -174,7 +173,7 @@ fun RecipesScreen(vm: AppViewModel, onBack: () -> Unit) {
             }
         },
         onLogRecipe = { id, servingsText ->
-            val servingsValue = parseLocalizedDecimal(servingsText)
+            val servingsValue = parseRecipeDecimal(servingsText)
             when {
                 RECIPE_MEALS.none { it.first == mealType } ->
                     error = "اختار الوجبة الأول."
@@ -295,7 +294,7 @@ fun RecipeManagerContent(
                         }
                     }
                     if (ingredients.isNotEmpty()) {
-                        val servingsValue = parseLocalizedDecimal(servings)?.takeIf { it.isFinite() && it > 0.0 }
+                        val servingsValue = parseRecipeDecimal(servings)?.takeIf { it.isFinite() && it > 0.0 }
                         if (servingsValue != null) {
                             val draft = Recipe(
                                 id = "preview",
@@ -315,7 +314,7 @@ fun RecipeManagerContent(
                     Button(
                         onClick = onSaveRecipe,
                         enabled = recipeName.isNotBlank() && ingredients.isNotEmpty() &&
-                            parseLocalizedDecimal(servings)?.let { it.isFinite() && it > 0.0 } == true,
+                            parseRecipeDecimal(servings)?.let { it.isFinite() && it > 0.0 } == true,
                         modifier = Modifier.fillMaxWidth().testTag("recipe-save")
                     ) { Text("احفظ الوصفة") }
                 }
@@ -357,7 +356,7 @@ fun RecipeManagerContent(
                         Button(
                             onClick = { onLogRecipe(recipe.id, servingInputs[recipe.id].orEmpty()) },
                             enabled = RECIPE_MEALS.any { it.first == mealType } &&
-                                parseLocalizedDecimal(servingInputs[recipe.id].orEmpty())
+                                parseRecipeDecimal(servingInputs[recipe.id].orEmpty())
                                     ?.let { it.isFinite() && it > 0.0 } == true,
                             modifier = Modifier.weight(1f)
                         ) { Text("سجل في يومي") }
