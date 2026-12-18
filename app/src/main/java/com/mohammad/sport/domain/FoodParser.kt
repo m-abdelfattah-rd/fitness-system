@@ -20,8 +20,10 @@ object ArabicText {
         s = s.replace("\u0624", "\u0648")
         s = s.replace("\u0626", "\u064A")
         s = s.replace("\u0640", "")
+        s = s.replace(Regex("(?<=\\d),(?=\\d{3}(\\D|$))"), "\u0000")
         s = s.replace(Regex("(?<=\\d)[.,](?=\\d)"), "\u0001")
         s = s.replace(punctuation, " ")
+        s = s.replace("\u0000", "")
         s = s.replace("\u0001", ".")
         return s.replace(whitespace, " ").trim().lowercase()
     }
