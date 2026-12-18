@@ -43,6 +43,7 @@ import com.mohammad.sport.data.repo.FastSessionUi
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.domain.HijriCalendar
 import com.mohammad.sport.domain.HijriDay
+import com.mohammad.sport.domain.WaterGoal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -65,8 +66,15 @@ fun WaterTrackerScreen(vm: AppViewModel, onBack: () -> Unit) {
     var selectedDateText by rememberSaveable { mutableStateOf(today.toString()) }
     val selectedDate = runCatching { LocalDate.parse(selectedDateText) }.getOrDefault(today)
     val entries by vm.waterEntries(selectedDate).collectAsStateWithLifecycle(emptyList())
-    var goal by remember(selectedDate) { mutableIntStateOf(2_000) }
-    var usesDefaultGoal by remember(selectedDate) { mutableStateOf(true) }
+    val weights by vm.weights.collectAsStateWithLifecycle(emptyList())
+    val latestWeightKg = weights.firstOrNull()?.weightKg
+    var savedGoalMl by remember(selectedDate) { mutableStateOf<Int?>(null) }
+    var goalLoaded by remember(selectedDate) { mutableStateOf(false) }
+    // Display goal: saved wins, else computed 35 ml/kg from latest weight,
+    // else null (no goal shown, user asked). Computed is never persisted
+    // until the user confirms or changes it via onSetGoal.
+    val goal = if (goalLoaded) WaterGoal.resolveGoalMl(savedGoalMl, latestWeightKg) else null
+    val isComputedGoal = goalLoaded && savedGoalMl == null && goal != null
     var error by rememberSaveable { mutableStateOf<String?>(null) }
     var showHistory by rememberSaveable { mutableStateOf(false) }
     var historyPeriod by rememberSaveable { mutableStateOf("week") }
@@ -85,9 +93,8 @@ fun WaterTrackerScreen(vm: AppViewModel, onBack: () -> Unit) {
 
     LaunchedEffect(selectedDate) {
         try {
-            val savedGoal = vm.waterGoal(selectedDate)
-            goal = savedGoal?.goalMl ?: 2_000
-            usesDefaultGoal = savedGoal == null
+            savedGoalMl = vm.waterGoal(selectedDate)?.goalMl
+            goalLoaded = true
             error = null
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -126,7 +133,7 @@ fun WaterTrackerScreen(vm: AppViewModel, onBack: () -> Unit) {
         today = today,
         entries = entries,
         goalMl = goal,
-        usesDefaultGoal = usesDefaultGoal,
+        isComputedGoal = isComputedGoal,
         error = error,
         showHistory = showHistory,
         historyPeriod = historyPeriod,
@@ -142,8 +149,7 @@ fun WaterTrackerScreen(vm: AppViewModel, onBack: () -> Unit) {
             scope.launch {
                 try {
                     vm.setWaterGoal(today, amount)
-                    goal = amount
-                    usesDefaultGoal = false
+                    savedGoalMl = amount
                     error = null
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -160,8 +166,8 @@ fun WaterTrackerContent(
     date: LocalDate,
     today: LocalDate,
     entries: List<WaterEntryUi>,
-    goalMl: Int,
-    usesDefaultGoal: Boolean,
+    goalMl: Int?,
+    isComputedGoal: Boolean,
     error: String?,
     showHistory: Boolean,
     historyPeriod: String,
@@ -218,22 +224,30 @@ fun WaterTrackerContent(
         Text(date.format(DateTimeFormatter.ofPattern("yyyy/MM/dd", Locale("ar", "EG"))), fontSize = 13.sp)
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${formatArabicInteger(total)} مل من ${formatArabicInteger(goalMl)} مل",
-                    style = MaterialTheme.typography.titleLarge)
-                LinearProgressIndicator(
-                    progress = { if (goalMl > 0) (total.toFloat() / goalMl).coerceIn(0f, 1f) else 0f },
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    if (total >= goalMl) "أكملت هدف اليوم" else "فاضل ${formatArabicInteger((goalMl - total).coerceAtLeast(0))} مل",
-                    fontSize = 13.sp
-                )
-                if (usesDefaultGoal) Text("الهدف الافتراضي: ٢٬٠٠٠ مل", fontSize = 12.sp)
+                if (goalMl != null) {
+                    Text("${formatArabicInteger(total)} مل من ${formatArabicInteger(goalMl)} مل",
+                        style = MaterialTheme.typography.titleLarge)
+                    LinearProgressIndicator(
+                        progress = { if (goalMl > 0) (total.toFloat() / goalMl).coerceIn(0f, 1f) else 0f },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Text(
+                        if (total >= goalMl) "أكملت هدف اليوم" else "فاضل ${formatArabicInteger((goalMl - total).coerceAtLeast(0))} مل",
+                        fontSize = 13.sp
+                    )
+                    if (isComputedGoal) {
+                        Text("هدف محسوب من وزنك: ${formatArabicInteger(goalMl)} مل (٣٥ مل/كجم) — مش محفوظ لحد ما تأكده", fontSize = 12.sp)
+                        Button(onClick = { onSetGoal(goalMl) }, enabled = canAdd) { Text("تأكيد الهدف") }
+                    }
+                } else {
+                    Text("${formatArabicInteger(total)} مل", style = MaterialTheme.typography.titleLarge)
+                    Text("مفيش هدف محدد. سجّل وزنك أو حدّد هدفك بنفسك.", fontSize = 13.sp)
+                }
                 OutlinedButton(onClick = {
-                    goalText = goalMl.toString()
+                    goalText = goalMl?.toString() ?: ""
                     inputError = null
                     showGoal = true
-                }, enabled = canAdd) { Text("تغيير الهدف") }
+                }, enabled = canAdd) { Text(if (goalMl == null) "تحديد الهدف" else "تغيير الهدف") }
             }
         }
 

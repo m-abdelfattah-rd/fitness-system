@@ -22,6 +22,17 @@ class WaterFastingTest {
     @Test(expected = IllegalArgumentException::class)
     fun waterGoalRejectsBadWeight() { WaterGoal.goalMl(10.0, false) }
 
+    @Test fun resolveGoalFromWeightNotSavedDefault() {
+        // 80 kg, non-training -> 2800 computed; training -> 3300
+        assertEquals(2800, WaterGoal.resolveGoalMl(null, 80.0, false))
+        assertEquals(3300, WaterGoal.resolveGoalMl(null, 80.0, true))
+        // saved goal wins over computed
+        assertEquals(2500, WaterGoal.resolveGoalMl(2500, 80.0, false))
+        // no weight -> no goal at all, never a silent 2000
+        assertNull(WaterGoal.resolveGoalMl(null, null, false))
+        assertNull(WaterGoal.resolveGoalMl(null, 10.0, false))
+    }
+
     @Test fun cupsForGoalRoundsUp() {
         assertEquals(12, WaterGoal.cupsForGoal(2800, 250))  // 11.2 -> 12
         assertEquals(8, WaterGoal.cupsForGoal(2000, 250))

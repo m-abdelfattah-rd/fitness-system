@@ -195,8 +195,8 @@ class ScreenshotTest {
                 WaterEntryUi(1L, today.toString(), 10_000L, 250, "quick"),
                 WaterEntryUi(2L, today.toString(), 20_000L, 500, "quick")
             ),
-            goalMl = 2_000,
-            usesDefaultGoal = true,
+            goalMl = 2_800,
+            isComputedGoal = true,
             error = null,
             showHistory = false,
             historyPeriod = "week",
