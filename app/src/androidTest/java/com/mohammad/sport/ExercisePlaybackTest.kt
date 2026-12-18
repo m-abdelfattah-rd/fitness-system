@@ -17,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.mohammad.sport.data.OfflineExerciseCatalog
@@ -60,7 +61,14 @@ class ExercisePlaybackTest {
                 compose.onAllNodesWithText("يلا نبدأ").fetchSemanticsNodes().isNotEmpty()
         }
         if (compose.onAllNodesWithTag("exercise-tab").fetchSemanticsNodes().isEmpty()) {
-            compose.onNodeWithText("يلا نبدأ").performScrollTo().performClick()
+            // The onboarding form starts empty on purpose (no silent defaults), so a fresh
+            // install must fill it before the tab bar can appear.
+            compose.onNodeWithTag("onboarding-year").performTextReplacement("2003")
+            compose.onNodeWithTag("onboarding-height").performTextReplacement("175")
+            compose.onNodeWithText("ذكر").performClick()
+            compose.onNodeWithText("خفيف").performClick()
+            compose.onNodeWithText("تنشيف").performClick()
+            compose.onNodeWithTag("onboarding-start").performScrollTo().performClick()
         }
         compose.waitUntil(12_000) { compose.onAllNodesWithTag("exercise-tab").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("exercise-tab").performClick()

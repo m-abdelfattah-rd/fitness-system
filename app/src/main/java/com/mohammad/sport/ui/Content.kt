@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -42,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -66,7 +68,8 @@ fun OnboardingContent(
     onHeight: (String) -> Unit,
     onActivity: (String) -> Unit,
     onGoal: (String) -> Unit,
-    onStart: () -> Unit
+    onStart: () -> Unit,
+    errors: OnboardingErrors = OnboardingErrors()
 ) {
     Column(
         Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
@@ -75,8 +78,25 @@ fun OnboardingContent(
         Text("منظومتي", fontSize = 28.sp, fontWeight = FontWeight.Bold)
         Text("بياناتك الأساسية مرة واحدة، وبعدها كل حاجة أوتوماتيك.", fontSize = 14.sp)
         ChoiceRow("النوع", listOf("MALE" to "ذكر", "FEMALE" to "أنثى"), state.sex, onSex)
-        OutlinedTextField(state.birthYear, onYear, label = { Text("سنة الميلاد") }, modifier = Modifier.fillMaxWidth().testTag("onboarding-year"))
-        OutlinedTextField(state.heightCm, onHeight, label = { Text("الطول سم") }, modifier = Modifier.fillMaxWidth().testTag("onboarding-height"))
+        OutlinedTextField(
+            value = state.birthYear,
+            onValueChange = onYear,
+            label = { Text("سنة الميلاد") },
+            isError = errors.birthYear != null,
+            supportingText = { errors.birthYear?.let { Text(it) } },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            modifier = Modifier.fillMaxWidth().testTag("onboarding-year")
+        )
+        OutlinedTextField(
+            value = state.heightCm,
+            onValueChange = onHeight,
+            label = { Text("الطول سم") },
+            isError = errors.heightCm != null,
+            supportingText = { errors.heightCm?.let { Text(it) } },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            modifier = Modifier.fillMaxWidth().testTag("onboarding-height")
+        )
+        errors.selections?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
         ChoiceRow(
             "النشاط",
             listOf("SEDENTARY" to "قليل", "LIGHT" to "خفيف", "MODERATE" to "متوسط", "ACTIVE" to "عالي"),
@@ -84,7 +104,7 @@ fun OnboardingContent(
             onActivity
         )
         ChoiceRow("الهدف", listOf("CUT" to "تنشيف", "MAINTAIN" to "ثبات", "BULK" to "تضخيم"), state.goal, onGoal)
-        Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text("يلا نبدأ") }
+        Button(onClick = onStart, modifier = Modifier.fillMaxWidth().testTag("onboarding-start")) { Text("يلا نبدأ") }
     }
 }
 
@@ -94,6 +114,7 @@ fun TodayContent(
     onAddUsual: () -> Unit = {},
     onSaveUsual: (String) -> Unit = {},
     onDelete: (String) -> Unit,
+    onRecipes: () -> Unit = {},
     onWater: () -> Unit = {},
     onFasting: () -> Unit = {}
 ) {
@@ -108,6 +129,9 @@ fun TodayContent(
                     Text("سعرات", fontSize = 13.sp)
                     Text("اتستهلك " + state.consumedKcal, fontSize = 30.sp, fontWeight = FontWeight.Bold)
                     Text("الهدف " + state.targetKcal + " سعرة · فاضل " + (state.targetKcal - state.consumedKcal), fontSize = 13.sp)
+                    if (state.totalIncomplete) {
+                        Text("إجمالي اليوم غير مكتمل: فيه وجبة سعراتها غير معروفة", fontSize = 13.sp)
+                    }
                     ProgressBar(if (state.targetKcal > 0) state.consumedKcal.toFloat() / state.targetKcal else 0f)
                 }
             }
@@ -120,6 +144,10 @@ fun TodayContent(
             }
         }
         item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onRecipes, modifier = Modifier.fillMaxWidth().testTag("open-recipes")) {
+                Text("وصفاتي وحساب مكوناتها")
+            }
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("متابعة يومك", style = MaterialTheme.typography.titleMedium)
@@ -132,6 +160,7 @@ fun TodayContent(
                         }
                     }
                 }
+            }
             }
         }
         if (state.showUsualMeal) {
@@ -173,7 +202,7 @@ fun TodayContent(
                         Text(row.name, fontWeight = FontWeight.Medium)
                         Text(row.grams.toString() + " جم · " + row.mealLabel, fontSize = 12.sp)
                     }
-                    Text(row.kcal.toString() + " سعرة", fontSize = 13.sp)
+                    Text(row.kcal?.let { it.toString() + " سعرة" } ?: "سعرات غير معروفة", fontSize = 13.sp)
                     IconButton(onClick = { onDelete(row.id) }) {
                         Icon(Icons.Default.Delete, contentDescription = "حذف")
                     }
@@ -252,6 +281,7 @@ fun AddFoodContent(
             label = { Text("اكتب الأكل، مثلا: 200 جرام فراخ") },
             modifier = Modifier.fillMaxWidth().testTag("food-query")
         )
+        state.queryError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
         val selected = state.selected
         if (selected == null) {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -266,7 +296,10 @@ fun AddFoodContent(
                                 Text(foodNumber(c.exactKcal100) + " سعرة / 100 جم", fontSize = 12.sp)
                                 c.sourceLabel?.let { Text(it, fontSize = 11.sp) }
                             }
-                            Text(foodNumber(c.exactGrams) + " جم", fontSize = 12.sp)
+                            Text(
+                                c.exactGrams?.let { foodNumber(it) + " جم" } ?: "أدخل الوزن بعد الاختيار",
+                                fontSize = 12.sp
+                            )
                         }
                     }
                 }
@@ -294,10 +327,16 @@ fun AddFoodContent(
                         value = selected.gramsText,
                         onValueChange = onGrams,
                         label = { Text("الوزن بالجرام") },
+                        isError = state.gramsError != null,
+                        supportingText = { state.gramsError?.let { Text(it) } },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.fillMaxWidth().testTag("food-grams")
                     )
                     ChoiceRow("الوجبة", MEAL_OPTIONS, selected.meal, onMeal)
-                    Text("هيتسجل " + selected.kcalForGrams + " سعرة", fontSize = 13.sp)
+                    Text(
+                        selected.kcalForGrams?.let { "هيتسجل $it سعرة" } ?: "أدخل وزن الطعام لحساب السعرات.",
+                        fontSize = 13.sp
+                    )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = onSave) { Text("سجل") }
                         TextButton(onClick = onBack) { Text("رجوع") }
@@ -326,16 +365,23 @@ fun WeightContent(
     ) {
         Text("الجسم والوزن", fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Text("الوزن من الميزان، وباقي الأرقام من تقرير Huawei Health. كل رقم بيتأكد قبل الحفظ.", fontSize = 12.sp)
-        OutlinedTextField(state.weight, onWeight, label = { Text("الوزن كجم") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.fat, onFat, label = { Text("نسبة الدهون %") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.muscle, onMuscle, label = { Text("العضلات %") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.water, onWater, label = { Text("المياه %") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.bone, onBone, label = { Text("العظم كجم") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.bmr, onBmr, label = { Text("BMR من التقرير") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.weight, onWeight, label = { Text("الوزن كجم") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.fat, onFat, label = { Text("نسبة الدهون %") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.muscle, onMuscle, label = { Text("العضلات %") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.water, onWater, label = { Text("المياه %") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.bone, onBone, label = { Text("العظم كجم") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.bmr, onBmr, label = { Text("BMR من التقرير") },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onPickImage) { Text("صورة تقرير هواوي") }
             Button(onClick = onSave) { Text("تأكيد وحفظ") }
         }
+        state.inputError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
         state.note?.let { Text(it, fontSize = 12.sp) }
         HorizontalDivider()
         Text("آخر القياسات", fontWeight = FontWeight.Medium)

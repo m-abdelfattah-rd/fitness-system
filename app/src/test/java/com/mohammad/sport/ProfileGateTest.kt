@@ -19,9 +19,11 @@ import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.ProfileEntity
 import com.mohammad.sport.ui.AddFoodForm
 import com.mohammad.sport.ui.OnboardingForm
+import com.mohammad.sport.ui.OnboardingProfile
 import com.mohammad.sport.ui.ProfileGate
 import com.mohammad.sport.ui.ProfileLoadState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -73,6 +75,108 @@ class ProfileGateTest {
         restoration.emulateSavedInstanceStateRestore()
         compose.onNodeWithTag("onboarding-year").assertTextContains("1998")
         compose.onNodeWithTag("onboarding-height").assertTextContains("181")
+    }
+
+    @Test fun onboardingDoesNotSaveMissingProfileValues() {
+        var saved: OnboardingProfile? = null
+        compose.setContent { OnboardingForm { saved = it } }
+
+        compose.onNodeWithTag("onboarding-start").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick) { action -> assertTrue(action()) }
+
+        compose.onNodeWithText("اكتب سنة الميلاد.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("اكتب الطول بالسنتيمتر.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("اختار النوع ومستوى النشاط والهدف.").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertNull(saved) }
+    }
+
+    @Test fun onboardingAcceptsArabicIndicNumbersAfterExplicitChoices() {
+        var saved: OnboardingProfile? = null
+        compose.setContent { OnboardingForm { saved = it } }
+        compose.onNodeWithText("ذكر").performScrollTo().performClick()
+        compose.onNodeWithTag("onboarding-year").performScrollTo().performTextReplacement("١٩٩٠")
+        compose.onNodeWithTag("onboarding-height").performScrollTo().performTextReplacement("١٧٨٫٥")
+        compose.onNodeWithText("متوسط").performScrollTo().performClick()
+        compose.onNodeWithText("ثبات").performScrollTo().performClick()
+        compose.onNodeWithTag("onboarding-start").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick) { action -> assertTrue(action()) }
+
+        compose.runOnIdle {
+            assertEquals(OnboardingProfile("MALE", 1990, 178.5, "MODERATE", "MAINTAIN"), saved)
+        }
+    }
+
+    @Test fun invalidFoodWeightIsVisibleAndDoesNotSave() {
+        val foods = listOf(FoodEntity(id = "chicken", nameAr = "فراخ مشوية", kcal100 = 165.0,
+            protein100 = 31.0, carbs100 = 0.0, fat100 = 3.6))
+        var saved: Double? = null
+        compose.setContent {
+            AddFoodForm(foods) { _, grams, _ -> saved = grams }
+        }
+        compose.onNodeWithTag("food-query").performTextReplacement("200 جرام فراخ")
+        compose.onNodeWithTag("food-candidate-chicken").performClick()
+        compose.onNodeWithTag("food-grams").performTextReplacement("جرام")
+        compose.onNodeWithText("سجل").performSemanticsAction(SemanticsActions.OnClick) { action ->
+            assertTrue(action())
+        }
+
+        compose.onNodeWithText("اكتب وزنًا صحيحًا أكبر من صفر.").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertNull(saved) }
+    }
+
+    @Test fun foodWeightAcceptsArabicThousandsAndDecimalSeparators() {
+        val foods = listOf(FoodEntity(id = "chicken", nameAr = "فراخ مشوية", kcal100 = 165.0,
+            protein100 = 31.0, carbs100 = 0.0, fat100 = 3.6))
+        var saved: Double? = null
+        compose.setContent {
+            AddFoodForm(foods) { _, grams, _ -> saved = grams }
+        }
+        compose.onNodeWithTag("food-query").performTextReplacement("200 جرام فراخ")
+        compose.onNodeWithTag("food-candidate-chicken").performClick()
+        compose.onNodeWithTag("food-grams").performTextReplacement("١٬٢٣٤٫٥")
+        compose.onNodeWithText("سجل").performSemanticsAction(SemanticsActions.OnClick) { action ->
+            assertTrue(action())
+        }
+
+        compose.runOnIdle { assertEquals(1234.5, saved!!, 0.0) }
+    }
+
+    // "1,5" is a decimal quantity, not an ambiguous one: LocalizedNumber reads a single
+    // comma followed by one or two digits as the decimal mark, so it means 1.5 grams.
+    // The thousands rule is untouched: a comma followed by three digits ("1,234") is 1234.
+    @Test fun commaDecimalFoodQuantityIsReadAsDecimal() {
+        val foods = listOf(FoodEntity(id = "egg", nameAr = "بيض مسلوق", kcal100 = 155.0,
+            protein100 = 13.0, carbs100 = 1.1, fat100 = 11.0))
+        var saved: Double? = null
+        compose.setContent {
+            AddFoodForm(foods) { _, grams, _ -> saved = grams }
+        }
+        compose.onNodeWithTag("food-query").performTextReplacement("بيض")
+        compose.onNodeWithTag("food-candidate-egg").performClick()
+        compose.onNodeWithTag("food-grams").performTextReplacement("1,5")
+        compose.onNodeWithText("سجل").performSemanticsAction(SemanticsActions.OnClick) { action ->
+            assertTrue(action())
+        }
+
+        compose.runOnIdle { assertEquals(1.5, saved!!, 0.0) }
+    }
+
+    @Test fun foodWithoutDatasetPortionRequiresUserWeight() {
+        val foods = listOf(FoodEntity(id = "egg", nameAr = "بيض مسلوق", kcal100 = 155.0,
+            protein100 = 13.0, carbs100 = 1.1, fat100 = 11.0, defaultPortionGrams = null))
+        var saved: Double? = null
+        compose.setContent {
+            AddFoodForm(foods) { _, grams, _ -> saved = grams }
+        }
+
+        compose.onNodeWithTag("food-query").performTextReplacement("بيض")
+        compose.onNodeWithTag("food-candidate-egg").performClick()
+        compose.onNodeWithText("أدخل وزن الطعام لحساب السعرات.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("سجل").performSemanticsAction(SemanticsActions.OnClick) { action ->
+            assertTrue(action())
+        }
+        compose.onNodeWithText("اكتب وزنًا صحيحًا أكبر من صفر.").performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertNull(saved) }
     }
     @Test fun pendingFoodEntrySurvivesStateRestoration() {
         val restoration = StateRestorationTester(compose)

@@ -28,9 +28,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WaterGoalEntity::class,
         FastProtocolEntity::class,
         FastSessionEntity::class,
-        FastDayLogEntity::class
+        FastDayLogEntity::class,
+        WorkoutSessionEntity::class,
+        WorkoutSetEntity::class,
+        DailyWellnessEntity::class
     ],
-    version = 3,
+    version = 5,
     exportSchema = true
 )
 @TypeConverters(FoodConverters::class)
@@ -50,6 +53,9 @@ abstract class AppDb : RoomDatabase() {
     abstract fun fastProtocolDao(): FastProtocolDao
     abstract fun fastSessionDao(): FastSessionDao
     abstract fun fastDayLogDao(): FastDayLogDao
+    abstract fun workoutSessionDao(): WorkoutSessionDao
+    abstract fun workoutSetDao(): WorkoutSetDao
+    abstract fun dailyWellnessDao(): DailyWellnessDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -271,6 +277,76 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TABLE workout_session (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                            name TEXT NOT NULL,
+                            started_at INTEGER NOT NULL,
+                            ended_at INTEGER,
+                            status TEXT NOT NULL
+                        )""".trimIndent()
+                )
+                db.execSQL("CREATE INDEX idx_workout_session_status ON workout_session(status)")
+                db.execSQL("CREATE INDEX idx_workout_session_started ON workout_session(started_at)")
+                db.execSQL(
+                    """CREATE TABLE workout_set (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                            session_id INTEGER NOT NULL,
+                            exercise_name TEXT NOT NULL,
+                            set_number INTEGER NOT NULL,
+                            reps INTEGER NOT NULL,
+                            weight_kg REAL NOT NULL,
+                            logged_at INTEGER NOT NULL,
+                            FOREIGN KEY(session_id) REFERENCES workout_session(id)
+                                ON UPDATE NO ACTION ON DELETE CASCADE
+                        )""".trimIndent()
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX idx_workout_set_order ON workout_set(session_id, exercise_name, set_number)"
+                )
+                db.execSQL(
+                    "CREATE INDEX idx_workout_set_exercise_time ON workout_set(exercise_name, logged_at)"
+                )
+                db.execSQL(
+                    """CREATE TRIGGER workout_session_single_active_before_insert
+                            BEFORE INSERT ON workout_session
+                            WHEN NEW.status = 'active'
+                                AND EXISTS (SELECT 1 FROM workout_session WHERE status = 'active')
+                            BEGIN
+                                SELECT RAISE(ABORT, 'Only one gym session may be active');
+                            END""".trimIndent()
+                )
+                db.execSQL(
+                    """CREATE TRIGGER workout_session_single_active_before_update
+                            BEFORE UPDATE OF status ON workout_session
+                            WHEN NEW.status = 'active'
+                                AND EXISTS (
+                                    SELECT 1 FROM workout_session
+                                    WHERE status = 'active' AND id != OLD.id
+                                )
+                            BEGIN
+                                SELECT RAISE(ABORT, 'Only one gym session may be active');
+                            END""".trimIndent()
+                )
+            }
+        }
+
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TABLE daily_wellness (
+                        local_date TEXT NOT NULL,
+                        sleep_minutes INTEGER,
+                        walk_minutes INTEGER,
+                        updated_at INTEGER NOT NULL,
+                        PRIMARY KEY(local_date)
+                    )""".trimIndent()
+                )
+            }
+        }
+
         internal val ftsSyncCallback = object : RoomDatabase.Callback() {
             override fun onOpen(db: SupportSQLiteDatabase) {
                 ensureFtsSyncTriggers(db, "off_product", "off_product_fts", listOf("name", "brand"))
@@ -331,7 +407,7 @@ abstract class AppDb : RoomDatabase() {
                 context.applicationContext,
                 AppDb::class.java,
                 "sport.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .addCallback(ftsSyncCallback)
                 .build().also { instance = it }
         }

@@ -21,11 +21,12 @@ import com.mohammad.sport.ui.BackupState
 import com.mohammad.sport.ui.CandidateUi
 import com.mohammad.sport.ui.MealRowUi
 import com.mohammad.sport.ui.OnboardingContent
+import com.mohammad.sport.ui.OnboardingErrors
 import com.mohammad.sport.ui.OnboardingState
 import com.mohammad.sport.ui.ProfileGate
 import com.mohammad.sport.ui.ProfileLoadState
 import com.mohammad.sport.ui.SelectedFoodUi
-import com.mohammad.sport.ui.SportTheme
+import androidx.compose.material3.MaterialTheme
 import com.mohammad.sport.ui.TodayContent
 import com.mohammad.sport.ui.TodayState
 import com.mohammad.sport.ui.WeightContent
@@ -48,7 +49,7 @@ class ScreenshotTest {
     val compose = createComposeRule()
 
     private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
-        compose.setContent { SportTheme { content() } }
+        compose.setContent { MaterialTheme { content() } }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
@@ -75,7 +76,7 @@ class ScreenshotTest {
                 targetFatG = 54,
                 meals = listOf(
                     MealRowUi("1", "فراخ مشوية", 200, "غدا", 330),
-                    MealRowUi("2", "رز ابيض مطبوخ", 150, "غدا", 195),
+                    MealRowUi("2", "رز أبيض مطبوخ", 150, "غدا", 195),
                     MealRowUi("3", "زبادي", 170, "فطار", 104)
                 ),
                 currentWeightKg = 92.4
@@ -135,7 +136,7 @@ class ScreenshotTest {
     @Test
     fun todayNumbersAreExplicit() {
         compose.setContent {
-            SportTheme {
+            MaterialTheme {
                 TodayContent(
                     state = TodayState(
                         dateLabel = "2026-12-17",
@@ -155,9 +156,36 @@ class ScreenshotTest {
     }
 
     @Test
+    fun unknownRecipeKcalShowsUnknownAndIncompleteTotal() {
+        compose.setContent {
+            MaterialTheme {
+                TodayContent(
+                    state = TodayState(
+                        dateLabel = "2026-12-18",
+                        consumedKcal = 330,
+                        targetKcal = 1950,
+                        proteinG = 40, carbsG = 0, fatG = 10,
+                        targetProteinG = 160, targetCarbsG = 206, targetFatG = 54,
+                        meals = listOf(
+                            MealRowUi("1", "فراخ مشوية", 200, "غدا", 330),
+                            MealRowUi("2", "وصفة قديمة", 150, "عشا", null)
+                        ),
+                        currentWeightKg = 92.4,
+                        totalIncomplete = true
+                    ),
+                    onDelete = {}
+                )
+            }
+        }
+        compose.onNodeWithText("سعرات غير معروفة").assertIsDisplayed()
+        compose.onNodeWithText("إجمالي اليوم غير مكتمل: فيه وجبة سعراتها غير معروفة").assertIsDisplayed()
+        compose.onNodeWithText("0 سعرة").assertDoesNotExist()
+    }
+
+    @Test
     fun backupTextHasNoTrailingLatinWord() {
         compose.setContent {
-            SportTheme { BackupContent(state = BackupState(""), onExport = {}, onImport = {}) }
+            MaterialTheme { BackupContent(state = BackupState(""), onExport = {}, onImport = {}) }
         }
         compose.onNodeWithText("كل بياناتك على الموبايل بس. صدّر نسخة كل أسبوع واحفظها على اللابتوب أو جوجل درايف.").assertIsDisplayed()
     }
@@ -216,10 +244,54 @@ class ScreenshotTest {
     fun neutralStartup() = shot("08-neutral-startup") {
         ProfileGate(ProfileLoadState.Loading, onboarding = {}, home = {})
     }
+
+    @Test
+    fun onboardingValidationErrors() = shot("09-onboarding-validation-errors") {
+        OnboardingContent(
+            state = OnboardingState(),
+            onSex = {}, onYear = {}, onHeight = {}, onActivity = {}, onGoal = {}, onStart = {},
+            errors = OnboardingErrors("اكتب سنة الميلاد.", "اكتب الطول بالسنتيمتر.", "اختار النوع والنشاط والهدف.")
+        )
+    }
+
+    @Test
+    fun foodWeightValidationError() = shot("10-food-weight-validation-error") {
+        AddFoodContent(
+            state = AddFoodState(
+                query = "",
+                candidates = emptyList(),
+                selected = SelectedFoodUi("فراخ مشوية", 165, "", "LUNCH", null),
+                gramsError = "اكتب وزنًا صحيحًا أكبر من صفر."
+            ),
+            onQuery = {}, onPick = {}, onGrams = {}, onMeal = {}, onSave = {}, onBack = {}
+        )
+    }
+
+    @Test
+    fun foodQuantityCorrectionError() = shot("12-food-quantity-correction-error") {
+        AddFoodContent(
+            state = AddFoodState(
+                query = "1,5 بيض",
+                candidates = emptyList(),
+                selected = null,
+                queryError = "الكمية غير واضحة. استخدم الفاصلة للألوف والنقطة أو ٫ للعشري، أو احذف الرقم وأدخله بعد اختيار الطعام."
+            ),
+            onQuery = {}, onPick = {}, onGrams = {}, onMeal = {}, onSave = {}, onBack = {}
+        )
+    }
+
+    @Test
+    fun weightValidationError() = shot("11-weight-validation-error") {
+        WeightContent(
+            state = WeightState(weight = "٩٢٫٤", inputError = "اكتب نسبة الدهون بين 0 و100."),
+            onWeight = {}, onFat = {}, onMuscle = {}, onWater = {}, onBone = {}, onBmr = {},
+            onPickImage = {}, onSave = {}
+        )
+    }
     @Test fun catalogAliasAndSourceScreens() {
         val ctx = ApplicationProvider.getApplicationContext<Context>()
         val catalog = ctx.assets.open("egypt-food-offline.json").bufferedReader().use { FoodCatalog.read(it.readText()) }
-        compose.setContent { SportTheme { AddFoodForm(catalog.foods, datasetVersion = catalog.version, onSaveFood = { _, _, _ -> }) } }
+        compose.setContent { MaterialTheme { AddFoodForm(catalog.foods, datasetVersion = catalog.version, onSaveFood = { _, _, _ -> }) } }
         compose.onNodeWithText("إصدار قاعدة الأكل: \u20662026-12-17.1\u2069").assertIsDisplayed()
         compose.onNodeWithTag("food-query").performTextReplacement("خبز بلدي")
         compose.onNodeWithTag("food-candidate-eg:baladi-brown").assertIsDisplayed()

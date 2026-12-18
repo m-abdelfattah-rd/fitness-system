@@ -4,6 +4,7 @@ import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.domain.ArabicText
 import com.mohammad.sport.domain.FoodParser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -26,19 +27,19 @@ class FoodParserTest {
         val r = FoodParser.parse("200 جرام فراخ", foods)
         assertTrue(r.isNotEmpty())
         assertEquals("1", r.first().food.id)
-        assertEquals(200.0, r.first().grams, 0.01)
+        assertEquals(200.0, requireNotNull(r.first().grams), 0.01)
     }
 
     @Test
     fun defaultPortionWhenNoNumber() {
         val r = FoodParser.parse("رز", foods)
-        assertEquals(150.0, r.first().grams, 0.01)
+        assertEquals(150.0, requireNotNull(r.first().grams), 0.01)
     }
 
     @Test
     fun countTimesPortion() {
         val r = FoodParser.parse("2 بيض", foods)
-        assertEquals(110.0, r.first().grams, 0.01)
+        assertEquals(110.0, requireNotNull(r.first().grams), 0.01)
     }
 
     @Test
@@ -64,18 +65,42 @@ class FoodParserTest {
     fun fractionalCountTimesPortion() {
         // regression: "0.5 بيض" used to become 0.5 raw grams
         val r = FoodParser.parse("0.5 بيض", foods)
-        assertEquals(27.5, r.first().grams, 0.01)
+        assertEquals(27.5, requireNotNull(r.first().grams), 0.01)
     }
 
     @Test
     fun easternNumeralsAndThousands() {
-        assertEquals(27.5, FoodParser.parse("٠٫٥ بيض", foods).first().grams, 0.01)
+        assertEquals(27.5, requireNotNull(FoodParser.parse("٠٫٥ بيض", foods).first().grams), 0.01)
         assertEquals("1234", ArabicText.normalize("١٬٢٣٤"))
     }
 
     @Test
     fun latinThousandsComma() {
         assertEquals("1234", ArabicText.normalize("1,234"))
+        assertTrue(FoodParser.hasInvalidQuantity("-2 بيض"))
+        assertTrue(FoodParser.hasInvalidQuantity("0 فراخ"))
+    }
+
+    @Test
+    fun latinDecimalComma() {
+        // PR #16 rule: 1,5 = 1.5, so 1.5 eggs x 55g portion = 82.5g
         assertEquals("1.5", ArabicText.normalize("1,5"))
+        assertTrue(!FoodParser.hasInvalidQuantity("1,5 بيض"))
+        val r = FoodParser.parse("1,5 بيض", foods)
+        assertEquals("3", r.first().food.id)
+        assertEquals(82.5, requireNotNull(r.first().grams), 0.01)
+    }
+
+    @Test
+    fun explicitLocalizedQuantityUsesThousandsCommaAndDecimalPoint() {
+        assertEquals(1234.5, requireNotNull(FoodParser.parse("1,234.5 جرام فراخ", foods).first().grams), 0.01)
+        assertEquals(1234.5, requireNotNull(FoodParser.parse("١٬٢٣٤٫٥ جرام فراخ", foods).first().grams), 0.01)
+    }
+
+    @Test
+    fun missingDatasetPortionDoesNotInventOne() {
+        val foodWithoutPortion = foods.first().copy(defaultPortionGrams = null)
+        val result = FoodParser.parse("فراخ", listOf(foodWithoutPortion)).first()
+        assertNull(result.grams)
     }
 }

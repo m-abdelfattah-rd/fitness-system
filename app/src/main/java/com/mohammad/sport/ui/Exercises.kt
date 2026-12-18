@@ -50,7 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun ExerciseLibraryScreen() {
+internal fun ExerciseLibraryScreen(onOpenGym: () -> Unit = {}) {
     val context = LocalContext.current.applicationContext
     val load by produceState<Result<OfflineExerciseCatalog>?>(null, context) {
         value = withContext(Dispatchers.IO) {
@@ -71,12 +71,12 @@ internal fun ExerciseLibraryScreen() {
         result.isFailure -> Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
             Text("مش قادر أفتح مكتبة التمارين المرفقة.", color = MaterialTheme.colorScheme.error)
         }
-        else -> ExerciseLibraryContent(result.getOrThrow())
+        else -> ExerciseLibraryContent(result.getOrThrow(), onOpenGym)
     }
 }
 
 @Composable
-internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog) {
+internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog, onOpenGym: () -> Unit = {}) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var showCredits by rememberSaveable { mutableStateOf(false) }
     val selected = catalog.exercises.firstOrNull { it.asset.id == selectedId }
@@ -94,6 +94,9 @@ internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog) {
             item {
                 Text("التمارين", style = MaterialTheme.typography.headlineSmall)
                 Text("${catalog.exercises.size} فيديو قصير من غير نت", style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onOpenGym, modifier = Modifier.testTag("open-gym-session")) {
+                    Text("تسجيل تمرين الجيم")
+                }
                 TextButton(onClick = { showCredits = true }, modifier = Modifier.testTag("exercise-credits-button")) {
                     Text("المصادر والتراخيص")
                 }
@@ -160,6 +163,7 @@ private fun ExercisePlayer(exercise: OfflineExercise) {
     val owner = LocalLifecycleOwner.current
     val handle = remember(exercise.resourceId) { ExercisePlayerHandle() }
     var error by remember(exercise.resourceId) { mutableStateOf(false) }
+    var userPaused by rememberSaveable(exercise.resourceId) { mutableStateOf(false) }
     DisposableEffect(owner, handle) {
         val lifecycle = owner.lifecycle
         val observer = LifecycleEventObserver { _, _ ->
@@ -186,7 +190,28 @@ private fun ExercisePlayer(exercise: OfflineExercise) {
                 }
             }
         )
-        if (error) Text("مش قادر أشغّل الفيديو ده.", color = Color.White)
+        if (error) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("مش قادر أشغّل الفيديو ده.", color = Color.White)
+                Button(onClick = {
+                    error = false
+                    handle.view?.bind(exercise.resourceId) { error = true }
+                }, modifier = Modifier.testTag("exercise-video-retry")) { Text("حاول تاني") }
+            }
+        }
+    }
+    // Offline controls: tap toggles pause, restart seeks to 0. No network involved.
+    androidx.compose.foundation.layout.Row(
+        Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Button(onClick = {
+            userPaused = !userPaused
+            handle.view?.setUserPaused(userPaused)
+        }, modifier = Modifier.testTag("exercise-video-toggle")) {
+            Text(if (userPaused) "تشغيل" else "إيقاف مؤقت")
+        }
+        TextButton(onClick = { handle.view?.restart() },
+            modifier = Modifier.testTag("exercise-video-restart")) { Text("من الأول") }
     }
 }
 
@@ -199,6 +224,7 @@ internal class ExerciseVideoView(context: Context) : VideoView(context) {
         private set
     private var prepared = false
     private var visibleForPlayback = false
+    private var userPaused = false
 
     init {
         tag = EXERCISE_VIDEO_TAG
@@ -212,7 +238,7 @@ internal class ExerciseVideoView(context: Context) : VideoView(context) {
             loopingEnabled = player.isLooping
             muted = true
             prepared = true
-            if (visibleForPlayback) start()
+            if (visibleForPlayback && !userPaused) start()
         }
         setOnInfoListener { _, what, _ ->
             if (what == MediaPlayer.MEDIA_INFO_VIDEO_RENDERING_START) hasRenderedFrame = true
@@ -231,8 +257,21 @@ internal class ExerciseVideoView(context: Context) : VideoView(context) {
     fun setVisibleForPlayback(value: Boolean) {
         visibleForPlayback = value
         if (prepared) {
-            if (value) start() else if (isPlaying) pause()
+            if (value && !userPaused) start() else if (isPlaying) pause()
         }
+    }
+
+    fun setUserPaused(value: Boolean) {
+        userPaused = value
+        if (!prepared) return
+        if (value) { if (isPlaying) pause() }
+        else if (visibleForPlayback) start()
+    }
+
+    fun restart() {
+        if (!prepared) return
+        seekTo(0)
+        if (visibleForPlayback && !userPaused) start()
     }
 }
 

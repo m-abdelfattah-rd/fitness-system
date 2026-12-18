@@ -4,6 +4,7 @@ import com.mohammad.sport.domain.Nutrition
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class NutritionTest {
@@ -60,5 +61,21 @@ class NutritionTest {
             listOf(1L to 80.0, 3L to 79.8, 5L to 79.5, 8L to 79.2)
         )
         assertTrue(trend!! < 0)
+    }
+
+    @Test
+    fun unknownProfileEnumsAreRejectedInsteadOfUsingFallbacks() {
+        assertThrows(IllegalArgumentException::class.java) {
+            Nutrition.bmrMifflin("UNKNOWN", 80.0, 175.0, 23)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Nutrition.activityFactor("UNKNOWN")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Nutrition.baseTargetKcal(2000.0, "UNKNOWN")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            Nutrition.macros(2000.0, 80.0, "UNKNOWN")
+        }
     }
 }

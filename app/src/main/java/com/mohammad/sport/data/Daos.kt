@@ -47,6 +47,9 @@ interface MealDao {
     @Query("SELECT * FROM meal_entry WHERE dateEpochDay = :day ORDER BY loggedAt")
     fun flowForDay(day: Long): Flow<List<MealEntryEntity>>
 
+    @Query("SELECT DISTINCT dateEpochDay FROM meal_entry WHERE dateEpochDay BETWEEN :startDay AND :endDay")
+    suspend fun daysWithMeals(startDay: Long, endDay: Long): List<Long>
+
     @Query("SELECT * FROM meal_entry")
     suspend fun all(): List<MealEntryEntity>
 
@@ -179,6 +182,9 @@ interface WaterDao {
     @Query("SELECT * FROM water_entry WHERE local_date = :localDate ORDER BY ts, id")
     suspend fun entriesForDate(localDate: String): List<WaterEntryEntity>
 
+    @Query("SELECT DISTINCT local_date FROM water_entry WHERE local_date BETWEEN :startDate AND :endDate")
+    suspend fun datesWithEntries(startDate: String, endDate: String): List<String>
+
     @Insert
     suspend fun insert(entry: WaterEntryEntity): Long
 
@@ -212,6 +218,9 @@ interface FastSessionDao {
     @Query("SELECT * FROM fast_session WHERE local_date = :date ORDER BY started_at DESC, id DESC")
     suspend fun forDate(date: String): List<FastSessionEntity>
 
+    @Query("SELECT DISTINCT local_date FROM fast_session WHERE local_date BETWEEN :startDate AND :endDate")
+    suspend fun datesWithSessions(startDate: String, endDate: String): List<String>
+
     @Insert
     suspend fun insert(session: FastSessionEntity): Long
 
@@ -224,6 +233,60 @@ interface FastDayLogDao {
     @Query("SELECT * FROM fast_day_log WHERE hijri_date = :date")
     suspend fun get(date: String): FastDayLogEntity?
 
+    @Query("SELECT DISTINCT gregorian_date FROM fast_day_log WHERE gregorian_date BETWEEN :startDate AND :endDate")
+    suspend fun datesWithLogs(startDate: String, endDate: String): List<String>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(log: FastDayLogEntity)
+}
+
+@Dao
+interface WorkoutSessionDao {
+    @Query("SELECT * FROM workout_session WHERE status = 'active' LIMIT 1")
+    suspend fun active(): WorkoutSessionEntity?
+
+    @Query("SELECT * FROM workout_session ORDER BY started_at DESC, id DESC")
+    suspend fun all(): List<WorkoutSessionEntity>
+
+    @Query("SELECT started_at FROM workout_session WHERE started_at >= :startMillis AND started_at < :endMillis")
+    suspend fun startTimesBetween(startMillis: Long, endMillis: Long): List<Long>
+
+    @Insert
+    suspend fun insert(session: WorkoutSessionEntity): Long
+
+    @Query("UPDATE workout_session SET ended_at = :endedAt, status = 'completed' WHERE id = :id AND status = 'active'")
+    suspend fun finish(id: Long, endedAt: Long): Int
+}
+
+@Dao
+interface WorkoutSetDao {
+    @Query("SELECT * FROM workout_set WHERE session_id = :sessionId ORDER BY logged_at, id")
+    suspend fun forSession(sessionId: Long): List<WorkoutSetEntity>
+
+    @Query("SELECT * FROM workout_set ORDER BY logged_at DESC, id DESC")
+    suspend fun all(): List<WorkoutSetEntity>
+
+    @Query("SELECT COUNT(*) FROM workout_set WHERE session_id = :sessionId AND exercise_name = :exerciseName")
+    suspend fun countForExercise(sessionId: Long, exerciseName: String): Int
+
+    @Insert
+    suspend fun insert(set: WorkoutSetEntity): Long
+}
+
+@Dao
+interface DailyWellnessDao {
+    @Query("SELECT * FROM daily_wellness WHERE local_date = :localDate")
+    suspend fun getForDate(localDate: String): DailyWellnessEntity?
+
+    @Query("SELECT * FROM daily_wellness WHERE local_date = :localDate")
+    fun flowForDate(localDate: String): Flow<DailyWellnessEntity?>
+
+    @Query("SELECT * FROM daily_wellness WHERE local_date BETWEEN :startDate AND :endDate")
+    suspend fun forRange(startDate: String, endDate: String): List<DailyWellnessEntity>
+
+    @Query("SELECT * FROM daily_wellness ORDER BY local_date")
+    suspend fun all(): List<DailyWellnessEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entry: DailyWellnessEntity)
 }

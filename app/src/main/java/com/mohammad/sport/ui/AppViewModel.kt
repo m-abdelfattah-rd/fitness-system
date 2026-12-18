@@ -12,6 +12,8 @@ import com.mohammad.sport.data.ProfileEntity
 import com.mohammad.sport.data.Seed
 import com.mohammad.sport.data.AppSettings
 import com.mohammad.sport.data.SettingsStore
+import com.mohammad.sport.data.repo.ActivityDayUi
+import com.mohammad.sport.data.DailyWellnessEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.repo.AppRepository
 import com.mohammad.sport.data.repo.FastSessionUi
@@ -20,6 +22,7 @@ import com.mohammad.sport.data.repo.FoodSearchUi
 import com.mohammad.sport.data.repo.RecipeDetailsUi
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
+import com.mohammad.sport.data.repo.WorkoutSessionDetailsUi
 import com.mohammad.sport.domain.Macros
 import com.mohammad.sport.domain.MappedFood
 import com.mohammad.sport.domain.Nutrition
@@ -38,6 +41,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.Year
 import java.util.UUID
 
@@ -65,6 +69,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val today = MutableStateFlow(LocalDate.now().toEpochDay())
     val todayEpochDay: StateFlow<Long> = today.asStateFlow()
 
+    private val activityDate = MutableStateFlow(LocalDate.now())
+    val selectedActivityDate: StateFlow<LocalDate> = activityDate.asStateFlow()
+    val selectedDailyWellness: StateFlow<DailyWellnessEntity?> = activityDate
+        .flatMapLatest { repository.dailyWellness(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val activityDaysState = MutableStateFlow<List<ActivityDayUi>>(emptyList())
+    val activityDays: StateFlow<List<ActivityDayUi>> = activityDaysState.asStateFlow()
+    private val activityNoteState = MutableStateFlow<String?>(null)
+    val activityNote: StateFlow<String?> = activityNoteState.asStateFlow()
+
     val meals: StateFlow<List<MealEntryEntity>> = today
         .flatMapLatest { repository.mealsForDay(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -81,6 +95,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val foodDatasetError: StateFlow<String?> = foodError.asStateFlow()
 
     init {
+        refreshActivityCalendar()
         viewModelScope.launch {
             try {
                 usualCount.value = repository.usualMealCount()
@@ -157,20 +172,29 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun latestWeightKg(): Double? = weights.value.firstOrNull()?.weightKg
 
     fun computedTarget(p: ProfileEntity, weightKg: Double): Pair<Int, Macros> {
-        val age = (Year.now().value - p.birthYear).coerceIn(12, 90)
+        val age = Year.now().value - p.birthYear
+        require(age in 12..90) { "Profile age is outside the supported range" }
+        require(p.heightCm.isFinite() && p.heightCm > 0.0) { "Profile height must be positive" }
+        require(weightKg.isFinite() && weightKg > 0.0) { "Weight must be positive" }
         val bmr = Nutrition.bmrMifflin(p.sex, weightKg, p.heightCm, age)
         val tdee = Nutrition.tdee(bmr, p.activity)
         val target = p.targetKcalOverride?.toDouble() ?: Nutrition.baseTargetKcal(tdee, p.goal)
+        require(target.isFinite() && target > 0.0) { "Calorie target must be positive" }
         return target.toInt() to Nutrition.macros(target, weightKg, p.goal)
     }
 
     fun consumedToday(): Double {
         val byId = foods.value.associateBy { it.id }
         return meals.value.sumOf { entry ->
+            // Unknown recipe kcal contributes nothing and is flagged via hasUnknownKcalToday().
+            if (entry.sourceType == "RECIPE") return@sumOf if (entry.kcal == null) 0.0 else entry.kcal
             val food = byId[entry.nutritionFoodId ?: entry.foodId]
             if (food == null) 0.0 else food.kcal100 * entry.grams / 100.0
         }
     }
+
+    fun hasUnknownKcalToday(): Boolean =
+        meals.value.any { it.sourceType == "RECIPE" && it.kcal == null }
 
     fun weightTrendKgPerWeek(): Double? =
         Nutrition.weightTrendKgPerWeek(weights.value.map { it.dateEpochDay to it.weightKg })
@@ -193,7 +217,20 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         now: Long = System.currentTimeMillis()
     ): Long =
         repository.saveRecipe(recipe, steps, now)
+    suspend fun recipes(): List<RecipeDetailsUi> = repository.recipes()
     suspend fun recipe(id: Long): RecipeDetailsUi? = repository.recipe(id)
+    suspend fun logRecipeMeal(id: Long, servings: Double, meal: String) {
+        val currentDay = LocalDate.now().toEpochDay()
+        repository.logRecipeMeal(
+            id = id,
+            servings = servings,
+            day = currentDay,
+            meal = meal,
+            loggedAt = System.currentTimeMillis(),
+            mealId = UUID.randomUUID().toString()
+        )
+        today.value = currentDay
+    }
     suspend fun deleteRecipe(id: Long) = repository.deleteRecipe(id)
     fun waterEntries(date: LocalDate): Flow<List<WaterEntryUi>> = repository.waterEntries(date)
     suspend fun logWater(amountMl: Int, timestamp: Long, source: String = "quick"): Long =
@@ -220,4 +257,49 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repository.startFast(protocolId, startedAt, expectedEnd, date)
     suspend fun finishFast(id: Long, endedAt: Long, reason: String? = null) =
         repository.finishFast(id, endedAt, reason)
+    suspend fun activeWorkout(): WorkoutSessionDetailsUi? = repository.activeWorkout()
+    suspend fun workoutHistory(): List<WorkoutSessionDetailsUi> = repository.workoutHistory()
+    suspend fun startWorkout(name: String, startedAt: Long): Long =
+        repository.startWorkout(name, startedAt)
+    suspend fun addWorkoutSet(
+        sessionId: Long,
+        exerciseName: String,
+        reps: Int,
+        weightKg: Double,
+        loggedAt: Long
+    ): Long = repository.addWorkoutSet(sessionId, exerciseName, reps, weightKg, loggedAt)
+    suspend fun finishWorkout(sessionId: Long, endedAt: Long) =
+        repository.finishWorkout(sessionId, endedAt)
+
+    fun selectActivityDate(date: LocalDate) {
+        if (date <= LocalDate.now() && YearMonth.from(date) == YearMonth.from(LocalDate.now())) {
+            activityDate.value = date
+            activityNoteState.value = null
+        }
+    }
+
+    suspend fun recordSleep(date: LocalDate, minutes: Int) {
+        repository.recordSleep(date, minutes)
+        activityNoteState.value = "اتسجل وقت النوم لليوم المختار."
+        refreshActivityCalendar()
+    }
+
+    suspend fun recordWalking(date: LocalDate, minutes: Int) {
+        repository.recordWalking(date, minutes)
+        activityNoteState.value = "اتسجل وقت المشي لليوم المختار."
+        refreshActivityCalendar()
+    }
+
+    private fun refreshActivityCalendar() {
+        val today = LocalDate.now()
+        viewModelScope.launch {
+            try {
+                activityDaysState.value = repository.activityCalendar(YearMonth.from(today), today)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                activityNoteState.value = "تعذّر تحميل تقويم النشاط."
+            }
+        }
+    }
 }

@@ -99,7 +99,7 @@ class UsualMealTest {
             assertEquals(1, store.saveFrom(20800, "DINNER"))
             val initial = store.backupItems()
             val backup = Backup.build(0, null, db.foodDao().all(), db.mealDao().all(), emptyList(), usualMeal = initial)
-            assertEquals(3, backup.schema)
+            assertEquals(Backup.backupFormatVersion, backup.schema)
             assertEquals(initial, Backup.decode(Backup.encode(backup)).usualMeal)
             store.replaceFromBackup(emptyList())
             assertEquals(0, store.count())
