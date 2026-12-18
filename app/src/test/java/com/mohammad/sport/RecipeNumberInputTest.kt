@@ -8,8 +8,8 @@ import org.junit.Test
 class RecipeNumberInputTest {
     @Test
     fun parsesArabicDigitsAndSeparators() {
-        assertEquals(1234.5, parseRecipeDecimal("١٬٢٣٤٫٥"), 0.0)
-        assertEquals(1234.5, parseRecipeDecimal("1,234.5"), 0.0)
+        assertEquals(1234.5, requireNotNull(parseRecipeDecimal("١٬٢٣٤٫٥")), 0.0)
+        assertEquals(1234.5, requireNotNull(parseRecipeDecimal("1,234.5")), 0.0)
     }
 
     @Test

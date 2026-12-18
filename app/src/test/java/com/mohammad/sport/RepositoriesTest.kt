@@ -184,7 +184,7 @@ class RepositoriesTest {
         assertEquals(75.0, meal.grams, 0.000001)
         assertEquals(195.0, meal.kcal ?: 0.0, 0.000001)
         assertEquals(15.0, meal.proteinG ?: 0.0, 0.000001)
-        val snapshot = requireNotNull(db.foodDao().get(meal.nutritionFoodId!!))
+        val snapshot = db.foodDao().all().single { it.id == meal.nutritionFoodId }
         assertEquals(260.0, snapshot.kcal100, 0.000001)
 
         val backup = Backup.build(
