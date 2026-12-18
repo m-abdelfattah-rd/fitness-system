@@ -493,11 +493,17 @@ data class WorkoutSessionDetailsUi(
 )
 
 class WorkoutRepository(private val db: AppDb) {
-    suspend fun active(): WorkoutSessionDetailsUi? =
-        db.workoutSessionDao().active()?.let(::details)
+    suspend fun active(): WorkoutSessionDetailsUi? {
+        val session = db.workoutSessionDao().active() ?: return null
+        return details(session)
+    }
 
-    suspend fun history(): List<WorkoutSessionDetailsUi> =
-        db.workoutSessionDao().all().map(::details)
+    suspend fun history(): List<WorkoutSessionDetailsUi> {
+        val sessions = db.workoutSessionDao().all()
+        val result = mutableListOf<WorkoutSessionDetailsUi>()
+        for (session in sessions) result += details(session)
+        return result
+    }
 
     suspend fun start(name: String, startedAt: Long): Long {
         require(name.isNotBlank() && startedAt >= 0L)
