@@ -254,5 +254,6 @@ data class DailyWellnessEntity(
     @PrimaryKey @ColumnInfo(name = "local_date") val localDate: String,
     @ColumnInfo(name = "sleep_minutes") val sleepMinutes: Int? = null,
     @ColumnInfo(name = "walk_minutes") val walkMinutes: Int? = null,
+    @ColumnInfo(name = "steps") val steps: Long? = null,
     @ColumnInfo(name = "updated_at") val updatedAt: Long
 )

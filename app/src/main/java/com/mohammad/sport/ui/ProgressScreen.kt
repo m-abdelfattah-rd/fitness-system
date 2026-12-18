@@ -75,6 +75,13 @@ fun ProgressScreen(vm: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text("النوم والمشي والإنجازات", style = MaterialTheme.typography.headlineSmall)
+        wellness?.steps?.let { steps ->
+            Text(
+                "خطوات الساعة اليوم: ${steps.toString().toArabicIndicText()}",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.testTag("progress-watch-steps")
+            )
+        }
         Text(
             "سجّل مددك يدويًا. التقويم يوضح الأيام التي سجّلت فيها أكلًا أو مياهًا أو صيامًا أو جيمًا أو نومًا أو مشيًا.",
             fontSize = 12.sp

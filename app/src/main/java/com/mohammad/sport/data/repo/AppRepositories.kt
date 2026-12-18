@@ -167,6 +167,8 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
         dailyWellnessRepository.recordSleep(date, minutes, updatedAt)
     suspend fun recordWalking(date: LocalDate, minutes: Int, updatedAt: Long = System.currentTimeMillis()) =
         dailyWellnessRepository.recordWalking(date, minutes, updatedAt)
+    suspend fun recordDailySteps(date: LocalDate, totalSteps: Long, updatedAt: Long = System.currentTimeMillis()) =
+        dailyWellnessRepository.recordDailySteps(date, totalSteps, updatedAt)
     suspend fun activityCalendar(month: YearMonth, through: LocalDate = LocalDate.now()): List<ActivityDayUi> =
         dailyWellnessRepository.activityCalendar(month, through)
 }
@@ -630,6 +632,11 @@ class DailyWellnessRepository(private val db: AppDb) {
         update(date, updatedAt) { it.copy(walkMinutes = minutes) }
     }
 
+    suspend fun recordDailySteps(date: LocalDate, totalSteps: Long, updatedAt: Long) {
+        require(totalSteps in 0..200_000L)
+        update(date, updatedAt) { it.copy(steps = maxOf(it.steps ?: 0L, totalSteps)) }
+    }
+
     suspend fun activityCalendar(month: YearMonth, through: LocalDate): List<ActivityDayUi> {
         require(YearMonth.from(through) == month)
         val firstDay = month.atDay(1)
@@ -660,7 +667,7 @@ class DailyWellnessRepository(private val db: AppDb) {
                 if (date.toString() in fastingDays) add("صيام")
                 if (date in workoutDays) add("جيم")
                 if (wellness?.sleepMinutes != null) add("نوم")
-                if (wellness?.walkMinutes != null) add("مشي")
+                if (wellness?.walkMinutes != null || wellness?.steps != null) add("مشي")
             }
             ActivityDayUi(date, activities)
         }

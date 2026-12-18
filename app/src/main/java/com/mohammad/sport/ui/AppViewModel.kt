@@ -16,6 +16,7 @@ import com.mohammad.sport.data.repo.ActivityDayUi
 import com.mohammad.sport.data.DailyWellnessEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.repo.AppRepository
+import com.mohammad.sport.domain.WatchDailySteps
 import com.mohammad.sport.data.repo.FastSessionUi
 import com.mohammad.sport.data.repo.FastProtocolUi
 import com.mohammad.sport.data.repo.FoodSearchUi
@@ -288,6 +289,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repository.recordWalking(date, minutes)
         activityNoteState.value = "اتسجل وقت المشي لليوم المختار."
         refreshActivityCalendar()
+    }
+
+    val watchDailySteps = WatchDailySteps { date, total, _ ->
+        repository.recordDailySteps(date, total)
+        if (date == activityDate.value) refreshActivityCalendar()
     }
 
     private fun refreshActivityCalendar() {
