@@ -183,10 +183,10 @@ class RepositoriesTest {
         val date = LocalDate.of(2026, 12, 17)
         val timestamp = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
         repository.log(amountMl = 250, timestamp = timestamp)
-        repository.setGoal(date, 2200)
+        repository.setGoal(date, 2250)
 
         assertEquals(250, db.waterDao().entriesForDate(date.toString()).sumOf { it.amountMl })
-        assertEquals(2200, repository.goal(date)?.goalMl)
+        assertEquals(2250, repository.goal(date)?.goalMl)
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.log(amountMl = 0, timestamp = timestamp) }
         }
@@ -237,7 +237,7 @@ class RepositoriesTest {
 
         val completedId = repository.start(null, 300L, 400L, date)
         repository.finish(completedId, endedAt = 400L)
-        val completed = db.fastSessionDao().forDate(date.toString()).last()
+        val completed = db.fastSessionDao().forDate(date.toString()).first()
         assertEquals("completed", completed.status)
     }
 }
