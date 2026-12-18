@@ -73,7 +73,7 @@ class FoodDatasetMigrationTest {
             (0..3).map { nutrient -> oldMeals.sumOf { it[nutrient] * it[4] / 100 } }
         }
         val db = Room.databaseBuilder(ctx, AppDb::class.java, databaseName)
-            .addMigrations(AppDb.MIGRATION_1_2, AppDb.MIGRATION_2_3).build()
+            .addMigrations(*AppDb.MIGRATIONS).build()
         try {
             assertEquals(6, db.mealDao().all().size)
             assertEquals(baseline, totals(db))
