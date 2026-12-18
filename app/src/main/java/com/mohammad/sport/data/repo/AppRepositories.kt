@@ -432,76 +432,6 @@ class FastingRepository(private val db: AppDb) {
         FastProtocolUi(it.id, it.name, it.fastHours, it.eatHours, it.startLocal, it.isActive != 0)
     }
 
-    data class WorkoutSessionDetailsUi(
-        val id: Long,
-        val name: String,
-        val startedAt: Long,
-        val endedAt: Long?,
-        val status: String,
-        val sets: List<WorkoutSetEntity>
-    )
-
-    class WorkoutRepository(private val db: AppDb) {
-        suspend fun active(): WorkoutSessionDetailsUi? =
-            db.workoutSessionDao().active()?.let(::details)
-
-        suspend fun history(): List<WorkoutSessionDetailsUi> =
-            db.workoutSessionDao().all().map(::details)
-
-        suspend fun start(name: String, startedAt: Long): Long {
-            require(name.isNotBlank() && startedAt >= 0L)
-            return db.withTransaction {
-                check(db.workoutSessionDao().active() == null) { "A gym session is already active" }
-                db.workoutSessionDao().insert(
-                    WorkoutSessionEntity(name = name.trim(), startedAt = startedAt, status = "active")
-                )
-            }
-        }
-
-        suspend fun addSet(
-            sessionId: Long,
-            exerciseName: String,
-            reps: Int,
-            weightKg: Double,
-            loggedAt: Long
-        ): Long {
-            require(exerciseName.isNotBlank() && reps in 1..1000 && weightKg.isFinite() && weightKg >= 0.0 && loggedAt >= 0L)
-            return db.withTransaction {
-                val active = requireNotNull(db.workoutSessionDao().active()) { "No active gym session" }
-                require(active.id == sessionId) { "Gym session is no longer active" }
-                val name = exerciseName.trim()
-                val setNumber = db.workoutSetDao().countForExercise(sessionId, name) + 1
-                db.workoutSetDao().insert(
-                    WorkoutSetEntity(
-                        sessionId = sessionId,
-                        exerciseName = name,
-                        setNumber = setNumber,
-                        reps = reps,
-                        weightKg = weightKg,
-                        loggedAt = loggedAt
-                    )
-                )
-            }
-        }
-
-        suspend fun finish(sessionId: Long, endedAt: Long) {
-            require(endedAt >= 0L)
-            db.withTransaction {
-                val active = requireNotNull(db.workoutSessionDao().active()) { "No active gym session" }
-                require(active.id == sessionId && endedAt >= active.startedAt) { "Invalid gym session end" }
-                check(db.workoutSessionDao().finish(sessionId, endedAt) == 1) { "Gym session could not be finished" }
-            }
-        }
-
-        private suspend fun details(session: WorkoutSessionEntity) = WorkoutSessionDetailsUi(
-            id = session.id,
-            name = session.name,
-            startedAt = session.startedAt,
-            endedAt = session.endedAt,
-            status = session.status,
-            sets = db.workoutSetDao().forSession(session.id)
-        )
-    }
     suspend fun activeSession(): FastSessionUi? = db.fastSessionDao().active()?.toUi()
 
     suspend fun start(
@@ -550,6 +480,77 @@ class FastingRepository(private val db: AppDb) {
         status = status,
         endReason = endReason,
         localDate = localDate
+    )
+}
+
+data class WorkoutSessionDetailsUi(
+    val id: Long,
+    val name: String,
+    val startedAt: Long,
+    val endedAt: Long?,
+    val status: String,
+    val sets: List<WorkoutSetEntity>
+)
+
+class WorkoutRepository(private val db: AppDb) {
+    suspend fun active(): WorkoutSessionDetailsUi? =
+        db.workoutSessionDao().active()?.let(::details)
+
+    suspend fun history(): List<WorkoutSessionDetailsUi> =
+        db.workoutSessionDao().all().map(::details)
+
+    suspend fun start(name: String, startedAt: Long): Long {
+        require(name.isNotBlank() && startedAt >= 0L)
+        return db.withTransaction {
+            check(db.workoutSessionDao().active() == null) { "A gym session is already active" }
+            db.workoutSessionDao().insert(
+                WorkoutSessionEntity(name = name.trim(), startedAt = startedAt, status = "active")
+            )
+        }
+    }
+
+    suspend fun addSet(
+        sessionId: Long,
+        exerciseName: String,
+        reps: Int,
+        weightKg: Double,
+        loggedAt: Long
+    ): Long {
+        require(exerciseName.isNotBlank() && reps in 1..1000 && weightKg.isFinite() && weightKg >= 0.0 && loggedAt >= 0L)
+        return db.withTransaction {
+            val active = requireNotNull(db.workoutSessionDao().active()) { "No active gym session" }
+            require(active.id == sessionId) { "Gym session is no longer active" }
+            val name = exerciseName.trim()
+            val setNumber = db.workoutSetDao().countForExercise(sessionId, name) + 1
+            db.workoutSetDao().insert(
+                WorkoutSetEntity(
+                    sessionId = sessionId,
+                    exerciseName = name,
+                    setNumber = setNumber,
+                    reps = reps,
+                    weightKg = weightKg,
+                    loggedAt = loggedAt
+                )
+            )
+        }
+    }
+
+    suspend fun finish(sessionId: Long, endedAt: Long) {
+        require(endedAt >= 0L)
+        db.withTransaction {
+            val active = requireNotNull(db.workoutSessionDao().active()) { "No active gym session" }
+            require(active.id == sessionId && endedAt >= active.startedAt) { "Invalid gym session end" }
+            check(db.workoutSessionDao().finish(sessionId, endedAt) == 1) { "Gym session could not be finished" }
+        }
+    }
+
+    private suspend fun details(session: WorkoutSessionEntity) = WorkoutSessionDetailsUi(
+        id = session.id,
+        name = session.name,
+        startedAt = session.startedAt,
+        endedAt = session.endedAt,
+        status = session.status,
+        sets = db.workoutSetDao().forSession(session.id)
     )
 }
 
