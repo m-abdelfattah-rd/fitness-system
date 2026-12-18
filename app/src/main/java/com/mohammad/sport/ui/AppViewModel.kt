@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.FoodCatalog
 import com.mohammad.sport.data.FoodDatasetEntity
+import com.mohammad.sport.data.FastDayLogEntity
 import com.mohammad.sport.data.MealEntryEntity
 import com.mohammad.sport.data.ProfileEntity
 import com.mohammad.sport.data.Seed

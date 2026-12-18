@@ -43,7 +43,6 @@ import com.mohammad.sport.data.repo.FastSessionUi
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.domain.HijriCalendar
 import com.mohammad.sport.domain.HijriDay
-import com.mohammad.sport.domain.parseLocalizedInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -761,7 +760,19 @@ private fun shiftHijriMonth(year: Int, month: Int, amount: Long): Pair<Int, Int>
     return shifted.get(ChronoField.YEAR) to shifted.get(ChronoField.MONTH_OF_YEAR)
 }
 
-private fun parseWellnessInteger(input: String): Int? = parseLocalizedInteger(input)
+private fun parseWellnessInteger(input: String): Int? {
+    val normalized = input.trim().map { char ->
+        val digit = Character.digit(char, 10)
+        if (digit in 0..9) ('0'.code + digit).toChar() else char
+    }
+    if (normalized.isEmpty()) return null
+    val groups = normalized.split(',', '٬')
+    if (groups.any { group -> group.isEmpty() || group.any { it !in '0'..'9' } }) return null
+    if (groups.size > 1 && (groups.first().length !in 1..3 || groups.drop(1).any { it.length != 3 })) {
+        return null
+    }
+    return groups.joinToString("").toIntOrNull()
+}
 
 private fun formatArabicInteger(value: Int): String =
     java.text.NumberFormat.getIntegerInstance(Locale("ar", "EG")).format(value)
