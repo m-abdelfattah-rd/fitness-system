@@ -5,6 +5,7 @@ import androidx.room.withTransaction
 import com.mohammad.sport.data.AppDb
 import com.mohammad.sport.data.Backup
 import com.mohammad.sport.data.BarcodePendingEntity
+import com.mohammad.sport.data.DailyWellnessEntity
 import com.mohammad.sport.data.FoodDatasetEntity
 import com.mohammad.sport.data.FoodDatasetUpgrade
 import com.mohammad.sport.data.FoodEntity
@@ -29,6 +30,8 @@ import com.mohammad.sport.domain.Recipe
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
 
 class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)) {
     private val usualMeals = UsualMealStore(context.applicationContext, db)
@@ -38,6 +41,7 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     private val waterRepository = WaterRepository(db)
     private val fastingRepository = FastingRepository(db)
     private val workoutRepository = WorkoutRepository(db)
+    private val dailyWellnessRepository = DailyWellnessRepository(db)
 
     val profile: Flow<ProfileEntity?> = db.profileDao().flow()
     val foods: Flow<List<FoodEntity>> = db.foodDao().flowAll()
@@ -86,7 +90,8 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
                 meals = db.mealDao().all(),
                 weights = db.weightDao().all(),
                 datasetVersion = db.foodDatasetDao().get()?.version,
-                usualMeal = usualMeals.backupItems()
+                usualMeal = usualMeals.backupItems(),
+                dailyWellness = db.dailyWellnessDao().all()
             )
         )
     }
@@ -142,6 +147,14 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     ): Long = workoutRepository.addSet(sessionId, exerciseName, reps, weightKg, loggedAt)
     suspend fun finishWorkout(sessionId: Long, endedAt: Long) =
         workoutRepository.finish(sessionId, endedAt)
+    fun dailyWellness(date: LocalDate): Flow<DailyWellnessEntity?> =
+        dailyWellnessRepository.forDate(date)
+    suspend fun recordSleep(date: LocalDate, minutes: Int, updatedAt: Long = System.currentTimeMillis()) =
+        dailyWellnessRepository.recordSleep(date, minutes, updatedAt)
+    suspend fun recordWalking(date: LocalDate, minutes: Int, updatedAt: Long = System.currentTimeMillis()) =
+        dailyWellnessRepository.recordWalking(date, minutes, updatedAt)
+    suspend fun activityCalendar(month: YearMonth, through: LocalDate = LocalDate.now()): List<ActivityDayUi> =
+        dailyWellnessRepository.activityCalendar(month, through)
 }
 
 data class FoodSearchUi(
@@ -558,6 +571,75 @@ class WorkoutRepository(private val db: AppDb) {
         status = session.status,
         sets = db.workoutSetDao().forSession(session.id)
     )
+}
+
+data class ActivityDayUi(
+    val date: LocalDate,
+    val activities: List<String>
+)
+
+class DailyWellnessRepository(private val db: AppDb) {
+    fun forDate(date: LocalDate): Flow<DailyWellnessEntity?> =
+        db.dailyWellnessDao().flowForDate(date.toString())
+
+    suspend fun recordSleep(date: LocalDate, minutes: Int, updatedAt: Long) {
+        require(minutes in 1..(24 * 60))
+        update(date, updatedAt) { it.copy(sleepMinutes = minutes) }
+    }
+
+    suspend fun recordWalking(date: LocalDate, minutes: Int, updatedAt: Long) {
+        require(minutes in 1..(24 * 60))
+        update(date, updatedAt) { it.copy(walkMinutes = minutes) }
+    }
+
+    suspend fun activityCalendar(month: YearMonth, through: LocalDate): List<ActivityDayUi> {
+        require(YearMonth.from(through) == month)
+        val firstDay = month.atDay(1)
+        val start = firstDay.toEpochDay()
+        val end = through.toEpochDay()
+        val startDate = firstDay.toString()
+        val endDate = through.toString()
+        val mealDays = db.mealDao().daysWithMeals(start, end).map { LocalDate.ofEpochDay(it) }.toSet()
+        val waterDays = db.waterDao().datesWithEntries(startDate, endDate).toSet()
+        val fastingDays = (
+            db.fastSessionDao().datesWithSessions(startDate, endDate) +
+                db.fastDayLogDao().datesWithLogs(startDate, endDate)
+            ).toSet()
+        val zone = ZoneId.systemDefault()
+        val workoutStart = firstDay.atStartOfDay(zone).toInstant().toEpochMilli()
+        val workoutEnd = through.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli()
+        val workoutDays = db.workoutSessionDao().startTimesBetween(workoutStart, workoutEnd)
+            .map { java.time.Instant.ofEpochMilli(it).atZone(zone).toLocalDate() }
+            .toSet()
+        val wellnessByDate = db.dailyWellnessDao().forRange(startDate, endDate).associateBy { it.localDate }
+
+        return (1..through.dayOfMonth).map { dayOfMonth ->
+            val date = month.atDay(dayOfMonth)
+            val wellness = wellnessByDate[date.toString()]
+            val activities = buildList {
+                if (date in mealDays) add("أكل")
+                if (date.toString() in waterDays) add("مياه")
+                if (date.toString() in fastingDays) add("صيام")
+                if (date in workoutDays) add("جيم")
+                if (wellness?.sleepMinutes != null) add("نوم")
+                if (wellness?.walkMinutes != null) add("مشي")
+            }
+            ActivityDayUi(date, activities)
+        }
+    }
+
+    private suspend fun update(
+        date: LocalDate,
+        updatedAt: Long,
+        change: (DailyWellnessEntity) -> DailyWellnessEntity
+    ) {
+        require(updatedAt >= 0L)
+        db.withTransaction {
+            val current = db.dailyWellnessDao().getForDate(date.toString())
+                ?: DailyWellnessEntity(localDate = date.toString(), updatedAt = updatedAt)
+            db.dailyWellnessDao().upsert(change(current).copy(updatedAt = updatedAt))
+        }
+    }
 }
 
 data class WaterEntryUi(

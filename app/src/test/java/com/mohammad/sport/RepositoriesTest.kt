@@ -6,9 +6,18 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.mohammad.sport.data.AppDb
 import com.mohammad.sport.data.Backup
+import com.mohammad.sport.data.BackupFile
+import com.mohammad.sport.data.DailyWellnessEntity
+import com.mohammad.sport.data.DailyWellnessDto
+import com.mohammad.sport.data.FastDayLogEntity
+import com.mohammad.sport.data.FastSessionEntity
+import com.mohammad.sport.data.MealEntryEntity
 import com.mohammad.sport.data.OffProductEntity
 import com.mohammad.sport.data.UsdaFoodEntity
+import com.mohammad.sport.data.WaterEntryEntity
+import com.mohammad.sport.data.WorkoutSessionEntity
 import com.mohammad.sport.data.repo.BarcodeRepository
+import com.mohammad.sport.data.repo.DailyWellnessRepository
 import com.mohammad.sport.data.repo.FastingRepository
 import com.mohammad.sport.data.repo.FoodSearchRepository
 import com.mohammad.sport.data.repo.RecipeRepository
@@ -18,6 +27,8 @@ import com.mohammad.sport.domain.Recipe
 import com.mohammad.sport.domain.RecipeIngredient
 import com.mohammad.sport.domain.RecipeNutritionPer100g
 import java.time.LocalDate
+import java.time.YearMonth
+import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -268,6 +279,77 @@ class RepositoriesTest {
         assertThrows(IllegalArgumentException::class.java) {
             runBlocking { repository.addSet(sessionId, "ضغط صدر", 5, 40.0, 15L) }
         }
+    }
+
+    @Test
+    fun dailyWellnessPreservesSleepAndWalkingAndBuildsActivityCalendar() = runBlocking {
+        val date = LocalDate.of(2026, 12, 17)
+        val repository = DailyWellnessRepository(db)
+        repository.recordSleep(date, minutes = 420, updatedAt = 10L)
+        repository.recordWalking(date, minutes = 35, updatedAt = 11L)
+
+        assertEquals(
+            DailyWellnessEntity(date.toString(), sleepMinutes = 420, walkMinutes = 35, updatedAt = 11L),
+            db.dailyWellnessDao().getForDate(date.toString())
+        )
+
+        db.mealDao().insert(MealEntryEntity("meal", date.toEpochDay(), "LUNCH", "food", 100.0, 1L))
+        db.waterDao().insert(WaterEntryEntity(ts = 2L, localDate = date.toString(), amountMl = 250))
+        db.fastSessionDao().insert(
+            FastSessionEntity(startedAt = 3L, expectedEnd = 4L, status = "completed", localDate = date.toString())
+        )
+        db.fastDayLogDao().upsert(
+            FastDayLogEntity(
+                hijriDate = "1448-06-07",
+                gregorianDate = date.toString(),
+                offsetUsed = 0,
+                status = "completed",
+                updatedAt = 5L
+            )
+        )
+        db.workoutSessionDao().insert(
+            WorkoutSessionEntity(
+                name = "تمرين",
+                startedAt = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli(),
+                status = "completed"
+            )
+        )
+
+        val activityDay = repository.activityCalendar(YearMonth.from(date), date).last()
+        assertEquals(listOf("أكل", "مياه", "صيام", "جيم", "نوم", "مشي"), activityDay.activities)
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.recordSleep(date, minutes = 0, updatedAt = 12L) }
+        }
+        Unit
+    }
+
+    @Test
+    fun wellnessBackupRoundTripPreservesValuesAndRejectsInvalidDurations() = runBlocking {
+        val saved = DailyWellnessEntity(
+            localDate = "2026-12-17",
+            sleepMinutes = 420,
+            walkMinutes = 35,
+            updatedAt = 11L
+        )
+        val backup = Backup.build(
+            now = 12L,
+            profile = null,
+            foods = emptyList(),
+            meals = emptyList(),
+            weights = emptyList(),
+            dailyWellness = listOf(saved)
+        )
+        Backup.restore(db, Backup.encode(backup))
+        assertEquals(saved, db.dailyWellnessDao().getForDate(saved.localDate))
+
+        val invalid = BackupFile(
+            schema = Backup.backupFormatVersion,
+            dailyWellness = listOf(DailyWellnessDto("2026-12-18", walkMinutes = 0, updatedAt = 12L))
+        )
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { Backup.restore(db, Backup.encode(invalid)) }
+        }
+        Unit
     }
 
     @Test

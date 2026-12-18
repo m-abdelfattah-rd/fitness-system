@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.PlayArrow
@@ -95,6 +96,12 @@ private fun AppHome(vm: AppViewModel) {
                     label = { Text("تمارين") }
                 )
                 NavigationBarItem(
+                    selected = tab == "progress",
+                    onClick = { tab = "progress" },
+                    icon = { Icon(Icons.Default.DateRange, contentDescription = null) },
+                    label = { Text("متابعة") }
+                )
+                NavigationBarItem(
                     selected = tab == "backup",
                     onClick = { tab = "backup" },
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
@@ -111,6 +118,7 @@ private fun AppHome(vm: AppViewModel) {
                 "exercises" -> ExerciseLibraryScreen { tab = "gym" }
                 "gym" -> GymWorkoutScreen(vm) { tab = "exercises" }
                 "recipes" -> RecipesScreen(vm) { tab = "today" }
+                "progress" -> ProgressScreen(vm)
                 else -> BackupScreen(vm)
             }
         }

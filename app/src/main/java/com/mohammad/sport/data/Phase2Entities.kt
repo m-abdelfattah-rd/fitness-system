@@ -248,3 +248,11 @@ data class WorkoutSetEntity(
     @ColumnInfo(name = "weight_kg") val weightKg: Double,
     @ColumnInfo(name = "logged_at") val loggedAt: Long
 )
+
+@Entity(tableName = "daily_wellness")
+data class DailyWellnessEntity(
+    @PrimaryKey @ColumnInfo(name = "local_date") val localDate: String,
+    @ColumnInfo(name = "sleep_minutes") val sleepMinutes: Int? = null,
+    @ColumnInfo(name = "walk_minutes") val walkMinutes: Int? = null,
+    @ColumnInfo(name = "updated_at") val updatedAt: Long
+)

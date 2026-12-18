@@ -30,9 +30,10 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         FastSessionEntity::class,
         FastDayLogEntity::class,
         WorkoutSessionEntity::class,
-        WorkoutSetEntity::class
+        WorkoutSetEntity::class,
+        DailyWellnessEntity::class
     ],
-    version = 4,
+    version = 5,
     exportSchema = true
 )
 @TypeConverters(FoodConverters::class)
@@ -54,6 +55,7 @@ abstract class AppDb : RoomDatabase() {
     abstract fun fastDayLogDao(): FastDayLogDao
     abstract fun workoutSessionDao(): WorkoutSessionDao
     abstract fun workoutSetDao(): WorkoutSetDao
+    abstract fun dailyWellnessDao(): DailyWellnessDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -331,6 +333,20 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TABLE daily_wellness (
+                        local_date TEXT NOT NULL,
+                        sleep_minutes INTEGER,
+                        walk_minutes INTEGER,
+                        updated_at INTEGER NOT NULL,
+                        PRIMARY KEY(local_date)
+                    )""".trimIndent()
+                )
+            }
+        }
+
         internal val ftsSyncCallback = object : RoomDatabase.Callback() {
             override fun onOpen(db: SupportSQLiteDatabase) {
                 ensureFtsSyncTriggers(db, "off_product", "off_product_fts", listOf("name", "brand"))
@@ -391,7 +407,7 @@ abstract class AppDb : RoomDatabase() {
                 context.applicationContext,
                 AppDb::class.java,
                 "sport.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .addCallback(ftsSyncCallback)
                 .build().also { instance = it }
         }
