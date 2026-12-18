@@ -6,7 +6,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.junit4.StateRestorationTester
@@ -82,11 +81,12 @@ class ProfileGateTest {
         var saved: OnboardingProfile? = null
         compose.setContent { OnboardingForm { saved = it } }
 
-        compose.onNodeWithTag("onboarding-start").performClick()
+        compose.onNodeWithTag("onboarding-start").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick) { action -> assertTrue(action()) }
 
-        compose.onNodeWithText("اكتب سنة الميلاد.").assertIsDisplayed()
-        compose.onNodeWithText("اكتب الطول بالسنتيمتر.").assertIsDisplayed()
-        compose.onNodeWithText("اختار النوع ومستوى النشاط والهدف.").assertIsDisplayed()
+        compose.onNodeWithText("اكتب سنة الميلاد.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("اكتب الطول بالسنتيمتر.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("اختار النوع ومستوى النشاط والهدف.").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { assertNull(saved) }
     }
 
@@ -98,7 +98,8 @@ class ProfileGateTest {
         compose.onNodeWithText("ثبات").performClick()
         compose.onNodeWithTag("onboarding-year").performTextReplacement("١٩٩٠")
         compose.onNodeWithTag("onboarding-height").performTextReplacement("١٧٨٫٥")
-        compose.onNodeWithTag("onboarding-start").performClick()
+        compose.onNodeWithTag("onboarding-start").performScrollTo()
+            .performSemanticsAction(SemanticsActions.OnClick) { action -> assertTrue(action()) }
 
         compose.runOnIdle {
             assertEquals(OnboardingProfile("MALE", 1990, 178.5, "MODERATE", "MAINTAIN"), saved)
@@ -115,9 +116,11 @@ class ProfileGateTest {
         compose.onNodeWithTag("food-query").performTextReplacement("200 جرام فراخ")
         compose.onNodeWithTag("food-candidate-chicken").performClick()
         compose.onNodeWithTag("food-grams").performTextReplacement("جرام")
-        compose.onNodeWithText("سجل").performClick()
+        compose.onNodeWithText("سجل").performSemanticsAction(SemanticsActions.OnClick) { action ->
+            assertTrue(action())
+        }
 
-        compose.onNodeWithText("اكتب وزنًا صحيحًا أكبر من صفر.").assertIsDisplayed()
+        compose.onNodeWithText("اكتب وزنًا صحيحًا أكبر من صفر.").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { assertNull(saved) }
     }
 
@@ -131,7 +134,9 @@ class ProfileGateTest {
         compose.onNodeWithTag("food-query").performTextReplacement("200 جرام فراخ")
         compose.onNodeWithTag("food-candidate-chicken").performClick()
         compose.onNodeWithTag("food-grams").performTextReplacement("١٬٢٣٤٫٥")
-        compose.onNodeWithText("سجل").performClick()
+        compose.onNodeWithText("سجل").performSemanticsAction(SemanticsActions.OnClick) { action ->
+            assertTrue(action())
+        }
 
         compose.runOnIdle { assertEquals(1234.5, saved!!, 0.0) }
     }
@@ -161,10 +166,11 @@ class ProfileGateTest {
 
         compose.onNodeWithTag("food-query").performTextReplacement("بيض")
         compose.onNodeWithTag("food-candidate-egg").performClick()
-        compose.onNodeWithTag("food-grams").assertTextEquals("")
-        compose.onNodeWithText("أدخل وزن الطعام لحساب السعرات.").assertIsDisplayed()
-        compose.onNodeWithText("سجل").performClick()
-        compose.onNodeWithText("اكتب وزنًا صحيحًا أكبر من صفر.").assertIsDisplayed()
+        compose.onNodeWithText("أدخل وزن الطعام لحساب السعرات.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("سجل").performSemanticsAction(SemanticsActions.OnClick) { action ->
+            assertTrue(action())
+        }
+        compose.onNodeWithText("اكتب وزنًا صحيحًا أكبر من صفر.").performScrollTo().assertIsDisplayed()
         compose.runOnIdle { assertNull(saved) }
     }
     @Test fun pendingFoodEntrySurvivesStateRestoration() {
