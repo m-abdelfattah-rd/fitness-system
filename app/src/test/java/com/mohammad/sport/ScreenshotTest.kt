@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.mohammad.sport.data.FoodCatalog
+import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.ui.AddFoodContent
 import com.mohammad.sport.ui.AddFoodForm
 import com.mohammad.sport.ui.AddFoodState
@@ -29,12 +30,14 @@ import com.mohammad.sport.ui.TodayContent
 import com.mohammad.sport.ui.TodayState
 import com.mohammad.sport.ui.WeightContent
 import com.mohammad.sport.ui.WeightState
+import com.mohammad.sport.ui.WaterTrackerContent
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalDate
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -180,6 +183,32 @@ class ScreenshotTest {
         BackupContent(
             state = BackupState("فشل التصدير: فتح ملف الحفظ رجع فاضي", isError = true),
             onExport = {}, onImport = {}
+        )
+    }
+    @Test
+    fun waterTracker() = shot("18-water-tracker") {
+        val today = LocalDate.of(2026, 12, 18)
+        WaterTrackerContent(
+            date = today,
+            today = today,
+            entries = listOf(
+                WaterEntryUi(1L, today.toString(), 10_000L, 250, "quick"),
+                WaterEntryUi(2L, today.toString(), 20_000L, 500, "quick")
+            ),
+            goalMl = 2_800,
+            isComputedGoal = true,
+            error = null,
+            showHistory = false,
+            historyPeriod = "week",
+            history = emptyList(),
+            onBack = {},
+            onToggleHistory = {},
+            onHistoryPeriod = {},
+            onSelectDate = {},
+            onAdd = { _, _ -> 3L },
+            onUndo = {},
+            onDelete = {},
+            onSetGoal = {}
         )
     }
 

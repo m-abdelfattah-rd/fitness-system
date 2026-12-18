@@ -27,6 +27,8 @@ import com.mohammad.sport.domain.Recipe
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
 
 class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)) {
     private val usualMeals = UsualMealStore(context.applicationContext, db)
@@ -108,12 +110,25 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     suspend fun recipe(id: Long): RecipeDetailsUi? = recipeRepository.get(id)
     suspend fun deleteRecipe(id: Long) = recipeRepository.delete(id)
     fun waterEntries(date: LocalDate): Flow<List<WaterEntryUi>> = waterRepository.entriesForDate(date)
-    suspend fun logWater(date: LocalDate, amountMl: Int, timestamp: Long, source: String = "quick"): Long =
-        waterRepository.log(date, amountMl, timestamp, source)
+    suspend fun logWater(amountMl: Int, timestamp: Long, source: String = "quick"): Long =
+        waterRepository.log(amountMl, timestamp, source)
+    suspend fun deleteWaterEntry(id: Long) = waterRepository.remove(id)
     suspend fun waterGoal(date: LocalDate): WaterGoalUi? = waterRepository.goal(date)
     suspend fun setWaterGoal(date: LocalDate, amountMl: Int): Long = waterRepository.setGoal(date, amountMl)
     suspend fun fastProtocols(): List<FastProtocolUi> = fastingRepository.protocols()
     suspend fun activeFast(): FastSessionUi? = fastingRepository.activeSession()
+    suspend fun fastDayLog(hijriDate: String): FastDayLogEntity? = fastingRepository.dayLog(hijriDate)
+    suspend fun saveFastDayLog(
+        hijriDate: String,
+        gregorianDate: LocalDate,
+        offsetUsed: Int,
+        status: String,
+        isRamadan: Boolean,
+        note: String?,
+        updatedAt: Long
+    ) = fastingRepository.recordDay(
+        hijriDate, gregorianDate, offsetUsed, status, isRamadan, note, updatedAt
+    )
     suspend fun startFast(protocolId: Long?, startedAt: Long, expectedEnd: Long, date: LocalDate): Long =
         fastingRepository.start(protocolId, startedAt, expectedEnd, date)
     suspend fun finishFast(id: Long, endedAt: Long, reason: String? = null) =
@@ -333,10 +348,11 @@ class WaterRepository(private val db: AppDb) {
             rows.map { WaterEntryUi(it.id, it.localDate, it.ts, it.amountMl, it.source) }
         }
 
-    suspend fun log(date: LocalDate, amountMl: Int, timestamp: Long, source: String = "quick"): Long {
+    suspend fun log(amountMl: Int, timestamp: Long, source: String = "quick"): Long {
         require(amountMl in 10..2000 && timestamp >= 0L && source.isNotBlank())
+        val localDate = Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault()).toLocalDate()
         return db.waterDao().insert(
-            WaterEntryEntity(ts = timestamp, localDate = date.toString(), amountMl = amountMl, source = source)
+            WaterEntryEntity(ts = timestamp, localDate = localDate.toString(), amountMl = amountMl, source = source)
         )
     }
 
@@ -347,7 +363,7 @@ class WaterRepository(private val db: AppDb) {
     }
 
     suspend fun setGoal(date: LocalDate, goalMl: Int): Long {
-        require(goalMl in 100..10_000)
+        require(goalMl in 500..6_000 && goalMl % 250 == 0)
         return db.waterDao().insertGoal(WaterGoalEntity(goalMl = goalMl, effectiveFrom = date.toString()))
     }
 }
@@ -387,13 +403,36 @@ class FastingRepository(private val db: AppDb) {
             val active = requireNotNull(db.fastSessionDao().active()) { "No active fasting session" }
             require(active.id == id) { "Session is not active" }
             require(endedAt >= active.startedAt) { "End precedes session start" }
-            check(db.fastSessionDao().finish(id, endedAt, "completed", reason) == 1) {
+            val status = if (endedAt >= active.expectedEnd) "completed" else "ended_early"
+            check(db.fastSessionDao().finish(id, endedAt, status, reason) == 1) {
                 "Fasting session was not updated"
             }
         }
     }
 
-    suspend fun recordDay(log: FastDayLogEntity) = db.fastDayLogDao().upsert(log)
+    suspend fun recordDay(
+        hijriDate: String,
+        gregorianDate: LocalDate,
+        offsetUsed: Int,
+        status: String,
+        isRamadan: Boolean,
+        note: String?,
+        updatedAt: Long
+    ) {
+        require(offsetUsed in -2..2 && status in setOf("fasted", "not_fasted", "makeup", "planned"))
+        db.fastDayLogDao().upsert(
+            FastDayLogEntity(
+                hijriDate = hijriDate,
+                gregorianDate = gregorianDate.toString(),
+                offsetUsed = offsetUsed,
+                status = status,
+                isRamadan = if (isRamadan) 1 else 0,
+                note = note?.takeIf(String::isNotBlank),
+                updatedAt = updatedAt
+            )
+        )
+    }
+    suspend fun dayLog(hijriDate: String): FastDayLogEntity? = db.fastDayLogDao().get(hijriDate)
 
     private fun FastSessionEntity.toUi() = FastSessionUi(
         id = id,

@@ -27,6 +27,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -92,7 +93,9 @@ fun TodayContent(
     state: TodayState,
     onAddUsual: () -> Unit = {},
     onSaveUsual: (String) -> Unit = {},
-    onDelete: (String) -> Unit
+    onDelete: (String) -> Unit,
+    onWater: () -> Unit = {},
+    onFasting: () -> Unit = {}
 ) {
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
@@ -114,6 +117,21 @@ fun TodayContent(
                 MacroCard("بروتين", state.proteinG, state.targetProteinG, Modifier.weight(1f))
                 MacroCard("كارب", state.carbsG, state.targetCarbsG, Modifier.weight(1f))
                 MacroCard("دهون", state.fatG, state.targetFatG, Modifier.weight(1f))
+            }
+        }
+        item {
+            Card(Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("متابعة يومك", style = MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(onClick = onWater, modifier = Modifier.weight(1f).testTag("open-water")) {
+                            Text("الماء")
+                        }
+                        OutlinedButton(onClick = onFasting, modifier = Modifier.weight(1f).testTag("open-fasting")) {
+                            Text("الصيام")
+                        }
+                    }
+                }
             }
         }
         if (state.showUsualMeal) {

@@ -16,6 +16,7 @@ import com.mohammad.sport.domain.Recipe
 import com.mohammad.sport.domain.RecipeIngredient
 import com.mohammad.sport.domain.RecipeNutritionPer100g
 import java.time.LocalDate
+import java.time.ZoneId
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -180,15 +181,32 @@ class RepositoriesTest {
     fun waterRepositoryPersistsDatedEntriesAndGoals() = runBlocking {
         val repository = WaterRepository(db)
         val date = LocalDate.of(2026, 12, 17)
-        repository.log(date, amountMl = 250, timestamp = 99L)
-        repository.setGoal(date, 2200)
+        val timestamp = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        repository.log(amountMl = 250, timestamp = timestamp)
+        repository.setGoal(date, 2250)
 
         assertEquals(250, db.waterDao().entriesForDate(date.toString()).sumOf { it.amountMl })
-        assertEquals(2200, repository.goal(date)?.goalMl)
+        assertEquals(2250, repository.goal(date)?.goalMl)
         assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { repository.log(date, amountMl = 0, timestamp = 100L) }
+            runBlocking { repository.log(amountMl = 0, timestamp = timestamp) }
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { repository.setGoal(date, 6010) }
         }
         Unit
+    }
+
+    @Test
+    fun waterUndoRemovesOnlyTheInsertedEntry() = runBlocking {
+        val repository = WaterRepository(db)
+        val date = LocalDate.of(2026, 12, 17)
+        val timestamp = date.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val firstId = repository.log(amountMl = 250, timestamp = timestamp)
+        repository.log(amountMl = 500, timestamp = timestamp + 1)
+
+        repository.remove(firstId)
+
+        assertEquals(listOf(500), db.waterDao().entriesForDate(date.toString()).map { it.amountMl })
     }
 
     @Test
@@ -205,5 +223,21 @@ class RepositoriesTest {
 
         repository.finish(firstId, endedAt = 200L)
         assertNull(repository.activeSession())
+    }
+
+    @Test
+    fun fastingRepositoryMarksEarlyFinishAndCompletionCorrectly() = runBlocking {
+        val repository = FastingRepository(db)
+        val date = LocalDate.of(2026, 12, 17)
+        val earlyId = repository.start(null, 100L, 200L, date)
+        repository.finish(earlyId, endedAt = 150L, reason = "travel")
+        val early = db.fastSessionDao().forDate(date.toString()).single()
+        assertEquals("ended_early", early.status)
+        assertEquals("travel", early.endReason)
+
+        val completedId = repository.start(null, 300L, 400L, date)
+        repository.finish(completedId, endedAt = 400L)
+        val completed = db.fastSessionDao().forDate(date.toString()).first()
+        assertEquals("completed", completed.status)
     }
 }

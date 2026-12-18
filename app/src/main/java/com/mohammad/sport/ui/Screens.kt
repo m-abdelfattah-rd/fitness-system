@@ -105,10 +105,16 @@ private fun AppHome(vm: AppViewModel) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
-                "today" -> TodayScreen(vm)
+                "today" -> TodayScreen(
+                    vm,
+                    onWater = { tab = "water" },
+                    onFasting = { tab = "fasting" }
+                )
                 "food" -> AddFoodScreen(vm)
                 "weight" -> WeightScreen(vm)
                 "exercises" -> ExerciseLibraryScreen()
+                "water" -> WaterTrackerScreen(vm) { tab = "today" }
+                "fasting" -> FastingScreen(vm) { tab = "today" }
                 else -> BackupScreen(vm)
             }
         }
@@ -162,7 +168,11 @@ fun OnboardingForm(onStart: (OnboardingState) -> Unit) {
 }
 
 @Composable
-fun TodayScreen(vm: AppViewModel) {
+fun TodayScreen(
+    vm: AppViewModel,
+    onWater: () -> Unit = {},
+    onFasting: () -> Unit = {}
+) {
     val profileLoad by vm.profileLoad.collectAsStateWithLifecycle()
     val meals by vm.meals.collectAsStateWithLifecycle()
     val foods by vm.foods.collectAsStateWithLifecycle()
@@ -219,8 +229,14 @@ fun TodayScreen(vm: AppViewModel) {
         usualMealNote = usualNote,
         usualMealOptions = MEAL_OPTIONS.filter { (key, _) -> meals.any { it.meal == key && it.dateEpochDay == day } }
     )
-    TodayContent(state, onAddUsual = vm::addUsualMeal,
-        onSaveUsual = { vm.rememberUsualMeal(day, it) }, onDelete = vm::deleteMeal)
+    TodayContent(
+        state,
+        onAddUsual = vm::addUsualMeal,
+        onSaveUsual = { vm.rememberUsualMeal(day, it) },
+        onDelete = vm::deleteMeal,
+        onWater = onWater,
+        onFasting = onFasting
+    )
 }
 
 @Composable

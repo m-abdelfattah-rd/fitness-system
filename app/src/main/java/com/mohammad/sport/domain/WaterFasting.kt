@@ -30,6 +30,16 @@ object WaterGoal {
         return total.roundToInt().coerceIn(1500, 4500)
     }
 
+    /**
+     * Goal to display: the saved goal wins; otherwise compute from the
+     * latest recorded weight (35 ml/kg, +500 training day, clamped).
+     * Returns null when there is no saved goal and no usable weight —
+     * callers must show no goal and ask, never a silent fixed default.
+     * The computed value is display-only until the user confirms it.
+     */
+    fun resolveGoalMl(savedGoalMl: Int?, latestWeightKg: Double?, trainingDay: Boolean = false): Int? =
+        savedGoalMl ?: latestWeightKg?.takeIf { it in 30.0..300.0 }?.let { goalMl(it, trainingDay) }
+
     /** Cups needed to reach goal with a given cup size (default 250 ml). */
     fun cupsForGoal(goalMl: Int, cupMl: Int = 250): Int {
         require(goalMl > 0 && cupMl > 0) { "goal/cup must be positive" }
