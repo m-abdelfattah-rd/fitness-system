@@ -141,7 +141,10 @@ class ProfileGateTest {
         compose.runOnIdle { assertEquals(1234.5, saved!!, 0.0) }
     }
 
-    @Test fun malformedFoodQuantityShowsCorrectionInsteadOfUsingDatasetPortion() {
+    // "1,5" is a decimal quantity, not an ambiguous one: LocalizedNumber reads a single
+    // comma followed by one or two digits as the decimal mark, so it means 1.5 grams.
+    // The thousands rule is untouched: a comma followed by three digits ("1,234") is 1234.
+    @Test fun commaDecimalFoodQuantityIsReadAsDecimal() {
         val foods = listOf(FoodEntity(id = "egg", nameAr = "بيض مسلوق", kcal100 = 155.0,
             protein100 = 13.0, carbs100 = 1.1, fat100 = 11.0))
         var saved: Double? = null
@@ -151,9 +154,7 @@ class ProfileGateTest {
 
         compose.onNodeWithTag("food-query").performTextReplacement("1,5 بيض")
 
-        compose.onNodeWithText("الكمية غير واضحة. استخدم الفاصلة للألوف والنقطة أو ٫ للعشري، أو احذف الرقم وأدخله بعد اختيار الطعام.")
-            .assertIsDisplayed()
-        compose.runOnIdle { assertNull(saved) }
+        compose.runOnIdle { assertEquals(1.5, saved!!, 0.0) }
     }
 
     @Test fun foodWithoutDatasetPortionRequiresUserWeight() {
