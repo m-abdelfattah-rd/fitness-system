@@ -215,7 +215,7 @@ fun TodayScreen(vm: AppViewModel, onRecipes: () -> Unit = {}) {
             MealRowUi(
                 id = e.id,
                 name = if (e.sourceType == "RECIPE") {
-                    e.nutritionFoodId?.removePrefix("recipe-name:") ?: "وصفة"
+                    f?.nameAr ?: "وصفة"
                 } else {
                     f?.nameAr ?: "صنف محذوف"
                 },
