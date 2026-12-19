@@ -44,6 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.UUID
+import com.mohammad.sport.ui.screens.LogWorkoutScreen
 import com.mohammad.sport.ui.theme.NavLabelStyle
 import com.mohammad.sport.ui.theme.SparkyColor
 import com.mohammad.sport.ui.theme.sparkyTabColors
@@ -289,7 +290,8 @@ private fun AppHome(vm: AppViewModel) {
                 }
                 "food" -> AddFoodScreen(vm)
                 "weight" -> WeightScreen(vm)
-                "exercises" -> ExerciseLibraryScreen()
+                "exercises" -> ExerciseLibraryScreen(onLogWorkout = { tab = "log-workout" })
+                "log-workout" -> LogWorkoutScreen(vm) { tab = "exercises" }
                 "water" -> WaterTrackerScreen(vm) { tab = "today" }
                 "fasting" -> FastingScreen(vm) { tab = "today" }
                 "assistant" -> {
