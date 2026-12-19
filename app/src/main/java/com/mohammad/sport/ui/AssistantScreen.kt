@@ -44,6 +44,9 @@ fun AssistantScreen(snapshot: AssistantSnapshot, laptopModel: LaptopModel? = nul
     fun ask(topic: AssistantTopic, prompt: String) {
         val (key, args) = Assistant.answer(topic, snapshot)
         var text = context.getString(resId(key), *args.toTypedArray())
+        val burned = args.getOrNull(3)?.toIntOrNull() ?: 0
+        if (key.startsWith("assistant_calories_") && burned > 0)
+            text += "\n" + context.getString(R.string.assistant_calories_burned, burned.toString())
         if (key.startsWith("assistant_calories_") && args.lastOrNull() == "1")
             text += "\n" + context.getString(R.string.assistant_incomplete)
         answer = Assistant.withOptionalModel(text, laptopModel, prompt)
