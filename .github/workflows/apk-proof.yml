@@ -169,9 +169,10 @@ jobs:
 
           tap_coords() {
             local want="$1"
-            python3 - "$want" <<'PYTAP'
+            printf '%s' "$want" > /tmp/want.txt
+            python3 - <<'PYTAP'
           import sys, re, xml.etree.ElementTree as ET
-          want = sys.argv[1]
+          want = open('/tmp/want.txt', encoding='utf-8').read().strip()
           try:
               tree = ET.parse('/tmp/ui.xml')
           except Exception:
@@ -206,9 +207,10 @@ jobs:
           tap_label_dry() {
             local want="$1"
             dump || return 1
-            python3 - "$want" <<'PYDRY'
+            printf '%s' "$want" > /tmp/want.txt
+            python3 - <<'PYDRY'
           import sys, xml.etree.ElementTree as ET
-          want = sys.argv[1]
+          want = open('/tmp/want.txt', encoding='utf-8').read().strip()
           try:
               tree = ET.parse('/tmp/ui.xml')
           except Exception:
