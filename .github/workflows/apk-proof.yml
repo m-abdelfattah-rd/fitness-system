@@ -3,6 +3,9 @@ name: apk-proof
 on:
   push:
     branches: [ main ]
+  pull_request:
+    paths:
+      - '.github/workflows/apk-proof.yml'
   workflow_dispatch:
 
 jobs:
