@@ -11,6 +11,8 @@ object Nutrition {
         else 10.0 * weightKg + 6.25 * heightCm - 5.0 * ageYears - 161.0
 
     fun activityFactor(activity: String): Double = when (activity) {
+        // Added by the calorie engine: zero activity means TDEE = BMR (SparkyFitness NONE = 1.0).
+        "NONE" -> 1.0
         "SEDENTARY" -> 1.2
         "LIGHT" -> 1.375
         "MODERATE" -> 1.55
