@@ -141,77 +141,96 @@ private fun NavLabel(text: String) {
     )
 }
 
+/**
+ * شريط التابات التسعة — مكوّن مستقل عشان يتلقط ويتشاف لوحده.
+ * كل تسمية سطر واحد (NavLabel) وبتلف بالـellipsis لو ضاقت، فمفيش كسر سطر
+ * حتى مع الخط العربي الجديد على عرض 411dp.
+ */
 @Composable
-private fun AppHome(vm: AppViewModel) {
-    var tab by rememberSaveable { mutableStateOf("today") }
-    Scaffold(
-        bottomBar = {
-            NavigationBar {
+fun AppNavBar(
+    selectedTab: String,
+    onSelect: (String) -> Unit,
+    onAssistantSelected: () -> Unit = {}
+) {
+    NavigationBar {
+
                 NavigationBarItem(
-                    selected = tab == "today",
-                    onClick = { tab = "today" },
+                    selected = selectedTab == "today",
+                    onClick = { onSelect("today") },
                     icon = { Icon(Icons.Default.Home, contentDescription = null) },
                     label = { NavLabel("اليوم") }
                 )
                 NavigationBarItem(
-                    selected = tab == "dashboard",
-                    onClick = { tab = "dashboard" },
+                    selected = selectedTab == "dashboard",
+                    onClick = { onSelect("dashboard") },
                     modifier = Modifier.testTag("dashboard-tab"),
                     icon = { Icon(Icons.Default.Star, contentDescription = null) },
                     label = { NavLabel("لوحة") }
                 )
                 NavigationBarItem(
-                    selected = tab == "diary",
-                    onClick = { tab = "diary" },
+                    selected = selectedTab == "diary",
+                    onClick = { onSelect("diary") },
                     modifier = Modifier.testTag("diary-tab"),
                     icon = { Icon(Icons.Default.List, contentDescription = null) },
                     label = { NavLabel("يوميات") }
                 )
                 NavigationBarItem(
-                    selected = tab == "goals",
-                    onClick = { tab = "goals" },
+                    selected = selectedTab == "goals",
+                    onClick = { onSelect("goals") },
                     modifier = Modifier.testTag("goals-tab"),
                     icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
                     label = { NavLabel("أهداف") }
                 )
                 NavigationBarItem(
-                    selected = tab == "food",
-                    onClick = { tab = "food" },
+                    selected = selectedTab == "food",
+                    onClick = { onSelect("food") },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     label = { NavLabel("أكل") }
                 )
                 NavigationBarItem(
-                    selected = tab == "weight",
-                    onClick = { tab = "weight" },
+                    selected = selectedTab == "weight",
+                    onClick = { onSelect("weight") },
                     icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
                     label = { NavLabel("الجسم") }
                 )
                 NavigationBarItem(
-                    selected = tab == "exercises",
-                    onClick = { tab = "exercises" },
+                    selected = selectedTab == "exercises",
+                    onClick = { onSelect("exercises") },
                     modifier = Modifier.testTag("exercise-tab"),
                     icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
                     label = { NavLabel("تمارين") }
                 )
                 // instinct: تاب المساعد — الشاشة والمنطق لمقعد muse-3، الربط هنا.
                 NavigationBarItem(
-                    selected = tab == "assistant",
+                    selected = selectedTab == "assistant",
                     onClick = {
-                        tab = "assistant"
-                        // call site: snapshot المساعد بيتجدد عند فتح التاب (الميه بتتقرأ دلوقتي)
-                        vm.refreshAssistantSnapshot()
+                        onSelect("assistant")
+                        // snapshot المساعد بيتجدد عند فتح التاب (الميه بتتقرأ دلوقتي)
+                        onAssistantSelected()
                     },
                     modifier = Modifier.testTag("assistant-tab"),
                     icon = { Icon(Icons.Default.Person, contentDescription = null) },
                     label = { NavLabel("مساعد") }
                 )
                 NavigationBarItem(
-                    selected = tab == "backup",
-                    onClick = { tab = "backup" },
+                    selected = selectedTab == "backup",
+                    onClick = { onSelect("backup") },
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                     label = { NavLabel("نسخ") }
                 )
-            }
+    }
+}
+
+@Composable
+private fun AppHome(vm: AppViewModel) {
+    var tab by rememberSaveable { mutableStateOf("today") }
+    Scaffold(
+        bottomBar = {
+            AppNavBar(
+                selectedTab = tab,
+                onSelect = { tab = it },
+                onAssistantSelected = vm::refreshAssistantSnapshot
+            )
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
@@ -420,7 +439,7 @@ fun AddFoodForm(
     val state = AddFoodState(
         query = query,
         candidates = candidates.map {
-            CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams?.toInt(),
+            CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams.toInt(),
                 it.food.sourceLabel, it.food.kcal100, it.grams)
         },
         selected = if (sel == null) null else SelectedFoodUi(
@@ -444,7 +463,7 @@ fun AddFoodForm(
         onQuery = { query = it; selectedFoodId = null },
         onPick = { c ->
             selectedFoodId = c.id
-            grams = c.exactGrams?.let { foodNumber(it) } ?: ""
+            grams = foodNumber(c.exactGrams)
             if (!mealPickedManually) meal = suggestedMeal()
         },
         onGrams = { grams = it },
