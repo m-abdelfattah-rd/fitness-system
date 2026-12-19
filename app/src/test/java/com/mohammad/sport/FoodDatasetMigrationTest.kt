@@ -78,7 +78,8 @@ class FoodDatasetMigrationTest {
                 AppDb.MIGRATION_1_2,
                 AppDb.MIGRATION_2_3,
                 AppDb.MIGRATION_3_4,
-                AppDb.MIGRATION_4_5
+                AppDb.MIGRATION_4_5,
+                AppDb.MIGRATION_5_6
             ).build()
         try {
             assertEquals(6, db.mealDao().all().size)
@@ -93,11 +94,11 @@ class FoodDatasetMigrationTest {
             val actualTables = tableNames(db)
             assertTrue(expectedTables.all { it in actualTables })
             assertFalse("hijri_offset" in actualTables)
-            // AppDb is version 5: the v1 -> v5 chain must land on user_version 5
-            // with daily_wellness (MIGRATION_4_5) matching DailyWellnessEntity.
-            assertEquals(5, userVersion(db))
+            // AppDb is version 6: the v1 -> v6 chain must land on user_version 6
+            // with daily_wellness (MIGRATION_4_5 + 5_6 steps) matching the entity.
+            assertEquals(6, userVersion(db))
             assertEquals(
-                setOf("local_date", "sleep_minutes", "walk_minutes", "updated_at"),
+                setOf("local_date", "sleep_minutes", "walk_minutes", "steps", "updated_at"),
                 tableColumns(db, "daily_wellness")
             )
             assertEquals(setOf("local_date", "updated_at"), notNullColumns(db, "daily_wellness"))

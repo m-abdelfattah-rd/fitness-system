@@ -67,7 +67,8 @@ data class DailyWellnessDto(
     val localDate: String,
     val sleepMinutes: Int? = null,
     val walkMinutes: Int? = null,
-    val updatedAt: Long
+    val updatedAt: Long,
+    val steps: Long? = null
 )
 
 @Serializable
@@ -160,7 +161,7 @@ object Backup {
         datasetVersion = datasetVersion,
         usualMeal = usualMeal,
         dailyWellness = dailyWellness.map {
-            DailyWellnessDto(it.localDate, it.sleepMinutes, it.walkMinutes, it.updatedAt)
+            DailyWellnessDto(it.localDate, it.sleepMinutes, it.walkMinutes, it.updatedAt, it.steps)
         },
         profile = profile?.let {
             ProfileDto(it.sex, it.birthYear, it.heightCm, it.activity, it.goal, it.targetKcalOverride)
@@ -202,8 +203,9 @@ object Backup {
         LocalDate.parse(dto.localDate)
         require(dto.sleepMinutes == null || dto.sleepMinutes in 1..(24 * 60))
         require(dto.walkMinutes == null || dto.walkMinutes in 1..(24 * 60))
-        require(dto.sleepMinutes != null || dto.walkMinutes != null)
+        require(dto.steps == null || dto.steps in 0..200_000L)
+        require(dto.sleepMinutes != null || dto.walkMinutes != null || dto.steps != null)
         require(dto.updatedAt >= 0L)
-        return DailyWellnessEntity(dto.localDate, dto.sleepMinutes, dto.walkMinutes, dto.updatedAt)
+        return DailyWellnessEntity(dto.localDate, dto.sleepMinutes, dto.walkMinutes, dto.steps, dto.updatedAt)
     }
 }

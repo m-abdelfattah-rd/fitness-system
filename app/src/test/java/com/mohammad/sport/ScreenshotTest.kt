@@ -48,7 +48,7 @@ class ScreenshotTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
+    private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit): Unit {
         compose.setContent { MaterialTheme { content() } }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
