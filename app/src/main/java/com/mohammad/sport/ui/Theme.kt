@@ -1,9 +1,12 @@
 package com.mohammad.sport.ui
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 
 private val Light = lightColorScheme(
@@ -24,6 +27,16 @@ fun SportTheme(content: @Composable () -> Unit) {
         // الوضع الغامق هو الافتراضي في التطبيق (طلب المستخدم: شكل MyFitnessPal Premium)،
         // مش مربوط بإعداد النظام — الإيموليتور كان فاتح فكل الشاشات كانت بتطلع فاتحة.
         colorScheme = Dark,
-        content = content
-    )
+    ) {
+        // الخلفية لازم تترسم من الثيم نفسه، مش من إعداد النافذة:
+        // شاشة البداية (قبل ما البروفايل يتسجل) وأي محتوى بره الـScaffold كان بيطلع على
+        // خلفية النافذة البيضا، فالنص الفاتح يبان باهت. ونفس السبب كان بيخلي صور
+        // Roborazzi تطلع على خلفية بيضا ورا الكروت الغامقة.
+        Surface(
+            color = MaterialTheme.colorScheme.background,
+            modifier = Modifier.fillMaxSize()
+        ) {
+            content()
+        }
+    }
 }
