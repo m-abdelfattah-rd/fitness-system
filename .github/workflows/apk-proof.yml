@@ -3,7 +3,6 @@ name: apk-proof
 on:
   push:
     branches: [ main ]
-  # PR كمان: اللقطات بتتولد من الـPR من غير ما نحتاج push على main.
   pull_request:
   workflow_dispatch:
 
@@ -56,12 +55,13 @@ jobs:
       - name: Assemble debug APK only (no tests)
         run: gradle :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Boot emulator, install, launch, screenshot every tab
-        timeout-minutes: 25
+      - name: Boot emulator, install, launch, screenshot every screen
+        timeout-minutes: 30
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          set +e
           ev="$PWD/app/build/apk-proof"
-          mkdir -p "$ev"
+          rm -rf "$ev"; mkdir -p "$ev"
           image="system-images;android-34;default;x86_64"
           export ANDROID_USER_HOME="$RUNNER_TEMP/fitness-android"
           export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
@@ -96,34 +96,83 @@ jobs:
           adb shell settings get global airplane_mode_on | tee "$ev/airplane-mode.txt"
           adb install -r app/build/outputs/apk/debug/app-debug.apk | tee "$ev/install.txt"
           adb shell pm path com.mohammad.sport | tee "$ev/installed-app.txt"
-          adb shell am start -W -n com.mohammad.sport/.MainActivity | tee "$ev/launch.txt"
-          sleep 10
-          shot() {
-            name="$1"
-            adb exec-out screencap -p > "$ev/$name.png" || true
-            adb shell uiautomator dump "/sdcard/$name.xml" > /dev/null 2>&1 || true
-            adb pull "/sdcard/$name.xml" "$ev/$name.xml" > /dev/null 2>&1 || true
+          PKG=com.mohammad.sport
+          last_hash=""
+          misses="$ev/misses.txt"
+          : > "$misses"
+
+          miss() { echo "$1 :: $2" | tee -a "$misses"; }
+
+          fg() {
+            adb shell dumpsys activity activities 2>/dev/null \
+              | grep -m1 -E 'mResumedActivity|topResumedActivity' | grep -q "$PKG"
           }
-          shot tab-launch
-          tap_text() {
-            want="$1"
-            adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
-            adb pull /sdcard/ui.xml /tmp/ui.xml > /dev/null 2>&1 || true
-            coords=$(python3 - "$want" <<'PYTAP'
+
+          ensure_app() {
+            fg && return 0
+            for _ in 1 2 3; do
+              adb shell am start -W -n "$PKG/.MainActivity" >/dev/null 2>&1 || true
+              sleep 3
+              fg && return 0
+            done
+            return 1
+          }
+
+          dump() {
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
+            adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
+            test -s /tmp/ui.xml
+          }
+
+          settle() {
+            local prev="" cur=""
+            for _ in $(seq 1 10); do
+              dump || true
+              cur=$(md5sum /tmp/ui.xml 2>/dev/null | cut -d' ' -f1)
+              if [ -n "$cur" ] && [ "$cur" = "$prev" ]; then sleep 1.5; return 0; fi
+              prev="$cur"
+              sleep 0.7
+            done
+            sleep 1.5
+          }
+
+          # tap the centre of the node whose text or content-desc equals/contains <text>.
+          # uiautomator can return an empty or stale dump right after a screen change, so the
+          # lookup is retried before it is called a miss.
+          tap_label() {
+            local want="$1"
+            local attempt coords
+            for attempt in 1 2 3; do
+              dump || true
+              coords=$(tap_coords "$want")
+              if [ -n "$coords" ]; then
+                adb shell input tap $coords
+                settle
+                return 0
+              fi
+              sleep 1
+            done
+            return 1
+          }
+
+          tap_coords() {
+            local want="$1"
+            python3 - "$want" <<'PYTAP'
           import sys, re, xml.etree.ElementTree as ET
           want = sys.argv[1]
           try:
               tree = ET.parse('/tmp/ui.xml')
           except Exception:
               print(""); raise SystemExit
-          best = None
+          exact = None; partial = None
           for node in tree.iter('node'):
               txt = (node.get('text') or '').strip()
               desc = (node.get('content-desc') or '').strip()
               if txt == want or desc == want:
-                  best = node; break
-              if best is None and (want in txt or want in desc):
-                  best = node
+                  exact = node; break
+              if partial is None and (want in txt or want in desc):
+                  partial = node
+          best = exact or partial
           if best is None:
               print(""); raise SystemExit
           m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', best.get('bounds') or '')
@@ -131,144 +180,212 @@ jobs:
               print(""); raise SystemExit
           print(f"{(int(m.group(1))+int(m.group(3)))//2} {(int(m.group(2))+int(m.group(4)))//2}")
           PYTAP
-          )
-            if [ -n "$coords" ]; then adb shell input tap $coords; return 0; fi
+          }
+
+          wait_label() {
+            local want="$1" tries="${2:-8}"
+            for _ in $(seq 1 "$tries"); do
+              if tap_label_dry "$want"; then return 0; fi
+              sleep 1
+            done
             return 1
           }
-          tap_text "يلا نبدأ" || adb shell input tap 450 1090
-          sleep 5
-          shot tab-today-empty
-          # الحالة الفاضية: لوحة/يوميات/أهداف قبل تسجيل أي وزن
-          tap_text "لوحة" || adb shell input tap 300 1640
+
+          tap_label_dry() {
+            local want="$1"
+            dump || return 1
+            python3 - "$want" <<'PYDRY'
+          import sys, xml.etree.ElementTree as ET
+          want = sys.argv[1]
+          try:
+              tree = ET.parse('/tmp/ui.xml')
+          except Exception:
+              raise SystemExit(1)
+          for node in tree.iter('node'):
+              txt = (node.get('text') or '').strip()
+              desc = (node.get('content-desc') or '').strip()
+              if txt == want or desc == want or want in txt or want in desc:
+                  raise SystemExit(0)
+          raise SystemExit(1)
+          PYDRY
+          }
+
+          # back only when the keyboard is up; never leave the activity
+          back_safe() {
+            if adb shell dumpsys input_method 2>/dev/null | grep -q 'mInputShown=true'; then
+              adb shell input keyevent 4 || true
+              settle
+            fi
+            ensure_app || miss "back_safe" "app left the foreground after back"
+          }
+
+          shot() {
+            local name="$1"
+            if ! ensure_app; then miss "$name" "app not in the foreground, relaunch failed"; return 0; fi
+            settle
+            adb exec-out screencap -p > "/tmp/$name.png" || true
+            local h
+            h=$(md5sum "/tmp/$name.png" 2>/dev/null | cut -d' ' -f1)
+            if [ -n "$last_hash" ] && [ "$h" = "$last_hash" ]; then
+              sleep 2
+              adb exec-out screencap -p > "/tmp/$name.png" || true
+              h=$(md5sum "/tmp/$name.png" 2>/dev/null | cut -d' ' -f1)
+              if [ "$h" = "$last_hash" ]; then
+                miss "$name" "frame identical to the previous shot, the tap did not change the screen"
+                return 0
+              fi
+            fi
+            mv "/tmp/$name.png" "$ev/$name.png"
+            adb shell uiautomator dump "/sdcard/$name.xml" >/dev/null 2>&1 || true
+            adb pull "/sdcard/$name.xml" "$ev/$name.xml" >/dev/null 2>&1 || true
+            last_hash="$h"
+            echo "OK $name"
+            return 0
+          }
+
+          # tap the first clickable node below the app bar, chosen from the dump (never a fixed coordinate)
+          tap_first_card() {
+            dump || return 1
+            local coords
+            coords=$(python3 - <<'PYCARD'
+          import re, xml.etree.ElementTree as ET
+          try:
+              tree = ET.parse('/tmp/ui.xml')
+          except Exception:
+              print(""); raise SystemExit
+          best = None
+          for node in tree.iter('node'):
+              if node.get('clickable') != 'true':
+                  continue
+              m = re.match(r'\[(\d+),(\d+)\]\[(\d+),(\d+)\]', node.get('bounds') or '')
+              if not m:
+                  continue
+              y1 = int(m.group(2)); y2 = int(m.group(4))
+              if y1 < 260 or y2 > 1560:
+                  continue
+              best = m
+              break
+          if best is None:
+              print(""); raise SystemExit
+          print(f"{(int(best.group(1))+int(best.group(3)))//2} {(int(best.group(2))+int(best.group(4)))//2}")
+          PYCARD
+          )
+            if [ -z "$coords" ]; then return 1; fi
+            adb shell input tap $coords
+            settle
+            return 0
+          }
+
+          tab() {
+            if ! tap_label "$1"; then miss "tab-$2" "tab label '$1' not found in the dump"; return 0; fi
+            sleep 1
+            return 0
+          }
+
+          adb shell am start -W -n "$PKG/.MainActivity" | tee "$ev/launch.txt"
+          sleep 10
+          shot tab-launch
+          tap_label "يلا نبدأ" || miss "onboarding" "start button not found"
           sleep 3
+          shot tab-today-empty
+          tab "لوحة" dashboard-empty
           shot tab-dashboard-empty
-          tap_text "اليوم" || adb shell input tap 90 1640
-          sleep 2
-          tap_text "أكل" || adb shell input tap 270 1640
-          sleep 4
+          tab "اليوم" today-empty-state
+          tab "أكل" food
           shot tab-food
-          # خطوة التأكيد: بنكتب كلمة لاتينية (adb مش بيكتب عربي) وبنختار أول نتيجة
-          adb shell input tap 400 320 || true
+          tap_label "اكتب الأكل" || tap_label "بحث" || miss "food-search-field" "search field not found by label"
           sleep 1
           adb shell input text chicken || true
-          sleep 3
+          settle
           shot tab-food-search-filled
-          adb shell input tap 400 520 || true
-          sleep 3
-          shot tab-food-confirm
-          adb shell input keyevent 4 || true
+          tap_label "فراخ" || miss "food-candidate" "no candidate row matched"
           sleep 2
-          tap_text "الجسم" || adb shell input tap 450 1640
-          sleep 4
+          shot tab-food-confirm
+          tab "الجسم" body
           shot tab-body
-          # وزن تجريبي عشان تاب اليوم يطلع بحالته الحقيقية مش الحالة الفاضية
-          tap_text "الوزن كجم" || true
+          tap_label "الوزن" || miss "weight-field" "weight field not found"
           sleep 1
           adb shell input text "80" || true
-          sleep 1
-          adb shell input keyevent 4 || true
-          sleep 1
-          tap_text "تأكيد وحفظ" || true
-          sleep 4
+          back_safe
+          tap_label "تأكيد وحفظ" || miss "weight-save" "save button not found"
+          sleep 3
           shot tab-body-after-weight
-          # الشاشات الجديدة محتاجة وزن مسجل عشان ترسم، فبنصورها تاني بعد الحفظ
-          tap_text "لوحة" || true
-          sleep 4
+          tab "لوحة" dashboard
           shot tab-dashboard
-          tap_text "يوميات" || true
-          sleep 4
+          tab "يوميات" diary
           shot tab-diary
-          tap_text "أهداف" || true
-          sleep 4
+          tab "أهداف" goals
           shot tab-goals
-          tap_text "مساعد" || adb shell input tap 750 1640
-          sleep 4
+          tab "مساعد" assistant
           shot tab-assistant
-          # إجابة السعرات في حالة مفيش أكل مسجل — شريحة ظاهرة على الشاشة
-          tap_text "سعراتي النهارده؟" || true
-          sleep 3
-          shot tab-assistant-calories
-          # شريحة الوزن بره الشاشة في LazyRow، فبنسحب الشريط يمين الأول
-          adb shell input swipe 250 240 700 240 300 || true
+          tap_label "سعراتي النهارده؟" || miss "assistant-chip-calories" "calorie chip not found"
           sleep 2
-          tap_text "وزني رايح فين؟" || true
-          sleep 3
+          shot tab-assistant-calories
+          adb shell input swipe 250 240 700 240 300 || true
+          settle
+          tap_label "وزني رايح فين؟" || miss "assistant-chip-weight" "weight chip not found"
+          sleep 2
           shot tab-assistant-weight
-          tap_text "تمارين" || adb shell input tap 630 1640
-          sleep 4
+          tab "تمارين" exercises
           shot tab-exercises
-          # تفاصيل التمرين: المشغل جوه شاشة التفاصيل
-          adb shell input tap 400 420 || true
-          sleep 3
+          tap_first_card || miss "exercise-detail" "no clickable exercise card found in the dump"
+          sleep 2
           shot tab-exercise-detail
-          adb shell input tap 400 700 || true
+          tap_label "شغّل" || tap_label "تشغيل" || miss "exercise-play" "play control not found"
           sleep 2
           shot tab-exercise-player
-          tap_text "المصادر والتراخيص" || true
-          sleep 3
+          # pop the player back to the detail, then open the credits from there
+          adb shell input keyevent 4 || true
+          sleep 2
+          ensure_app || miss "exercise-credits" "app left the foreground after leaving the player"
+          tap_label "المصادر والتراخيص" || miss "exercise-credits" "credits entry not found"
+          sleep 2
           shot tab-exercise-credits
-          adb shell input keyevent 4 || true
-          sleep 2
-          adb shell input keyevent 4 || true
-          sleep 2
-          tap_text "نسخ" || adb shell input tap 850 1640
-          sleep 4
+          tab "نسخ" backup
           shot tab-backup
-          tap_text "اليوم" || adb shell input tap 90 1640
-          sleep 3
+          tab "اليوم" today
           shot tab-today
-          # شاشة الصيام بتتفتح من تاب اليوم، مش من الشريط. بنصورها في الآخر خالص
-          # عشان لوحة المفاتيح اللي بتفضل مفتوحة بعد خطوة الوزن متبوّظش تصوير التابات اللي بعدها.
-          tap_text "الصيام" || true
-          sleep 4
-          shot tab-fasting
-          # ستة ديالوجات: اتنين صيام من غير جلسة، وتلاتة ماء، وديالوج يوم هجري
-          tap_text "ابدأ صيام 16:8" || true
+          tap_label "الصيام" || miss "fasting-entry" "fasting entry not found on Today"
           sleep 3
+          shot tab-fasting
+          tap_label "ابدأ صيام 16:8" || miss "fasting-start" "start button not found"
+          sleep 2
           shot tab-fasting-active
-          tap_text "إنهاء الجلسة وبدء جديدة" || true
+          tap_label "إنهاء الجلسة وبدء جديدة" || miss "dialog-fasting-restart" "restart action not found"
           sleep 2
           shot dialog-fasting-restart
-          tap_text "إلغاء" || true
-          sleep 2
-          tap_text "أفطرت الآن" || true
+          tap_label "إلغاء" || true
+          sleep 1
+          tap_label "أفطرت الآن" || miss "dialog-fasting-end" "end action not found"
           sleep 2
           shot dialog-fasting-end
-          tap_text "إلغاء" || true
-          sleep 2
-          adb shell input tap 300 1250 || true
-          sleep 2
-          shot dialog-hijri-day
-          tap_text "إغلاق" || true
+          tap_label "إلغاء" || true
           sleep 1
-          adb shell input keyevent 4 || true
-          sleep 2
-          tap_text "الماء" || true
+          if tap_label "١٥" || tap_label "١٠"; then sleep 2; shot dialog-hijri-day; tap_label "إغلاق" || true; else miss "dialog-hijri-day" "no Arabic-Indic day cell found in the fasting calendar"; fi
+          ensure_app || true
+          tab "اليوم" today-again
+          tap_label "الماء" || miss "water-entry" "water entry not found"
           sleep 3
           shot tab-water
-          tap_text "كمية أخرى" || true
+          tap_label "كمية أخرى" || miss "dialog-water-amount" "custom amount trigger not found"
           sleep 2
           shot dialog-water-amount
-          tap_text "إلغاء" || true
-          sleep 2
-          tap_text "تحديد الهدف" || tap_text "تغيير الهدف" || true
-          sleep 2
-          shot dialog-water-goal
-          tap_text "إلغاء" || true
-          sleep 2
-          tap_text "+٢٥٠ مل" || true
+          tap_label "إلغاء" || true
+          sleep 1
+          if tap_label "تحديد الهدف"; then sleep 2; shot dialog-water-goal; elif tap_label "تغيير الهدف"; then sleep 2; shot dialog-water-goal; else miss "dialog-water-goal" "goal trigger not found"; fi
+          tap_label "إلغاء" || true
+          sleep 1
+          tap_label "+٢٥٠ مل" || miss "water-add" "quick add not found"
           sleep 3
           shot tab-water-after-add
-          adb shell input tap 400 900 || true
+          tap_label "حذف" || tap_label "مسح" || miss "dialog-water-delete" "delete control not found"
           sleep 2
           shot dialog-water-delete
-          tap_text "إلغاء" || true
-          sleep 1
-          adb shell input keyevent 4 || true
-          sleep 2
+          tap_label "إلغاء" || true
           adb logcat -d -b crash > "$ev/crash-buffer.txt" 2>&1 || true
           adb logcat -d | grep -iE 'FATAL EXCEPTION|AndroidRuntime|ANR in com.mohammad.sport' > "$ev/fatal.txt" 2>&1 || true
-          echo "--- fatal lines:"; cat "$ev/fatal.txt" || true
+          echo "--- captured: $(ls "$ev"/*.png 2>/dev/null | wc -l) png"
+          echo "--- misses:"; cat "$misses" || true
           ls -l "$ev"
 
       - name: Upload APK
