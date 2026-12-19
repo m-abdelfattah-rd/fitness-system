@@ -2,49 +2,8 @@ package com.mohammad.sport.ui
 
 import com.mohammad.sport.domain.parseLocalizedDecimal
 import com.mohammad.sport.domain.parseLocalizedInteger
-import java.time.Year
 
-internal data class OnboardingValidation(
-    val profile: OnboardingProfile?,
-    val errors: OnboardingErrors
-)
-
-internal fun validateOnboardingInput(
-    state: OnboardingState,
-    currentYear: Int = Year.now().value
-): OnboardingValidation {
-    val year = parseLocalizedInteger(state.birthYear)
-    val height = parseLocalizedDecimal(state.heightCm)
-    val yearError = when {
-        state.birthYear.isBlank() -> "اكتب سنة الميلاد."
-        year == null -> "اكتب سنة صحيحة بالأرقام العربية أو الإنجليزية."
-        year !in (currentYear - 90)..(currentYear - 12) -> "اختار سنة ميلاد لعمر بين 12 و90 سنة."
-        else -> null
-    }
-    val heightError = when {
-        state.heightCm.isBlank() -> "اكتب الطول بالسنتيمتر."
-        height == null || height <= 0.0 -> "اكتب طولًا صحيحًا أكبر من صفر."
-        else -> null
-    }
-    val selectionError = if (
-        state.sex !in setOf("MALE", "FEMALE") ||
-        state.activity !in setOf("SEDENTARY", "LIGHT", "MODERATE", "ACTIVE") ||
-        state.goal !in setOf("CUT", "MAINTAIN", "BULK")
-    ) {
-        "اختار النوع ومستوى النشاط والهدف."
-    } else {
-        null
-    }
-
-    val errors = OnboardingErrors(yearError, heightError, selectionError)
-    val profile = if (yearError == null && heightError == null && selectionError == null && year != null && height != null) {
-        OnboardingProfile(state.sex, year, height, state.activity, state.goal)
-    } else {
-        null
-    }
-    return OnboardingValidation(profile, errors)
-}
-
+/** القيم اللي اتقريت من فورم الوزن بعد التحقق. مفيش رقم هنا جه من `?:`. */
 internal data class WeightInputValues(
     val weightKg: Double,
     val bodyFatPct: Double?,
@@ -59,6 +18,10 @@ internal sealed interface WeightInputValidation {
     data class Invalid(val message: String) : WeightInputValidation
 }
 
+/**
+ * عقد فورم الوزن: الوزن مطلوب وأكبر من 20 كجم. النسب اختيارية، لكن اللي بيتكتب منها
+ * لازم يتقري ويكون بين 0 و100 — قيمة مش مفهومة بتترفض برسالة، مش بتتشال في صمت.
+ */
 internal fun validateWeightInput(
     weight: String,
     fat: String,
