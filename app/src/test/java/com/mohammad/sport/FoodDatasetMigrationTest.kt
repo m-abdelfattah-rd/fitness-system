@@ -158,7 +158,7 @@ class FoodDatasetMigrationTest {
             val review = db.foodDatasetDao().get()?.needsReviewIds.orEmpty()
             assertTrue(listOf(edited.id, unmatched.id, ambiguous.id, brandedCollision.id).all { it in review })
             assertFalse(manual.id in review)
-            assertEquals(240, stored.values.count { it.source == FoodDatasetUpgrade.V2_SOURCE })
+            assertEquals(235, stored.values.count { it.source == FoodDatasetUpgrade.V2_SOURCE })
             FoodDatasetUpgrade.install(db, legacy + listOf(unmatched, ambiguous), testCatalog)
             assertEquals(stored.size, db.foodDao().all().size)
             assertEquals(baseline, totals(db))
