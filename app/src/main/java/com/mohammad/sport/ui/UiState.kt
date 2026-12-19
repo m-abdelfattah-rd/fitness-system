@@ -41,10 +41,10 @@ data class CandidateUi(
     val id: String,
     val name: String,
     val kcal100: Int,
-    val grams: Int,
+    val grams: Int? = null,
     val sourceLabel: String? = null,
     val exactKcal100: Double = kcal100.toDouble(),
-    val exactGrams: Double = grams.toDouble()
+    val exactGrams: Double? = grams?.toDouble()
 )
 
 data class SelectedFoodUi(
