@@ -68,7 +68,6 @@ fun OnboardingContent(
     onHeight: (String) -> Unit,
     onActivity: (String) -> Unit,
     onGoal: (String) -> Unit,
-    error: String? = null,
     onStart: () -> Unit
 ) {
     Column(
@@ -87,14 +86,6 @@ fun OnboardingContent(
             onActivity
         )
         ChoiceRow("الهدف", listOf("CUT" to "تنشيف", "MAINTAIN" to "ثبات", "BULK" to "تضخيم"), state.goal, onGoal)
-        if (error != null) {
-            Text(
-                error,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("onboarding-error")
-            )
-        }
         Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text("يلا نبدأ") }
     }
 }
@@ -349,7 +340,8 @@ fun WeightContent(
     onBone: (String) -> Unit,
     onBmr: (String) -> Unit,
     onPickImage: () -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    onOpenDevices: () -> Unit = {}
 ) {
     Column(
         Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
@@ -366,6 +358,7 @@ fun WeightContent(
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onPickImage) { Text("صورة تقرير هواوي") }
             Button(onClick = onSave) { Text("تأكيد وحفظ") }
+            Button(onClick = onOpenDevices, modifier = Modifier.testTag("open-ble-devices")) { Text("الميزان والساعة") }
         }
         state.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         HorizontalDivider()
