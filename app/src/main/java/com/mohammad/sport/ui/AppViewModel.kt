@@ -305,6 +305,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         hijriDate, gregorianDate, offsetUsed, status, isRamadan, note, updatedAt
     )
     suspend fun setHijriOffset(year: Int, offsetDays: Int) = settingsStore.setHijriOffset(year, offsetDays)
+    /** مفتاح شاشة الإعدادات: بيتحفظ في SettingsStore فورًا، مش في حالة الشاشة. */
+    fun setShowArabicNames(value: Boolean) {
+        viewModelScope.launch { settingsStore.setShowArabicNames(value) }
+    }
     suspend fun startFast(protocolId: Long?, startedAt: Long, expectedEnd: Long, date: LocalDate): Long =
         repository.startFast(protocolId, startedAt, expectedEnd, date)
     suspend fun finishFast(id: Long, endedAt: Long, reason: String? = null) =
