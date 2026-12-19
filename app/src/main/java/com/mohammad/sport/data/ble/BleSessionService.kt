@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.IBinder
+import com.mohammad.sport.data.AppDb
+import java.time.Instant
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -29,6 +31,7 @@ class BleSessionService : Service() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var scaleRepository: BleScaleRepository? = null
+    private val weightIntake by lazy { ScaleWeightIntake(RoomWeightStore(AppDb.get(applicationContext))) }
     private var hrRepository: HrBleRepository? = null
 
     override fun onCreate() {
@@ -77,6 +80,8 @@ class BleSessionService : Service() {
     private val scaleSink = object : BleScaleRepository.Sink {
         override fun onWeight(measurement: WeightMeasurement) {
             _state.value = _state.value.copy(lastWeightKg = measurement.weightKg)
+            // التخزين في سجل الوزن الموجود، والقرار (تسجيل/تكرار/قديم) في ScaleWeightIntake.
+            scope.launch { weightIntake.accept(measurement, Instant.now()) }
             updateNotification()
         }
 
