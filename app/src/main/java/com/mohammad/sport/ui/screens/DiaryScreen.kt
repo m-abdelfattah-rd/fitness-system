@@ -1,0 +1,150 @@
+package com.mohammad.sport.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.mohammad.sport.ui.MealRowUi
+import com.mohammad.sport.ui.TodayState
+
+/**
+ * DiaryScreen — بورته من SparkyFitnessMobile/src/screens/DiaryScreen.tsx
+ * (سطر `screen` في docs/swarm/PORT-MAP.tsv).
+ *
+ * اليوم مقسوم بالوجبة: كل وجبة ليها إجمالي سعرات، وتحتها الأصناف.
+ * الترتيب ثابت (فطار، غدا، عشا، سناك) وأي وجبة مش معروفة بتقع في الآخر
+ * بدل ما تختفي — عشان ما نضيّعش سطر مسجل.
+ */
+private val MealOrder = listOf("فطار", "غدا", "عشا", "سناك")
+
+@Composable
+fun DiaryScreen(
+    state: TodayState,
+    modifier: Modifier = Modifier
+) {
+    val grouped = groupByMeal(state.meals)
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp)
+            .testTag("diary-screen"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column {
+                Text(
+                    text = "يوميات الأكل",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(text = state.dateLabel, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = "الإجمالي ${state.consumedKcal} من ${state.targetKcal} سعرة",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.testTag("diary-total")
+                )
+            }
+        }
+        if (grouped.isEmpty()) {
+            item {
+                Text(
+                    text = "مفيش أكل مسجل في اليوم ده",
+                    style = MaterialTheme.typography.bodyLarge,
+                    modifier = Modifier.testTag("diary-empty")
+                )
+            }
+        }
+        items(grouped.keys.toList(), key = { it }) { meal ->
+            val rows = grouped[meal].orEmpty()
+            MealSection(meal = meal, rows = rows)
+        }
+    }
+}
+
+@Composable
+private fun MealSection(meal: String, rows: List<MealRowUi>) {
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag("diary-meal-$meal"),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = meal,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = "${rows.sumOf { it.kcal }} سعرة",
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+            if (rows.isEmpty()) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "مفيش حاجة مسجلة هنا",
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            rows.forEach { row ->
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().testTag("diary-row-${row.id}"),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Box(modifier = Modifier.weight(1f)) {
+                        Column {
+                            Text(text = row.name, style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                text = "${row.grams} جم",
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                    Text(
+                        text = "${row.kcal}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun groupByMeal(meals: List<MealRowUi>): Map<String, List<MealRowUi>> {
+    val byLabel = meals.groupBy { it.mealLabel }
+    val known = MealOrder.filter { byLabel.containsKey(it) }
+    val unknown = byLabel.keys.filter { it !in MealOrder }.sorted()
+    return (known + unknown).associateWith { byLabel.getValue(it) }
+}
