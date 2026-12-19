@@ -420,7 +420,7 @@ fun AddFoodForm(
     val state = AddFoodState(
         query = query,
         candidates = candidates.map {
-            CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams.toInt(),
+            CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams?.toInt(),
                 it.food.sourceLabel, it.food.kcal100, it.grams)
         },
         selected = if (sel == null) null else SelectedFoodUi(
@@ -444,7 +444,7 @@ fun AddFoodForm(
         onQuery = { query = it; selectedFoodId = null },
         onPick = { c ->
             selectedFoodId = c.id
-            grams = foodNumber(c.exactGrams)
+            grams = c.exactGrams?.let { foodNumber(it) } ?: ""
             if (!mealPickedManually) meal = suggestedMeal()
         },
         onGrams = { grams = it },
