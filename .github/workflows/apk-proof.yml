@@ -152,12 +152,14 @@ jobs:
           sleep 4
           shot tab-body
           # وزن تجريبي عشان تاب اليوم يطلع بحالته الحقيقية مش الحالة الفاضية
-          tap_text "الوزن" || true
+          tap_text "الوزن كجم" || true
           sleep 1
           adb shell input text "80" || true
           sleep 1
-          tap_text "احفظ" || tap_text "حفظ" || true
-          sleep 3
+          adb shell input keyevent 4 || true
+          sleep 1
+          tap_text "تأكيد وحفظ" || true
+          sleep 4
           shot tab-body-after-weight
           tap_text "تمارين" || adb shell input tap 630 1640
           sleep 4
