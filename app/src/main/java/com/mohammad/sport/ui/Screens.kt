@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Settings
@@ -178,6 +179,18 @@ private fun AppHome(vm: AppViewModel) {
                     icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
                     label = { Text("تمارين") }
                 )
+                // instinct: تاب المساعد — الشاشة والمنطق لمقعد muse-3، الربط هنا.
+                NavigationBarItem(
+                    selected = tab == "assistant",
+                    onClick = {
+                        tab = "assistant"
+                        // call site: snapshot المساعد بيتجدد عند فتح التاب (الميه بتتقرأ دلوقتي)
+                        vm.refreshAssistantSnapshot()
+                    },
+                    modifier = Modifier.testTag("assistant-tab"),
+                    icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                    label = { Text("مساعد") }
+                )
                 NavigationBarItem(
                     selected = tab == "backup",
                     onClick = { tab = "backup" },
@@ -227,6 +240,10 @@ private fun AppHome(vm: AppViewModel) {
                 "exercises" -> ExerciseLibraryScreen()
                 "water" -> WaterTrackerScreen(vm) { tab = "today" }
                 "fasting" -> FastingScreen(vm) { tab = "today" }
+                "assistant" -> {
+                    val assistantSnapshot by vm.assistantSnapshot.collectAsStateWithLifecycle()
+                    AssistantScreen(snapshot = assistantSnapshot)
+                }
                 else -> BackupScreen(vm)
             }
         }
