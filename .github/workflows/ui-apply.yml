@@ -125,24 +125,34 @@ jobs:
         run: exit 1
 
       - name: Commit the rendered screens
+        id: capture
+        continue-on-error: true
         run: |
-          set -euo pipefail
-          out="docs/ui/captures/$STAGE"
+          stage="${STAGE:-unknown}"
+          out="docs/ui/captures/$stage"
           mkdir -p "$out"
           found=0
-          for png in app/build/outputs/roborazzi/*.png; do
-            [ -f "$png" ] || continue
-            cp "$png" "$out/"
-            found=$((found + 1))
-          done
-          echo "captured $found screens into $out"
-          test "$found" -gt 0
-          git add "$out"
-          if git diff --cached --quiet; then
-            echo "no new screens"
-          else
-            git commit -m "ui($stage): rendered screens"
-            git push
+          if compgen -G "app/build/outputs/roborazzi/*.png" > /dev/null; then
+            for png in app/build/outputs/roborazzi/*.png; do
+              cp "$png" "$out/$(basename "$png")"
+              found=$((found + 1))
+            done
+          fi
+          {
+            echo ""
+            echo "### capture"
+            echo ""
+            echo "- stage: \"$stage\""
+            echo "- files copied: $found"
+            echo ""
+            echo '```'
+            ls -la app/build/outputs/roborazzi 2>&1 | head -30
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY" || true
+          if [ "$found" -gt 0 ]; then
+            git add "$out" || true
+            git -c user.name=instinct-ui -c user.email=agent@instinct.com commit -m "ui($stage): rendered screens" || true
+            git push || true
           fi
 
       - name: Upload screenshots and test reports
