@@ -156,4 +156,13 @@ class CalorieEngineTest {
         assertEquals(1200, CalorieEngine.clinicalMinimumKcal("FEMALE"))
         assertEquals(1500, CalorieEngine.clinicalMinimumKcal("MALE"))
     }
+
+    @Test fun tolerantFallbacksFromMainAreKept() {
+        // The merge keeps main's tolerant Nutrition: the engine validates before calling it,
+        // and AppViewModel calls it directly with a stored profile main never validated.
+        assertEquals(1.375, Nutrition.activityFactor(""), 0.0)
+        assertEquals(1.375, Nutrition.activityFactor("UNKNOWN"), 0.0)
+        assertEquals(2000.0, Nutrition.baseTargetKcal(2000.0, "CUTT"), 0.0)
+        assertEquals(1.0, Nutrition.activityFactor("NONE"), 0.0)
+    }
 }
