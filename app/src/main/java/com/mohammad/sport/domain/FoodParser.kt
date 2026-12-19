@@ -22,6 +22,7 @@ object ArabicText {
         s = s.replace("\u0640", "")
         s = s.replace(Regex("(?<=\\d),(?=\\d{3}(\\D|$))"), "\u0000")
         s = s.replace(Regex("(?<=\\d)[.,](?=\\d)"), "\u0001")
+        s = s.replace(Regex("(?<!\\d)[.,](?=\\d)"), "0\u0001")
         s = s.replace(punctuation, " ")
         s = s.replace("\u0000", "")
         s = s.replace("\u0001", ".")
@@ -44,14 +45,26 @@ object FoodParser {
 
     private val numberRegex = Regex("[0-9]+([.,][0-9]+)?")
 
+    // Longest key wins, and a unit only counts when it ends at a word boundary,
+    // so "٣ جمبري" is three shrimp, not three grams ("جم" prefix), and
+    // "٢ ملوخية" is two portions, not two millilitres ("مل" prefix).
     private val units: Map<String, Double> = mapOf(
         "جرام" to 1.0, "جم" to 1.0, "غرام" to 1.0, "g" to 1.0, "gram" to 1.0,
         "كيلو" to 1000.0, "كجم" to 1000.0, "kg" to 1000.0,
-        "مل" to 1.0, "ml" to 1.0,
-        "كوبايه" to 240.0, "كوب" to 240.0, "cup" to 240.0,
-        "ملعقه" to 15.0, "معلقه" to 15.0, "tbsp" to 15.0,
-        "شريحه" to 30.0, "slice" to 30.0
+        "لتر" to 1000.0, "مل" to 1.0, "ml" to 1.0,
+        "كوبايات" to 240.0, "كوبايه" to 240.0, "كوب" to 240.0, "cup" to 240.0,
+        "معلقه صغيره" to 5.0, "ملعقه صغيره" to 5.0,
+        "معالق" to 15.0, "ملعقه" to 15.0, "معلقه" to 15.0, "tbsp" to 15.0,
+        "شرايح" to 30.0, "شريحه" to 30.0, "slice" to 30.0
     )
+
+    private val quantityWords: Map<String, Double> = mapOf(
+        "نص" to 0.5, "نصف" to 0.5, "ربع" to 0.25, "تلت" to 1.0 / 3.0, "ثلث" to 1.0 / 3.0,
+        "واحد" to 1.0, "واحده" to 1.0, "اتنين" to 2.0, "اثنين" to 2.0,
+        "تلاته" to 3.0, "ثلاثه" to 3.0, "اربعه" to 4.0, "خمسه" to 5.0
+    )
+
+    private val fractionRegex = Regex("([0-9]+)/([0-9]+)")
 
     fun parse(text: String, foods: List<FoodEntity>, limit: Int = 5): List<FoodCandidate> {
         val norm = ArabicText.normalize(text)
@@ -98,14 +111,37 @@ object FoodParser {
         }
     }
 
+    private fun unitAfter(rest: String): Double? = units.entries
+        .filter { (key, _) ->
+            rest.startsWith(key) &&
+                (rest.length == key.length || !rest[key.length].isLetterOrDigit())
+        }
+        .maxByOrNull { it.key.length }
+        ?.value
+
     private fun extractQuantity(norm: String): Quantity? {
-        val match = numberRegex.find(norm) ?: return null
+        fractionRegex.find(norm)?.let { f ->
+            val den = f.groupValues[2].toDouble()
+            if (den != 0.0) {
+                val rest = norm.substring(f.range.last + 1).trim()
+                return Quantity(f.groupValues[1].toDouble() / den, unitAfter(rest))
+            }
+        }
+        val match = numberRegex.find(norm)
+        if (match == null) {
+            // Quantity words and bare units: "نص كوباية رز" = 120 g,
+            // "كوباية رز" = one cup, "ربع فرخة" = a quarter portion.
+            val tokens = norm.split(' ').filter { it.isNotBlank() }
+            val word = tokens.firstOrNull()?.let { quantityWords[it] }
+            if (word != null) {
+                val rest = tokens.drop(1).joinToString(" ")
+                return Quantity(word, unitAfter(rest))
+            }
+            unitAfter(norm)?.let { return Quantity(1.0, it) }
+            return null
+        }
         val value = match.value.replace(',', '.').toDoubleOrNull() ?: return null
         val rest = norm.substring(match.range.last + 1).trim()
-        val unit = units.entries
-            .filter { rest.startsWith(it.key) }
-            .maxByOrNull { it.key.length }
-            ?.value
-        return Quantity(value, unit)
+        return Quantity(value, unitAfter(rest))
     }
 }
