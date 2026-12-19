@@ -87,6 +87,9 @@ Arabic is never letter-spaced: every style sets `letterSpacing = 0`.
 ## Spacing, radii, elevation
 
 - Spacing is a 4dp grid: 2, 4, 8, 12, 16, 20, 24, 32 (`SportSpacing`).
+- Direction: the app is Arabic RTL. Every offset in the theme work uses symmetric
+  horizontal padding or `start`/`end`, never `left`/`right`, so the layout direction
+  carries the whole theme. Nothing in the token layer pins a side.
 - Radii: 8 / 12 / 16 / 20 / 28, and `pill = 999dp` (`SportRadius`, `SportShapes`). Cards
   use 20dp, matching MFP's 20px card corners.
 - Elevation: 0 / 1 / 3 / 6 (`SportElevation`). Dark surfaces separate themselves with a
@@ -124,8 +127,8 @@ backup) inherits the new scheme, type and shapes with no per-screen edit.
 CI renders the real screens with Roborazzi on the branch; the PNGs are committed under
 `docs/ui/captures/`:
 
-- `docs/ui/captures/before/` — the branch before the theme commit
-- `docs/ui/captures/after/` — the branch with the theme applied
+- `docs/ui/captures/renders-before/` — one capture of the old light theme, taken before
+  the rebase onto main `2c8e153`; not a current baseline
+- `docs/ui/captures/renders-after/` — regenerated on every push to this branch
 
-Same tests, same device qualifiers (`ar-rEG-w411dp-h891dp-xhdpi`), so the only variable
-is the theme.
+Same tests, same device qualifiers (`ar-rEG-w411dp-h891dp-xhdpi`).

@@ -43,6 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.UUID
+import com.mohammad.sport.ui.theme.NavLabelStyle
 import com.mohammad.sport.ui.screens.DashboardScreen
 import com.mohammad.sport.ui.screens.DiaryScreen
 import com.mohammad.sport.ui.screens.GoalsScreen
@@ -137,7 +138,7 @@ private fun NavLabel(text: String) {
         maxLines = 1,
         softWrap = false,
         overflow = TextOverflow.Ellipsis,
-        style = MaterialTheme.typography.labelSmall
+        style = NavLabelStyle
     )
 }
 

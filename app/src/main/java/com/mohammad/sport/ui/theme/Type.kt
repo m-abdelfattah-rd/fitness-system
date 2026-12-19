@@ -54,3 +54,15 @@ val SportTypography = Typography(
     // شريط التابات التسعة: 11/16 بسطر واحد من غير أي كسر.
     labelSmall = sportStyle(11, 16, FontWeight.Medium)
 )
+
+/**
+ * تسمية التاب في الشريط السفلي: 10/14 — أصغر من labelSmall عشان التابات التسعة
+ * كلها تكفي على عرض 411dp من غير قص، والخط العربي أعرض من خط النظام القديم.
+ */
+val NavLabelStyle = TextStyle(
+    fontFamily = ArabicFamily,
+    fontWeight = FontWeight.Medium,
+    fontSize = 10.sp,
+    lineHeight = 14.sp,
+    letterSpacing = 0.sp
+)
