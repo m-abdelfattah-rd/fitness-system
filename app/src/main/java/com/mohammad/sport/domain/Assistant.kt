@@ -41,10 +41,13 @@ object Assistant {
             s.targetKcal == null || s.targetKcal <= 0 ->
                 "assistant_calories_no_target" to listOf(s.consumedKcal.toString())
             else -> {
-                val left = s.targetKcal - s.consumedKcal
+                // الفاضل = الهدف − اللي اتاكل + اللي اتحرق بالتمرين.
+                val burned = s.burnedKcal ?: 0
+                val left = s.targetKcal - s.consumedKcal + burned
                 val key = if (left >= 0) "assistant_calories_left" else "assistant_calories_over"
+                // الـburned في args[3]، وعلامة النقص آخر arg عشان فحص الشاشة يفضل زي ما هو.
                 key to listOf(s.consumedKcal.toString(), s.targetKcal.toString(), abs(left).toString(),
-                    if (s.totalIncomplete) "1" else "0")
+                    burned.toString(), if (s.totalIncomplete) "1" else "0")
             }
         }
         AssistantTopic.MACROS ->
