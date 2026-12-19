@@ -80,6 +80,12 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val weights: StateFlow<List<WeightEntryEntity>> =
         repository.weights.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** حرق التمرين للنهارده من الـrepository؛ صفر لو مفيش تمرين أو الوزن مش متسجل. */
+    val burnedTodayKcal: StateFlow<Int> = today
+        .flatMapLatest { repository.burnedToday(LocalDate.ofEpochDay(it)) }
+        .map { it.totalKcal.toInt() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
     val foodDataset: StateFlow<FoodDatasetEntity?> = repository.foodDataset
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     private val foodError = MutableStateFlow<String?>(null)
@@ -227,8 +233,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val savedGoal = repository.waterGoal(todayDate)?.goalMl
         // No workout-history accessor exists on main's AppRepository yet, so
         // lastWorkout stays null (not recorded) instead of being invented.
+        val burned = runCatching { repository.burnedToday(todayDate).first().totalKcal.toInt() }
+            .getOrNull()
         return AssistantSnapshot(
             consumedKcal = if (hasMeals) consumed.toInt() else null,
+            burnedKcal = burned,
             targetKcal = target?.first,
             proteinG = if (hasMeals) protein.toInt() else null,
             carbsG = if (hasMeals) carbs.toInt() else null,

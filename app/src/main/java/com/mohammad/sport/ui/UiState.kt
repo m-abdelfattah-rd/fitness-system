@@ -34,7 +34,9 @@ data class TodayState(
     val usualMealCount: Int = 0,
     val usualMealBusy: Boolean = false,
     val usualMealNote: String? = null,
-    val usualMealOptions: List<Pair<String, String>> = emptyList()
+    val usualMealOptions: List<Pair<String, String>> = emptyList(),
+    /** اللي اتحرق بالتمرين النهارده؛ صفر يعني مفيش تمرين مسجل أو الوزن مش متسجل. */
+    val burnedKcal: Int = 0
 )
 
 data class CandidateUi(

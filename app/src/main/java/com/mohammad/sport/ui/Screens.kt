@@ -88,6 +88,7 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
     val foods by vm.foods.collectAsStateWithLifecycle()
     val weights by vm.weights.collectAsStateWithLifecycle()
     val day by vm.todayEpochDay.collectAsStateWithLifecycle()
+    val burned by vm.burnedTodayKcal.collectAsStateWithLifecycle()
 
     val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return null
     val weight = weights.firstOrNull()?.weightKg ?: return null
@@ -112,6 +113,7 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
     return TodayState(
         dateLabel = LocalDate.ofEpochDay(day).toString(),
         consumedKcal = consumed.toInt(),
+        burnedKcal = burned,
         targetKcal = target,
         proteinG = protein.toInt(),
         carbsG = carbs.toInt(),
