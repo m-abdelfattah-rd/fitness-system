@@ -252,7 +252,19 @@ fun AddFoodContent(
         )
         val selected = state.selected
         if (selected == null) {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            LazyColumn(
+                modifier = Modifier.testTag("food-search-surface"),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (state.candidates.isEmpty()) {
+                    item {
+                        Text(
+                            text = if (state.query.isBlank()) "اكتب حاجة تبدأ بيها" else "مفيش نتايج للبحث ده",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("food-search-empty")
+                        )
+                    }
+                }
                 items(state.candidates) { c ->
                     Card(Modifier.fillMaxWidth().testTag("food-candidate-${c.id}").clickable {
                         focusManager.clearFocus()
@@ -270,7 +282,7 @@ fun AddFoodContent(
                 }
             }
         } else {
-            Card(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+            Card(Modifier.fillMaxWidth().weight(1f, fill = false).testTag("food-confirm-surface")) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(selected.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(foodNumber(selected.exactKcal100) + " سعرة / 100 جم", style = MaterialTheme.typography.bodySmall)
