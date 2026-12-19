@@ -14,6 +14,7 @@ import com.mohammad.sport.data.AppSettings
 import com.mohammad.sport.data.SettingsStore
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.repo.AppRepository
+import com.mohammad.sport.data.repo.BurnedToday
 import com.mohammad.sport.data.repo.FastSessionUi
 import com.mohammad.sport.data.repo.FastProtocolUi
 import com.mohammad.sport.data.repo.FoodSearchUi
@@ -21,6 +22,7 @@ import com.mohammad.sport.data.repo.RecipeDetailsUi
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
 import com.mohammad.sport.domain.AssistantSnapshot
+import com.mohammad.sport.domain.ExerciseCalories
 import com.mohammad.sport.domain.Macros
 import com.mohammad.sport.domain.WaterGoal
 import com.mohammad.sport.domain.MappedFood
@@ -74,6 +76,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         .flatMapLatest { repository.mealsForDay(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val burnedToday: StateFlow<BurnedToday> = today
+        .flatMapLatest { repository.burnedToday(LocalDate.ofEpochDay(it)) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, BurnedToday())
+
     val foods: StateFlow<List<FoodEntity>> =
         repository.foods.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -92,7 +98,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            combine(profileLoad, meals, foods, weights) { _, _, _, _ -> Unit }
+            combine(profileLoad, meals, foods, weights, burnedToday) { _, _, _, _, _ -> Unit }
                 .collect { refreshAssistantSnapshot() }
         }
         viewModelScope.launch {
@@ -164,6 +170,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repository.deleteMeal(id) }
     }
 
+    fun logWorkout(exerciseId: String, catalogCategory: String, level: ExerciseCalories.Level, durationMinutes: Double) =
+        viewModelScope.launch {
+            repository.logWorkout(exerciseId, catalogCategory, level, durationMinutes, LocalDate.now(), System.currentTimeMillis())
+        }
+
     suspend fun saveWeight(entry: WeightEntryEntity) {
         repository.saveWeight(entry)
     }
@@ -225,11 +236,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             runCatching { computedTarget(profile, latestWeight) }.getOrNull() else null
         val water = repository.waterEntries(todayDate).first()
         val savedGoal = repository.waterGoal(todayDate)?.goalMl
+        val burned = burnedToday.value
         // No workout-history accessor exists on main's AppRepository yet, so
         // lastWorkout stays null (not recorded) instead of being invented.
         return AssistantSnapshot(
             consumedKcal = if (hasMeals) consumed.toInt() else null,
             targetKcal = target?.first,
+            burnedKcal = if (burned.totalKcal == 0.0 && burned.unknownEntries == 0) null else burned.totalKcal.toInt(),
             proteinG = if (hasMeals) protein.toInt() else null,
             carbsG = if (hasMeals) carbs.toInt() else null,
             fatG = if (hasMeals) fat.toInt() else null,
