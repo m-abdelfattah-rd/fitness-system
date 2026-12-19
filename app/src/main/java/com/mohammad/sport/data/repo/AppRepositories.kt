@@ -11,6 +11,7 @@ import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.FoodCatalog
 import com.mohammad.sport.data.FastDayLogEntity
 import com.mohammad.sport.data.FastSessionEntity
+import com.mohammad.sport.data.HttpUrlTransport
 import com.mohammad.sport.data.MealEntryEntity
 import com.mohammad.sport.data.OffProductEntity
 import com.mohammad.sport.data.OffSearchRefresh
