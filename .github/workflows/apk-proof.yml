@@ -162,10 +162,17 @@ jobs:
           tap_text "أهداف" || true
           sleep 4
           shot tab-goals
+          tap_text "مساعد" || adb shell input tap 750 1640
+          sleep 4
+          shot tab-assistant
+          # إجابة قواعدية من وزن مسجل (80 كجم) — الشاشة مش فاضية
+          tap_text "وزني رايح فين؟" || true
+          sleep 3
+          shot tab-assistant-answer
           tap_text "تمارين" || adb shell input tap 630 1640
           sleep 4
           shot tab-exercises
-          tap_text "نسخ" || adb shell input tap 810 1640
+          tap_text "نسخ" || adb shell input tap 850 1640
           sleep 4
           shot tab-backup
           tap_text "اليوم" || adb shell input tap 90 1640
@@ -191,3 +198,5 @@ jobs:
           name: apk-proof-device
           path: app/build/apk-proof/**
           if-no-files-found: warn
+
+# 19 Dec 2026: تاب المساعد داخل قائمة التصوير عشان يفضل مغطى في كل رن (instinct).
