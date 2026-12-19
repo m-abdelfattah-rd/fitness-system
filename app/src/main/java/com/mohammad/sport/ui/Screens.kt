@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.MealTimes
@@ -127,6 +129,18 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
     )
 }
 
+/** تسمية تاب في الشريط السفلي: سطر واحد دايمًا، من غير أي كسر (9 تابات على عرض 900). */
+@Composable
+private fun NavLabel(text: String) {
+    Text(
+        text = text,
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Ellipsis,
+        style = MaterialTheme.typography.labelSmall
+    )
+}
+
 @Composable
 private fun AppHome(vm: AppViewModel) {
     var tab by rememberSaveable { mutableStateOf("today") }
@@ -137,47 +151,47 @@ private fun AppHome(vm: AppViewModel) {
                     selected = tab == "today",
                     onClick = { tab = "today" },
                     icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                    label = { Text("اليوم") }
+                    label = { NavLabel("اليوم") }
                 )
                 NavigationBarItem(
                     selected = tab == "dashboard",
                     onClick = { tab = "dashboard" },
                     modifier = Modifier.testTag("dashboard-tab"),
                     icon = { Icon(Icons.Default.Star, contentDescription = null) },
-                    label = { Text("لوحة") }
+                    label = { NavLabel("لوحة") }
                 )
                 NavigationBarItem(
                     selected = tab == "diary",
                     onClick = { tab = "diary" },
                     modifier = Modifier.testTag("diary-tab"),
                     icon = { Icon(Icons.Default.List, contentDescription = null) },
-                    label = { Text("يوميات") }
+                    label = { NavLabel("يوميات") }
                 )
                 NavigationBarItem(
                     selected = tab == "goals",
                     onClick = { tab = "goals" },
                     modifier = Modifier.testTag("goals-tab"),
                     icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
-                    label = { Text("أهداف") }
+                    label = { NavLabel("أهداف") }
                 )
                 NavigationBarItem(
                     selected = tab == "food",
                     onClick = { tab = "food" },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    label = { Text("أكل") }
+                    label = { NavLabel("أكل") }
                 )
                 NavigationBarItem(
                     selected = tab == "weight",
                     onClick = { tab = "weight" },
                     icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
-                    label = { Text("الجسم") }
+                    label = { NavLabel("الجسم") }
                 )
                 NavigationBarItem(
                     selected = tab == "exercises",
                     onClick = { tab = "exercises" },
                     modifier = Modifier.testTag("exercise-tab"),
                     icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
-                    label = { Text("تمارين") }
+                    label = { NavLabel("تمارين") }
                 )
                 // instinct: تاب المساعد — الشاشة والمنطق لمقعد muse-3، الربط هنا.
                 NavigationBarItem(
@@ -189,13 +203,13 @@ private fun AppHome(vm: AppViewModel) {
                     },
                     modifier = Modifier.testTag("assistant-tab"),
                     icon = { Icon(Icons.Default.Person, contentDescription = null) },
-                    label = { Text("مساعد") }
+                    label = { NavLabel("مساعد") }
                 )
                 NavigationBarItem(
                     selected = tab == "backup",
                     onClick = { tab = "backup" },
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { Text("نسخ") }
+                    label = { NavLabel("نسخ") }
                 )
             }
         }
