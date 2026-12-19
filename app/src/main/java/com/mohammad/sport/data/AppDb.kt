@@ -60,6 +60,7 @@ abstract class AppDb : RoomDatabase() {
     abstract fun usdaFoodDao(): UsdaFoodDao
     abstract fun foodSearchDao(): FoodSearchDao
     abstract fun searchCacheDao(): SearchCacheDao
+    abstract fun offSearchDao(): OffSearchDao
     abstract fun recipeDao(): RecipeDao
     abstract fun waterDao(): WaterDao
     abstract fun fastProtocolDao(): FastProtocolDao

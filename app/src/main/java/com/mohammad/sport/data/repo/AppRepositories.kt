@@ -11,8 +11,11 @@ import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.FoodCatalog
 import com.mohammad.sport.data.FastDayLogEntity
 import com.mohammad.sport.data.FastSessionEntity
+import com.mohammad.sport.data.HttpUrlTransport
 import com.mohammad.sport.data.MealEntryEntity
 import com.mohammad.sport.data.OffProductEntity
+import com.mohammad.sport.data.OffSearchRefresh
+import com.mohammad.sport.data.OffSearchRepository
 import com.mohammad.sport.data.ProfileEntity
 import com.mohammad.sport.data.RecipeEntity
 import com.mohammad.sport.data.RecipeIngredientEntity
@@ -22,6 +25,7 @@ import com.mohammad.sport.data.UsualMealStore
 import com.mohammad.sport.data.WaterEntryEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.WaterGoalEntity
+import com.mohammad.sport.domain.FoodHit
 import com.mohammad.sport.domain.MappedFood
 import com.mohammad.sport.domain.Recipe
 import kotlinx.coroutines.flow.Flow
@@ -34,6 +38,7 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     private val usualMeals = UsualMealStore(context.applicationContext, db)
     private val barcodeRepository = BarcodeRepository(db)
     private val foodSearchRepository = FoodSearchRepository(db)
+    private val offSearchRepository = OffSearchRepository(db, HttpUrlTransport())
     private val recipeRepository = RecipeRepository(db)
     private val waterRepository = WaterRepository(db)
     private val fastingRepository = FastingRepository(db)
@@ -99,6 +104,15 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     suspend fun recordBarcodeMiss(barcode: String) = barcodeRepository.recordMiss(barcode)
     suspend fun searchOfflineFoods(query: String, limit: Int = 20): List<FoodSearchUi> =
         foodSearchRepository.search(query, limit)
+
+    /** بحث أونلاين (Open Food Facts) بالكاش المحلي أولاً، وبيشتغل من غير نت بالكاش. */
+    suspend fun searchOnlineFoods(query: String, limit: Int = 20, allowNetwork: Boolean = true): List<FoodHit> =
+        offSearchRepository.search(query, limit, allowNetwork)
+
+    /** بحث صريح من المستخدم: بيحدّث الكاش ويرجّع الحالة (نتايج جديدة / محدود / أوفلاين). */
+    suspend fun refreshOnlineFoods(query: String, limit: Int = 20): OffSearchRefresh =
+        offSearchRepository.refresh(query, limit)
+
     suspend fun saveSearchCache(query: String, source: String, json: String, fetchedAt: Long) =
         foodSearchRepository.cache(query, source, json, fetchedAt)
     suspend fun saveRecipe(
