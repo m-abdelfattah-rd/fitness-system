@@ -162,8 +162,8 @@ jobs:
           path: app/schemas/**
           if-no-files-found: warn
 
-      - name: Real Android offline exercise playback
-        timeout-minutes: 18
+      - name: Real Android device proof (fixes + offline playback)
+        timeout-minutes: 30
         run: |
           set -euo pipefail
           evidence="$PWD/app/build/device-evidence"
@@ -205,12 +205,48 @@ jobs:
           adb shell settings get global wifi_on | tee "$evidence/wifi-mode.txt"
           test "$(tr -d '\r\n' < "$evidence/airplane-mode.txt")" = '1'
           test "$(tr -d '\r\n' < "$evidence/wifi-mode.txt")" = '0'
+          status=0
+
+          # (1) إثبات الإصلاحات على تنصيبة نضيفة: التطبيق بيتشال الأول، فالجوب ده بيثبت
+          # إن القاعدة والبيانات مش موجودة قبل أول تشغيل (FreshInstallWitness في التيست).
           adb uninstall com.mohammad.sport.test || true
           adb uninstall com.mohammad.sport || true
-          status=0
           gradle :app:connectedDebugAndroidTest --no-daemon --stacktrace \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.mohammad.sport.FixDeviceProofTest \
             -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || status=$?
+          mkdir -p "$evidence/androidTest-results-fix-proof"
+          cp -r app/build/outputs/androidTest-results/connected/. "$evidence/androidTest-results-fix-proof/" 2>/dev/null || true
           adb shell pm path com.mohammad.sport | tee "$evidence/installed-app.txt"
+          grep -q '^package:' "$evidence/installed-app.txt" || status=1
+          for name in 17-onboarding-empty-form-refused 18-log-workout-arabic-minutes-save-enabled 19-log-workout-unreadable-minutes-refused; do
+            if adb exec-out run-as com.mohammad.sport cat "files/android-test-artifacts/$name.png" > "$evidence/$name.png" &&
+                file -b "$evidence/$name.png" | grep -q '^PNG image data'; then
+              printf 'Verified PNG: %s\n' "$name"
+            else
+              rm -f "$evidence/$name.png"
+              status=1
+            fi
+          done
+          for name in device-proof-report.txt device-proof-logcat.txt; do
+            if adb exec-out run-as com.mohammad.sport cat "files/android-test-artifacts/$name" > "$evidence/$name"; then
+              printf 'Collected %s\n' "$name"
+            else
+              rm -f "$evidence/$name"
+              status=1
+            fi
+          done
+          adb logcat -d -v threadtime -s SPORT_DEVICE_PROOF:V > "$evidence/logcat-SPORT_DEVICE_PROOF.txt" || true
+          cat "$evidence/device-proof-report.txt" || true
+
+          # (2) تيست الفيديو القديم زي ما هو، بس بتنصيبة نضيفة هي كمان.
+          adb uninstall com.mohammad.sport.test || true
+          adb uninstall com.mohammad.sport || true
+          gradle :app:connectedDebugAndroidTest --no-daemon --stacktrace \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.mohammad.sport.ExercisePlaybackTest \
+            -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true || status=$?
+          mkdir -p "$evidence/androidTest-results-exercise-playback"
+          cp -r app/build/outputs/androidTest-results/connected/. "$evidence/androidTest-results-exercise-playback/" 2>/dev/null || true
+          adb shell pm path com.mohammad.sport | tee -a "$evidence/installed-app.txt"
           grep -q '^package:' "$evidence/installed-app.txt" || status=1
           for name in 14-exercise-playing-offline 15-exercise-attribution-offline 16-exercise-animation-offline; do
             if adb exec-out run-as com.mohammad.sport cat "files/android-test-artifacts/$name.png" > "$evidence/$name.png" &&
