@@ -22,7 +22,8 @@ data class BodyCompositionMeasurement(
     val bodyFatPercent: Double,
     val timestamp: Instant?,
     val userId: Int?,
-    val basalMetabolismKcal: Int?,
+    /** Basal Metabolism بالكيلوجول: الوحدة في الـspec كيلوجول بخطوة 1، مش كالوري. */
+    val basalMetabolismKj: Int?,
     val musclePercent: Double?,
     val muscleMassKg: Double?,
     val fatFreeMassKg: Double?,
@@ -65,6 +66,7 @@ object ScaleFrames {
     private const val BCS_MULTIPLE_PACKET = 0x1000
 
     private const val POUND_IN_KG = 0.45359237
+    private const val INCH_IN_M = 0.0254
 
     fun parseWeight(frame: ByteArray): WeightMeasurement? {
         if (frame.size < 3) return null
@@ -151,7 +153,7 @@ object ScaleFrames {
         val bodyWaterMass = optionalU16(BCS_BODY_WATER_MASS)?.let { it.massKg(imperial) }
         val impedance = optionalU16(BCS_IMPEDANCE)?.let { it * 0.1 }
         val weight = optionalU16(BCS_WEIGHT)?.let { it.massKg(imperial) }
-        val height = optionalU16(BCS_HEIGHT)?.let { it * 0.001 }
+        val height = optionalU16(BCS_HEIGHT)?.let { it.heightM(imperial) }
 
         // optionalU16 بترجع null لو الحزمة اتقطعت، فلازم نتأكد إن كل حقل مطلوب اتقرا.
         fun promised(bit: Int, value: Any?): Boolean = (flags and bit) == 0 || value != null
@@ -170,7 +172,7 @@ object ScaleFrames {
             bodyFatPercent = bodyFatPercent,
             timestamp = timestamp,
             userId = userId,
-            basalMetabolismKcal = basalMetabolism,
+            basalMetabolismKj = basalMetabolism,
             musclePercent = musclePercent,
             muscleMassKg = muscleMass,
             fatFreeMassKg = fatFreeMass,
@@ -182,8 +184,17 @@ object ScaleFrames {
         )
     }
 
+    /**
+     * كتل تكوين الجسم: الـspec بيقول 0.005 كجم في SI و0.01 رطل في imperial
+     * (نفس خطوة وزن الميزان)، مع إن عمود الـexponent في نفس الجدول مكتوب -3.
+     * اخترنا اللي مكتوب في الـresolution نفسه لأنه مطابق لوزن خدمة الوزن.
+     */
     private fun Int.massKg(imperial: Boolean): Double =
-        if (imperial) this * 0.001 * POUND_IN_KG else this * 0.001
+        if (imperial) this * 0.01 * POUND_IN_KG else this * 0.005
+
+    /** الطول: 0.001 متر في SI، و0.1 بوصة في imperial. */
+    private fun Int.heightM(imperial: Boolean): Double =
+        if (imperial) this * 0.1 * INCH_IN_M else this * 0.001
 
     private fun ByteArray.u8(at: Int): Int = this[at].toInt() and 0xFF
 
