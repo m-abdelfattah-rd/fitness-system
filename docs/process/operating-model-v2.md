@@ -15,6 +15,7 @@
 - **المراجعة مستقلة:** مراجع تاني غير الكاتب، بسياق جديد، بيقرأ الـspec والفرق والأدلة بس، بـ8 بنود، وجولتين كتير.
 - **أرقام صريحة:** بوابة لكل مرحلة من G0 لـG7، وSLOs أسبوعية: أحمر CI أقل من 10%، تحقق merge-result لكل عملية دمج، مفيش أكتر من 5 PRs مفتوحة، ومفيش أكتر من 5 فروع مفتوحة، والدمج في 48 ساعة أو أقل.
 - **الترحيل 8 خطوات:** owners.tsv يتشال، 46 فرع يتسجلوا ويتجمّدوا، #33 و#61 يتفككوا لشرائح، والـ11 PR المفتوحين قرار لكل واحد (القسم 10).
+- **الأدوات:** rg وfd وast-grep وtokei وhyperfine بتتثبت مرة واحدة في ~/toolchain/bin (خطوة 0 في الـprompt)، وأي رقم أداء لازمه تشغيل hyperfine.
 - **الـprompt الواحد شغال** لأن الانقسام جاي من الطابور والحجز والـCI، مش من سكربت لكل مقعد. الوكيل مش محتاج يعرف "دوره في الملفات"، محتاج يعرف يقرأ حالة الريبو.
 
 ---
@@ -261,7 +262,23 @@ What happens to `owners.tsv`: it stops being a gate and becomes a historical fil
 
 ---
 
-## 11. Sources
+## 11. Tools
+
+Five small tools are installed once per environment by step 0 of the prompt, into `~/toolchain/bin`, with no root and no package manager, at pinned versions. They are not optional: each answers a question this model asks on every slice.
+
+| Tool | Used for | Where it shows up |
+|---|---|---|
+| `rg` (ripgrep 16.0.0) | text search across the Kotlin sources, docs and workflows | the first move before a claim; finding every call site a change will break |
+| `fd` (10.5.2) | file discovery by name, extension or pattern, gitignore-aware | locating the files a plan will touch, faster and more predictable than `find` |
+| `ast-grep` (0.51.4) | structural search and rewrite on Kotlin syntax: composables, DAO annotations, `when` branches | edits where a regex is guesswork, and the "what else calls this?" check |
+| `tokei` (12.1.2) | lines of code by language and by file | the `CHANGED` line in the report block, and the size metrics in §6.2 |
+| `hyperfine` (2.0.0) | repeatable timing with warmup and statistics | every performance claim: startup, query, render. A timing without a hyperfine run is not evidence |
+
+Rules: a tool that fails to install is a BLOCKED with its URL and the HTTP status, never a silent fallback to working without it. A version bump is a slice like any other, with the new version pinned in the prompt and in this table.
+
+---
+
+## 12. Sources
 
 | ID | Source | What was taken from it |
 |---|---|---|
