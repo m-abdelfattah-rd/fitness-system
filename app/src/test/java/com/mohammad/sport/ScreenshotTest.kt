@@ -1,5 +1,9 @@
 package com.mohammad.sport
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -52,7 +56,17 @@ class ScreenshotTest {
     val compose = createComposeRule()
 
     private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
-        compose.setContent { SportTheme { content() } }
+        // نفس جذر التطبيق: Scaffold بيوفر contentColor = onBackground، فالسطح هنا
+        // بيمنع نص غامق على خلفية غامقة في اللقطات.
+        compose.setContent {
+            SportTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground
+                ) { content() }
+            }
+        }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
