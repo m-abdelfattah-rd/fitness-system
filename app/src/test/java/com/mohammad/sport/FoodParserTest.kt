@@ -110,4 +110,17 @@ class FoodParserTest {
         assertEquals(10.0, FoodParser.parse("٢ معلقة صغيرة سكر", listOf(sugar)).first().grams, 0.01)
         assertEquals(45.0, FoodParser.parse("٣ معالق سكر", listOf(sugar)).first().grams, 0.01)
     }
+
+    @Test
+    fun quantityTokensDoNotPolluteRanking() {
+        val taameya = foods[0].copy(id = "9", nameAr = "طعمية مقلية", nameEn = null, aliasesAr = listOf("فلافل فول"))
+        val foul = foods[0].copy(id = "10", nameAr = "فول مدمس", nameEn = null, aliasesAr = listOf("فول سادة"))
+        assertEquals("10", FoodParser.parse("٥٠٠ جرام فول", listOf(taameya, foul)).first().food.id)
+    }
+
+    @Test
+    fun definiteArticleMatchesExactly() {
+        assertEquals("1", FoodParser.parse("الفراخ", foods).first().food.id)
+        assertEquals(1.0, FoodParser.parse("الفراخ", foods).first().score, 0.01)
+    }
 }

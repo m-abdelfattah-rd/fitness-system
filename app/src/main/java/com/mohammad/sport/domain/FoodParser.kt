@@ -66,29 +66,43 @@ object FoodParser {
 
     private val fractionRegex = Regex("([0-9]+)/([0-9]+)")
 
+    // "الفراخ" should match "فراخ" exactly, not as a substring.
+    private fun stripAl(token: String): String =
+        if (token.length > 4 && token.startsWith("ال")) token.substring(2) else token
+
     fun parse(text: String, foods: List<FoodEntity>, limit: Int = 5): List<FoodCandidate> {
         val norm = ArabicText.normalize(text)
         if (norm.isBlank()) return emptyList()
-        val qTokens = norm.split(' ').filter { it.isNotBlank() }
-        if (qTokens.isEmpty()) return emptyList()
+        val allTokens = norm.split(' ').filter { it.isNotBlank() }
+        if (allTokens.isEmpty()) return emptyList()
         val quantity = extractQuantity(norm)
+        // Quantity/unit/number tokens are not food words: keeping them in the
+        // denominator made ranking depend on phrasing ("٥٠٠ جرام فول" topped
+        // طعمية, whose alias contains فول).
+        val qTokens = allTokens
+            .filter { t -> t.none { it.isDigit() } && t !in units && t !in quantityWords }
+            .map(::stripAl)
+            .ifEmpty { allTokens.map(::stripAl) }
 
         val scored = foods.filterNot(FoodDatasetUpgrade::isDeprecated).mapNotNull { food ->
             val names = listOfNotNull(food.nameAr, food.nameEn) + food.aliasesAr
-            val nameTokens = names.flatMap(ArabicText::tokens).distinct()
-            if (nameTokens.isEmpty()) return@mapNotNull null
+            // A hit in the food's own name outweighs a hit in an alias.
+            val nameTokens = listOfNotNull(food.nameAr, food.nameEn)
+                .flatMap(ArabicText::tokens).map(::stripAl).distinct()
+            val aliasTokens = food.aliasesAr
+                .flatMap(ArabicText::tokens).map(::stripAl).distinct()
+            if (nameTokens.isEmpty() && aliasTokens.isEmpty()) return@mapNotNull null
             var hits = 0.0
             for (q in qTokens) {
                 if (q.length < 2) continue
                 var best = 0.0
                 for (n in nameTokens) {
-                    if (n == q) {
-                        best = 1.0
-                        break
-                    }
-                    if (n.contains(q) || q.contains(n)) {
-                        if (best < 0.5) best = 0.5
-                    }
+                    if (n == q) best = maxOf(best, 1.0)
+                    else if (n.contains(q) || q.contains(n)) best = maxOf(best, 0.5)
+                }
+                for (n in aliasTokens) {
+                    if (n == q) best = maxOf(best, 0.8)
+                    else if (n.contains(q) || q.contains(n)) best = maxOf(best, 0.4)
                 }
                 hits += best
             }

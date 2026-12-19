@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import com.mohammad.sport.ui.theme.SportProgressBar
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -50,7 +51,7 @@ val MEAL_OPTIONS = listOf("BREAKFAST" to "فطار", "LUNCH" to "غدا", "DINNE
 
 @Composable
 fun ChoiceRow(label: String, options: List<Pair<String, String>>, selected: String, onPick: (String) -> Unit) {
-    Text(label, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+    Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         options.forEach { pair ->
             FilterChip(selected = selected == pair.first, onClick = { onPick(pair.first) }, label = { Text(pair.second) })
@@ -72,8 +73,8 @@ fun OnboardingContent(
         Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("منظومتي", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text("بياناتك الأساسية مرة واحدة، وبعدها كل حاجة أوتوماتيك.", fontSize = 14.sp)
+        Text("منظومتي", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text("بياناتك الأساسية مرة واحدة، وبعدها كل حاجة أوتوماتيك.", style = MaterialTheme.typography.bodyMedium)
         ChoiceRow("النوع", listOf("MALE" to "ذكر", "FEMALE" to "أنثى"), state.sex, onSex)
         OutlinedTextField(state.birthYear, onYear, label = { Text("سنة الميلاد") }, modifier = Modifier.fillMaxWidth().testTag("onboarding-year"))
         OutlinedTextField(state.heightCm, onHeight, label = { Text("الطول سم") }, modifier = Modifier.fillMaxWidth().testTag("onboarding-height"))
@@ -99,15 +100,15 @@ fun TodayContent(
 ) {
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Text("اليوم", fontSize = 24.sp, fontWeight = FontWeight.Bold)
-            Text(state.dateLabel, fontSize = 12.sp)
+            Text("اليوم", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(state.dateLabel, style = MaterialTheme.typography.bodySmall)
         }
         item {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("سعرات", fontSize = 13.sp)
-                    Text("اتستهلك " + state.consumedKcal, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                    Text("الهدف " + state.targetKcal + " سعرة · فاضل " + (state.targetKcal - state.consumedKcal), fontSize = 13.sp)
+                    Text("سعرات", style = MaterialTheme.typography.bodyMedium)
+                    Text("اتستهلك " + state.consumedKcal, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                    Text("الهدف " + state.targetKcal + " سعرة · فاضل " + (state.targetKcal - state.consumedKcal), style = MaterialTheme.typography.bodyMedium)
                     ProgressBar(if (state.targetKcal > 0) state.consumedKcal.toFloat() / state.targetKcal else 0f)
                 }
             }
@@ -143,9 +144,9 @@ fun TodayContent(
                         if (state.usualMealCount > 0) {
                             Button(onClick = onAddUsual, enabled = !state.usualMealBusy,
                                 modifier = Modifier.testTag("usual-add")) { Text("أضف أكلي المعتاد") }
-                            Text("${state.usualMealCount} أصناف · هتتسجل لوجبة الوقت الحالي", fontSize = 12.sp)
+                            Text("${state.usualMealCount} أصناف · هتتسجل لوجبة الوقت الحالي", style = MaterialTheme.typography.bodySmall)
                         } else {
-                            Text("اختار وجبة سجلتها النهاردة عشان تضيفها تاني بضغطة.", fontSize = 12.sp)
+                            Text("اختار وجبة سجلتها النهاردة عشان تضيفها تاني بضغطة.", style = MaterialTheme.typography.bodySmall)
                         }
                         if (state.usualMealOptions.isNotEmpty()) {
                             TextButton(onClick = { choosing = !choosing }, enabled = !state.usualMealBusy,
@@ -157,23 +158,23 @@ fun TodayContent(
                             TextButton(onClick = { choosing = false; onSaveUsual(key) }, enabled = !state.usualMealBusy,
                                 modifier = Modifier.testTag("usual-save-$key")) { Text("احفظ $label كأكلي المعتاد") }
                         }
-                        state.usualMealNote?.let { Text(it, fontSize = 12.sp) }
+                        state.usualMealNote?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
                     }
                 }
             }
         }
         item { HorizontalDivider() }
         if (state.meals.isEmpty()) {
-            item { Text("مفيش أكل مسجل النهاردة. اضغط تبويب أكل.", fontSize = 14.sp) }
+            item { Text("مفيش أكل مسجل النهاردة. اضغط تبويب أكل.", style = MaterialTheme.typography.bodyMedium) }
         }
         items(state.meals) { row ->
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(row.name, fontWeight = FontWeight.Medium)
-                        Text(row.grams.toString() + " جم · " + row.mealLabel, fontSize = 12.sp)
+                        Text(row.grams.toString() + " جم · " + row.mealLabel, style = MaterialTheme.typography.bodySmall)
                     }
-                    Text(row.kcal.toString() + " سعرة", fontSize = 13.sp)
+                    Text(row.kcal.toString() + " سعرة", style = MaterialTheme.typography.bodyMedium)
                     IconButton(onClick = { onDelete(row.id) }) {
                         Icon(Icons.Default.Delete, contentDescription = "حذف")
                     }
@@ -182,7 +183,7 @@ fun TodayContent(
         }
         item {
             Spacer(Modifier.height(8.dp))
-            Text("الوزن الحالي: " + state.currentWeightKg + " كجم", fontSize = 13.sp)
+            Text("الوزن الحالي: " + state.currentWeightKg + " كجم", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -191,19 +192,16 @@ fun TodayContent(
 fun MacroCard(label: String, value: Int, target: Int, modifier: Modifier = Modifier) {
     Card(modifier) {
         Column(Modifier.padding(10.dp)) {
-            Text(label, fontSize = 12.sp)
-            Text(value.toString(), fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("من " + target, fontSize = 11.sp)
+            Text(label, style = MaterialTheme.typography.bodySmall)
+            Text(value.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("من " + target, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
 
 @Composable
 fun ProgressBar(fraction: Float) {
-    val clamped = fraction.coerceIn(0f, 1f)
-    Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFFE0E0E0))) {
-        Box(Modifier.fillMaxWidth(clamped).height(10.dp).clip(RoundedCornerShape(6.dp)).background(Color(0xFF1B6B4A)))
-    }
+    SportProgressBar(fraction = fraction, color = MaterialTheme.colorScheme.primary)
 }
 
 internal fun foodNumber(value: Double): String = java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
@@ -232,17 +230,17 @@ fun AddFoodContent(
     var reviewExpanded by remember { mutableStateOf(false) }
     var noteExpanded by remember(state.selected?.name, state.selected?.sourceLabel) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("إضافة أكل", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        state.datasetError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-        state.datasetVersion?.let { Text("إصدار قاعدة الأكل: \u2066$it\u2069", fontSize = 11.sp) }
+        Text("إضافة أكل", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        state.datasetError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        state.datasetVersion?.let { Text("إصدار قاعدة الأكل: \u2066$it\u2069", style = MaterialTheme.typography.labelSmall) }
         if (state.needsReview.isNotEmpty() && state.selected == null) {
             TextButton(onClick = { reviewExpanded = !reviewExpanded }) {
                 Text(if (reviewExpanded) "إخفاء قائمة المراجعة" else "أصناف قديمة محتاجة تأكيد (${state.needsReview.size})")
             }
             if (reviewExpanded) {
                 Column(Modifier.height(100.dp).verticalScroll(rememberScrollState())) {
-                    Text("الأصناف دي ما اتبدلتش تلقائيًا في وجباتك.", fontSize = 12.sp)
-                    state.needsReview.forEach { Text(it, fontSize = 12.sp) }
+                    Text("الأصناف دي ما اتبدلتش تلقائيًا في وجباتك.", style = MaterialTheme.typography.bodySmall)
+                    state.needsReview.forEach { Text(it, style = MaterialTheme.typography.bodySmall) }
                 }
             }
         }
@@ -254,19 +252,19 @@ fun AddFoodContent(
         )
         val selected = state.selected
         if (selected == null) {
-            // الحالتين الفاضيتين دول كانوا في الشاشة القديمة FoodSearchScreen وبس؛
-            // الشاشة الحالية كانت بتسيب مكان النتايج فاضي من غير أي كلام.
-            if (state.candidates.isEmpty()) {
-                Text(
-                    text = if (state.query.isBlank()) "اكتب حاجة تبدأ بيها" else "مفيش نتايج للبحث ده",
-                    fontSize = 13.sp,
-                    modifier = Modifier.align(Alignment.Start).testTag("food-search-empty")
-                )
-            }
             LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.testTag("food-search-surface")
+                modifier = Modifier.testTag("food-search-surface"),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                if (state.candidates.isEmpty()) {
+                    item {
+                        Text(
+                            text = if (state.query.isBlank()) "اكتب حاجة تبدأ بيها" else "مفيش نتايج للبحث ده",
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("food-search-empty")
+                        )
+                    }
+                }
                 items(state.candidates) { c ->
                     Card(Modifier.fillMaxWidth().testTag("food-candidate-${c.id}").clickable {
                         focusManager.clearFocus()
@@ -275,10 +273,10 @@ fun AddFoodContent(
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(c.name, fontWeight = FontWeight.Medium)
-                                Text(foodNumber(c.exactKcal100) + " سعرة / 100 جم", fontSize = 12.sp)
-                                c.sourceLabel?.let { Text(it, fontSize = 11.sp) }
+                                Text(foodNumber(c.exactKcal100) + " سعرة / 100 جم", style = MaterialTheme.typography.bodySmall)
+                                c.sourceLabel?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
                             }
-                            Text(c.exactGrams?.let { foodNumber(it) + " جم" } ?: "الوزن غير محدد", fontSize = 12.sp)
+                            Text(c.exactGrams?.let { foodNumber(it) + " جم" } ?: "الوزن غير محدد", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
@@ -286,8 +284,8 @@ fun AddFoodContent(
         } else {
             Card(Modifier.fillMaxWidth().weight(1f, fill = false).testTag("food-confirm-surface")) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(selected.name, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Text(foodNumber(selected.exactKcal100) + " سعرة / 100 جم", fontSize = 12.sp)
+                    Text(selected.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(foodNumber(selected.exactKcal100) + " سعرة / 100 جم", style = MaterialTheme.typography.bodySmall)
                     selected.valueKind?.let { kind ->
                         AssistChip(
                             onClick = { noteExpanded = !noteExpanded },
@@ -295,12 +293,12 @@ fun AddFoodContent(
                             modifier = Modifier.testTag("food-value-type")
                         )
                     }
-                    selected.sourceLabel?.let { Text("المصدر: $it", fontSize = 11.sp) }
+                    selected.sourceLabel?.let { Text("المصدر: $it", style = MaterialTheme.typography.labelSmall) }
                     if (selected.sourceNote?.contains("FAO", ignoreCase = true) == true || selected.sourceLabel?.contains("FAO", ignoreCase = true) == true) {
-                        Text("ترخيص FAO: استخدام غير تجاري", fontSize = 11.sp)
+                        Text("ترخيص FAO: استخدام غير تجاري", style = MaterialTheme.typography.labelSmall)
                     }
                     if (noteExpanded) selected.sourceNote?.let {
-                        Text(it, fontSize = 11.sp, modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState()).testTag("food-source-note"))
+                        Text(it, style = MaterialTheme.typography.labelSmall, modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState()).testTag("food-source-note"))
                     }
                     OutlinedTextField(
                         value = selected.gramsText,
@@ -309,7 +307,7 @@ fun AddFoodContent(
                         modifier = Modifier.fillMaxWidth().testTag("food-grams")
                     )
                     ChoiceRow("الوجبة", MEAL_OPTIONS, selected.meal, onMeal)
-                    Text("هيتسجل " + selected.kcalForGrams + " سعرة", fontSize = 13.sp)
+                    Text("هيتسجل " + selected.kcalForGrams + " سعرة", style = MaterialTheme.typography.bodyMedium)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = onSave) { Text("سجل") }
                         TextButton(onClick = onBack) { Text("رجوع") }
@@ -336,8 +334,8 @@ fun WeightContent(
         Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Text("الجسم والوزن", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("الوزن من الميزان، وباقي الأرقام من تقرير Huawei Health. كل رقم بيتأكد قبل الحفظ.", fontSize = 12.sp)
+        Text("الجسم والوزن", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("الوزن من الميزان، وباقي الأرقام من تقرير Huawei Health. كل رقم بيتأكد قبل الحفظ.", style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(state.weight, onWeight, label = { Text("الوزن كجم") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(state.fat, onFat, label = { Text("نسبة الدهون %") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(state.muscle, onMuscle, label = { Text("العضلات %") }, modifier = Modifier.fillMaxWidth())
@@ -348,23 +346,23 @@ fun WeightContent(
             Button(onClick = onPickImage) { Text("صورة تقرير هواوي") }
             Button(onClick = onSave) { Text("تأكيد وحفظ") }
         }
-        state.note?.let { Text(it, fontSize = 12.sp) }
+        state.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         HorizontalDivider()
         Text("آخر القياسات", fontWeight = FontWeight.Medium)
-        state.history.forEach { line -> Text(line, fontSize = 12.sp) }
+        state.history.forEach { line -> Text(line, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
 @Composable
 fun BackupContent(state: BackupState, onExport: () -> Unit, onImport: () -> Unit, enabled: Boolean = true) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("النسخ الاحتياطي", fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Text("كل بياناتك على الموبايل بس. صدّر نسخة كل أسبوع واحفظها على اللابتوب أو جوجل درايف.", fontSize = 13.sp)
+        Text("النسخ الاحتياطي", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("كل بياناتك على الموبايل بس. صدّر نسخة كل أسبوع واحفظها على اللابتوب أو جوجل درايف.", style = MaterialTheme.typography.bodyMedium)
         Button(onClick = onExport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("تصدير نسخة") }
         Button(onClick = onImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("استيراد نسخة") }
         if (state.message.isNotBlank()) {
             val color = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
-            Text(state.message, fontSize = 13.sp, color = color)
+            Text(state.message, style = MaterialTheme.typography.bodyMedium, color = color)
         }
     }
 }
