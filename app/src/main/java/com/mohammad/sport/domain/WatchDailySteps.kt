@@ -27,3 +27,5 @@ class WatchDailySteps(private val sink: DailyStepTotalSink) {
         return total
     }
 }
+
+// CI: إعادة تشغيل بعد ما دخلت خريطة الملكية وإصلاح grams على main (instinct)
