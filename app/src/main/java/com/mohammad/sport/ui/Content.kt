@@ -68,8 +68,8 @@ fun OnboardingContent(
     onHeight: (String) -> Unit,
     onActivity: (String) -> Unit,
     onGoal: (String) -> Unit,
-    onStart: () -> Unit,
-    errors: OnboardingErrors = OnboardingErrors()
+    error: String? = null,
+    onStart: () -> Unit
 ) {
     Column(
         Modifier.fillMaxSize().padding(20.dp).verticalScroll(rememberScrollState()),
@@ -78,23 +78,8 @@ fun OnboardingContent(
         Text("منظومتي", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
         Text("بياناتك الأساسية مرة واحدة، وبعدها كل حاجة أوتوماتيك.", style = MaterialTheme.typography.bodyMedium)
         ChoiceRow("النوع", listOf("MALE" to "ذكر", "FEMALE" to "أنثى"), state.sex, onSex)
-        OutlinedTextField(
-            value = state.birthYear,
-            onValueChange = onYear,
-            label = { Text("سنة الميلاد") },
-            isError = errors.birthYear != null,
-            supportingText = { errors.birthYear?.let { Text(it) } },
-            modifier = Modifier.fillMaxWidth().testTag("onboarding-year")
-        )
-        OutlinedTextField(
-            value = state.heightCm,
-            onValueChange = onHeight,
-            label = { Text("الطول سم") },
-            isError = errors.heightCm != null,
-            supportingText = { errors.heightCm?.let { Text(it) } },
-            modifier = Modifier.fillMaxWidth().testTag("onboarding-height")
-        )
-        errors.selections?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        OutlinedTextField(state.birthYear, onYear, label = { Text("سنة الميلاد") }, modifier = Modifier.fillMaxWidth().testTag("onboarding-year"))
+        OutlinedTextField(state.heightCm, onHeight, label = { Text("الطول سم") }, modifier = Modifier.fillMaxWidth().testTag("onboarding-height"))
         ChoiceRow(
             "النشاط",
             listOf("SEDENTARY" to "قليل", "LIGHT" to "خفيف", "MODERATE" to "متوسط", "ACTIVE" to "عالي"),
@@ -102,6 +87,14 @@ fun OnboardingContent(
             onActivity
         )
         ChoiceRow("الهدف", listOf("CUT" to "تنشيف", "MAINTAIN" to "ثبات", "BULK" to "تضخيم"), state.goal, onGoal)
+        if (error != null) {
+            Text(
+                error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("onboarding-error")
+            )
+        }
         Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text("يلا نبدأ") }
     }
 }
