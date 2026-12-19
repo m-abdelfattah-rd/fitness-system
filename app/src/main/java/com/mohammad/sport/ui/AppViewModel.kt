@@ -20,7 +20,9 @@ import com.mohammad.sport.data.repo.FoodSearchUi
 import com.mohammad.sport.data.repo.RecipeDetailsUi
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
+import com.mohammad.sport.data.OffSearchRefresh
 import com.mohammad.sport.domain.AssistantSnapshot
+import com.mohammad.sport.domain.FoodHit
 import com.mohammad.sport.domain.Macros
 import com.mohammad.sport.domain.WaterGoal
 import com.mohammad.sport.domain.MappedFood
@@ -256,6 +258,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun recordBarcodeMiss(barcode: String) = repository.recordBarcodeMiss(barcode)
     suspend fun searchOfflineFoods(query: String, limit: Int = 20): List<FoodSearchUi> =
         repository.searchOfflineFoods(query, limit)
+    /** Online OFF search, cache-first; offline seed stays the fallback. */
+    suspend fun searchOnlineFoods(query: String, limit: Int = 20): List<FoodHit> =
+        repository.searchOnlineFoods(query, limit)
+    suspend fun refreshOnlineFoods(query: String, limit: Int = 20): OffSearchRefresh =
+        repository.refreshOnlineFoods(query, limit)
     suspend fun saveRecipe(
         recipe: Recipe,
         steps: List<String> = emptyList(),

@@ -21,6 +21,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +37,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.MealTimes
 import com.mohammad.sport.data.WeightEntryEntity
+import com.mohammad.sport.domain.FoodHit
 import com.mohammad.sport.domain.FoodParser
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -412,7 +415,8 @@ fun AddFoodScreen(vm: AppViewModel) {
         onSaveFood = vm::addMeal,
         datasetVersion = dataset?.version,
         needsReview = dataset?.needsReviewIds.orEmpty().map { foodNames[it] ?: it },
-        datasetError = error
+        datasetError = error,
+        onSearchOnline = { q -> vm.searchOnlineFoods(q) }
     )
 }
 
@@ -423,6 +427,7 @@ fun AddFoodForm(
     needsReview: List<String> = emptyList(),
     datasetError: String? = null,
     suggestedMeal: () -> String = { MealTimes.suggest() },
+    onSearchOnline: suspend (String) -> List<FoodHit> = { emptyList() },
     onSaveFood: (FoodEntity, Double, String) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -434,13 +439,39 @@ fun AddFoodForm(
     val candidates = remember(query, foods) {
         if (query.isBlank()) emptyList() else FoodParser.parse(query, foods, 8)
     }
+    // Minimal online call: debounced, min 3 chars, cache-first in repository;
+    // offline seed candidates above always show first and work with no network.
+    var onlineHits by remember { mutableStateOf<List<FoodHit>>(emptyList()) }
+    LaunchedEffect(query) {
+        onlineHits = emptyList()
+        val term = query.trim()
+        if (term.length < 3) return@LaunchedEffect
+        delay(600)
+        onlineHits = runCatching { onSearchOnline(term) }.getOrDefault(emptyList())
+    }
+    val onlineFoods = remember(onlineHits) {
+        onlineHits.map { hit ->
+            FoodEntity(
+                id = hit.id, nameAr = hit.name, nameEn = hit.nameEn,
+                kcal100 = hit.kcal100, protein100 = hit.protein100,
+                carbs100 = hit.carbs100, fat100 = hit.fat100,
+                defaultPortionGrams = hit.portionGrams, portionLabel = hit.portionLabel,
+                source = hit.source, barcode = hit.barcode,
+                kind = "branded_label", sourceLabel = hit.sourceLabel
+            )
+        }
+    }
 
     val sel = foods.firstOrNull { it.id == selectedFoodId }
+        ?: onlineFoods.firstOrNull { it.id == selectedFoodId }
     val state = AddFoodState(
         query = query,
         candidates = candidates.map {
             CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams?.toInt(),
                 it.food.sourceLabel, it.food.kcal100, it.grams)
+        } + onlineFoods.filter { hit -> candidates.none { it.food.id == hit.id } }.map {
+            CandidateUi(it.id, it.nameAr, it.kcal100.toInt(), it.defaultPortionGrams?.toInt(),
+                it.sourceLabel, it.kcal100, it.defaultPortionGrams)
         },
         selected = if (sel == null) null else SelectedFoodUi(
             name = sel.nameAr,
