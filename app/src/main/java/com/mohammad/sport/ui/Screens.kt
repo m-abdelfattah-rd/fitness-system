@@ -9,7 +9,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -38,6 +40,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.UUID
+import com.mohammad.sport.ui.screens.DashboardScreen
+import com.mohammad.sport.ui.screens.DiaryScreen
+import com.mohammad.sport.ui.screens.GoalsScreen
 
 @Composable
 fun ProfileGate(
@@ -63,6 +68,64 @@ fun AppRoot(vm: AppViewModel) {
     )
 }
 
+/**
+ * يبني TodayState من فلوهات الـViewModel.
+ * نفس الحساب اللي جوه TodayScreen بالحرف (هدف من computedTarget، وسعرات كل صنف
+ * من foods بالـid). مستخدم في التابات الجديدة (لوحة/يوميات/أهداف) عشان
+ * TodayScreen تفضل زي ما هي وما تتكسرش تيستاتها.
+ */
+@Composable
+private fun rememberTodayState(vm: AppViewModel): TodayState? {
+    val profileLoad by vm.profileLoad.collectAsStateWithLifecycle()
+    val meals by vm.meals.collectAsStateWithLifecycle()
+    val foods by vm.foods.collectAsStateWithLifecycle()
+    val weights by vm.weights.collectAsStateWithLifecycle()
+    val day by vm.todayEpochDay.collectAsStateWithLifecycle()
+
+    val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return null
+    val weight = weights.firstOrNull()?.weightKg ?: return null
+    val targetAndMacros = vm.computedTarget(p, weight)
+    val target = targetAndMacros.first
+    val macros = targetAndMacros.second
+    val byId = foods.associateBy { it.id }
+
+    var consumed = 0.0
+    var protein = 0.0
+    var carbs = 0.0
+    var fat = 0.0
+    for (e in meals) {
+        val f = byId[e.nutritionFoodId ?: e.foodId] ?: continue
+        val factor = e.grams / 100.0
+        consumed += f.kcal100 * factor
+        protein += f.protein100 * factor
+        carbs += f.carbs100 * factor
+        fat += f.fat100 * factor
+    }
+
+    return TodayState(
+        dateLabel = LocalDate.ofEpochDay(day).toString(),
+        consumedKcal = consumed.toInt(),
+        targetKcal = target,
+        proteinG = protein.toInt(),
+        carbsG = carbs.toInt(),
+        fatG = fat.toInt(),
+        targetProteinG = macros.proteinG.toInt(),
+        targetCarbsG = macros.carbsG.toInt(),
+        targetFatG = macros.fatG.toInt(),
+        meals = meals.map { e ->
+            val f = byId[e.nutritionFoodId ?: e.foodId]
+            MealRowUi(
+                id = e.id,
+                name = f?.nameAr ?: "صنف محذوف",
+                grams = e.grams.toInt(),
+                mealLabel = MEAL_OPTIONS.firstOrNull { it.first == e.meal }?.second ?: e.meal,
+                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt()
+            )
+        },
+        currentWeightKg = weight
+    )
+}
+
 @Composable
 private fun AppHome(vm: AppViewModel) {
     var tab by rememberSaveable { mutableStateOf("today") }
@@ -74,6 +137,27 @@ private fun AppHome(vm: AppViewModel) {
                     onClick = { tab = "today" },
                     icon = { Icon(Icons.Default.Home, contentDescription = null) },
                     label = { Text("اليوم") }
+                )
+                NavigationBarItem(
+                    selected = tab == "dashboard",
+                    onClick = { tab = "dashboard" },
+                    modifier = Modifier.testTag("dashboard-tab"),
+                    icon = { Icon(Icons.Default.Star, contentDescription = null) },
+                    label = { Text("لوحة") }
+                )
+                NavigationBarItem(
+                    selected = tab == "diary",
+                    onClick = { tab = "diary" },
+                    modifier = Modifier.testTag("diary-tab"),
+                    icon = { Icon(Icons.Default.List, contentDescription = null) },
+                    label = { Text("يوميات") }
+                )
+                NavigationBarItem(
+                    selected = tab == "goals",
+                    onClick = { tab = "goals" },
+                    modifier = Modifier.testTag("goals-tab"),
+                    icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
+                    label = { Text("أهداف") }
                 )
                 NavigationBarItem(
                     selected = tab == "food",
@@ -110,6 +194,34 @@ private fun AppHome(vm: AppViewModel) {
                     onWater = { tab = "water" },
                     onFasting = { tab = "fasting" }
                 )
+                "dashboard" -> {
+                    val todayState = rememberTodayState(vm)
+                    if (todayState == null) {
+                        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
+                    } else {
+                        DashboardScreen(
+                            state = todayState,
+                            onAddFood = { tab = "food" },
+                            onOpenDiary = { tab = "diary" }
+                        )
+                    }
+                }
+                "diary" -> {
+                    val todayState = rememberTodayState(vm)
+                    if (todayState == null) {
+                        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
+                    } else {
+                        DiaryScreen(state = todayState)
+                    }
+                }
+                "goals" -> {
+                    val todayState = rememberTodayState(vm)
+                    if (todayState == null) {
+                        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
+                    } else {
+                        GoalsScreen(state = todayState)
+                    }
+                }
                 "food" -> AddFoodScreen(vm)
                 "weight" -> WeightScreen(vm)
                 "exercises" -> ExerciseLibraryScreen()
