@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.*
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.mohammad.sport.data.OfflineExerciseCatalog
 import com.mohammad.sport.domain.ExerciseCalories
@@ -35,15 +36,16 @@ fun LogWorkoutScreen(vm: AppViewModel, onDone: () -> Unit) {
         modifier = Modifier.fillMaxSize().padding(16.dp).testTag("log-workout-screen"),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        item { Text("سجّل تمرين", style = MaterialTheme.typography.headlineSmall) }
+        // RTL: texts are explicitly start-aligned and full-width (no left/right anywhere).
+        item { Text("سجّل تمرين", style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth()) }
         when {
-            load == null -> item { Text("بيحمّل المكتبة…") }
-            load!!.isFailure -> item { Text("مش قادر أفتح مكتبة التمارين المرفقة.") }
+            load == null -> item { Text("بيحمّل المكتبة…", textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth()) }
+            load!!.isFailure -> item { Text("مش قادر أفتح مكتبة التمارين المرفقة.", textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth()) }
             else -> {
                 items(catalog!!.exercises, key = { it.asset.id }) { exercise ->
                     Card(modifier = Modifier.fillMaxWidth().testTag("log-exercise-${exercise.asset.id}")
                         .clickable { selectedId = exercise.asset.id }) {
-                        Text(exercise.asset.name.ar, Modifier.padding(12.dp), style = MaterialTheme.typography.titleSmall)
+                        Text(exercise.asset.name.ar, Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Start)
                     }
                 }
                 item {
@@ -55,10 +57,10 @@ fun LogWorkoutScreen(vm: AppViewModel, onDone: () -> Unit) {
                         level.name, { level = ExerciseCalories.Level.valueOf(it) })
                 }
                 if (selected != null) item {
-                    Text("التمرين: ${selected.asset.name.ar} · النوع: ${when (ExerciseCalories.categoryFor(selected.asset.category)) { ExerciseCalories.Category.STRENGTH -> "قوة"; ExerciseCalories.Category.STRETCHING -> "إطالة"; else -> "عام" }}")
+                    Text("التمرين: ${selected.asset.name.ar} · النوع: ${when (ExerciseCalories.categoryFor(selected.asset.category)) { ExerciseCalories.Category.STRENGTH -> "قوة"; ExerciseCalories.Category.STRETCHING -> "إطالة"; else -> "عام" }}", textAlign = TextAlign.Start, modifier = Modifier.fillMaxWidth())
                 }
                 item {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { vm.logWorkout(selected!!.asset.id, selected.asset.category, level, duration!!); onDone() },
                             enabled = canSave, modifier = Modifier.weight(1f).testTag("log-save")) { Text("سجّل") }
                         TextButton(onClick = onDone, modifier = Modifier.weight(1f)) { Text("رجوع") }
