@@ -61,6 +61,10 @@ jobs:
           sha=$(sha256sum "$apk" | cut -d' ' -f1)
           echo "bytes=$bytes" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          # اسم الأصل في الرابط هو اسم الملف المرفوع، مش اللابل: لازم نسخة بالاسم
+          # الثابت عشان releases/latest/download/<asset> يبقى رابط ثابت.
+          cp "$apk" /tmp/fitness-system-latest.apk
+          test -s /tmp/fitness-system-latest.apk
           printf '%s bytes\n%s\n' "$bytes" "$sha"
 
       - name: Publish the release
@@ -77,4 +81,4 @@ jobs:
             --title "fitness-system latest APK" \
             --notes "$body" \
             --latest \
-            "app/build/outputs/apk/debug/app-debug.apk#fitness-system-latest.apk"
+            /tmp/fitness-system-latest.apk
