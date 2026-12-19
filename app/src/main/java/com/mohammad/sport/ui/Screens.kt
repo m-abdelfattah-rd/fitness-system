@@ -46,6 +46,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.UUID
+import com.mohammad.sport.ui.screens.BleDevicePickerScreen
 import com.mohammad.sport.ui.screens.LogWorkoutScreen
 import com.mohammad.sport.ui.theme.NavLabelStyle
 import com.mohammad.sport.ui.theme.SparkyColor
@@ -293,7 +294,8 @@ private fun AppHome(vm: AppViewModel) {
                     }
                 }
                 "food" -> AddFoodScreen(vm)
-                "weight" -> WeightScreen(vm)
+                "weight" -> WeightScreen(vm, onOpenDevices = { tab = "ble-devices" })
+                "ble-devices" -> BleDevicePickerScreen(onDone = { tab = "weight" })
                 "exercises" -> ExerciseLibraryScreen(onLogWorkout = { tab = "log-workout" })
                 "log-workout" -> LogWorkoutScreen(vm) { tab = "exercises" }
                 "water" -> WaterTrackerScreen(vm) { tab = "today" }
@@ -560,7 +562,7 @@ fun AddFoodForm(
 }
 
 @Composable
-fun WeightScreen(vm: AppViewModel) {
+fun WeightScreen(vm: AppViewModel, onOpenDevices: () -> Unit = {}) {
     val weights by vm.weights.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
@@ -603,6 +605,7 @@ fun WeightScreen(vm: AppViewModel) {
         onBone = { bone = it },
         onBmr = { bmr = it },
         onPickImage = { picker.launch("image/*") },
+        onOpenDevices = onOpenDevices,
         onSave = {
             val parsed = validateWeightInput(weight, fat, muscle, water, bone, bmr)
             if (parsed is WeightInputValidation.Invalid) note = parsed.message
