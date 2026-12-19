@@ -38,7 +38,9 @@ class ExercisePlaybackTest {
 
     @Test fun locallyDecodedVideoRendersMutedAndLoopsInAirplaneMode() {
         assertEquals(1, Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0))
-        assertEquals(PackageManager.PERMISSION_DENIED, context.checkSelfPermission(Manifest.permission.INTERNET))
+        // INTERNET بقى موجود عن قصد: مصدر الأكل الأونلاين (Open Food Facts) محتاجه.
+        // اللي بنختبره هنا إن الفيديو المحلي شغال أوفلاين رغم إن الجهاز في وضع الطيران.
+        assertEquals(PackageManager.PERMISSION_GRANTED, context.checkSelfPermission(Manifest.permission.INTERNET))
 
         val catalog = OfflineExerciseCatalog.load(context)
         for (exercise in catalog.exercises) {
