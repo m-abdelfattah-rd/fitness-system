@@ -20,15 +20,20 @@ import com.mohammad.sport.data.repo.FoodSearchUi
 import com.mohammad.sport.data.repo.RecipeDetailsUi
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
+import com.mohammad.sport.domain.AssistantSnapshot
 import com.mohammad.sport.domain.Macros
+import com.mohammad.sport.domain.WaterGoal
 import com.mohammad.sport.domain.MappedFood
 import com.mohammad.sport.domain.Nutrition
 import com.mohammad.sport.domain.Recipe
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -80,7 +85,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private val foodError = MutableStateFlow<String?>(null)
     val foodDatasetError: StateFlow<String?> = foodError.asStateFlow()
 
+    // Assistant reads only the user's recorded data; null means not recorded.
+    private val assistantState = MutableStateFlow(AssistantSnapshot())
+    val assistantSnapshot: StateFlow<AssistantSnapshot> = assistantState.asStateFlow()
+    private var assistantJob: Job? = null
+
     init {
+        viewModelScope.launch {
+            combine(profileLoad, meals, foods, weights) { _, _, _, _ -> Unit }
+                .collect { refreshAssistantSnapshot() }
+        }
         viewModelScope.launch {
             try {
                 usualCount.value = repository.usualMealCount()
@@ -170,6 +184,61 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val food = byId[entry.nutritionFoodId ?: entry.foodId]
             if (food == null) 0.0 else food.kcal100 * entry.grams / 100.0
         }
+    }
+
+    /** Call when the Assistant route opens so water reads are current. */
+    fun refreshAssistantSnapshot() {
+        assistantJob?.cancel()
+        assistantJob = viewModelScope.launch {
+            try {
+                assistantState.value = buildAssistantSnapshot()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Keep the last snapshot; never invent values.
+            }
+        }
+    }
+
+    private suspend fun buildAssistantSnapshot(): AssistantSnapshot {
+        val todayDate = LocalDate.now()
+        today.value = todayDate.toEpochDay()
+        val byId = foods.value.associateBy { it.id }
+        var consumed = 0.0; var protein = 0.0; var carbs = 0.0; var fat = 0.0
+        var incomplete = false
+        for (entry in meals.value) {
+            if (entry.sourceType == "RECIPE") {
+                if (entry.kcal == null) incomplete = true else consumed += entry.kcal
+                protein += entry.proteinG ?: 0.0; carbs += entry.carbsG ?: 0.0
+                fat += entry.fatG ?: 0.0; continue
+            }
+            val food = byId[entry.nutritionFoodId ?: entry.foodId]
+            if (food == null) { incomplete = true; continue }
+            val f = entry.grams / 100.0
+            consumed += food.kcal100 * f; protein += food.protein100 * f
+            carbs += food.carbs100 * f; fat += food.fat100 * f
+        }
+        val hasMeals = meals.value.isNotEmpty()
+        val profile = (profileLoad.value as? ProfileLoadState.Loaded)?.profile
+        val latestWeight = latestWeightKg()
+        val target = if (profile != null && latestWeight != null)
+            runCatching { computedTarget(profile, latestWeight) }.getOrNull() else null
+        val water = repository.waterEntries(todayDate).first()
+        val savedGoal = repository.waterGoal(todayDate)?.goalMl
+        // No workout-history accessor exists on main's AppRepository yet, so
+        // lastWorkout stays null (not recorded) instead of being invented.
+        return AssistantSnapshot(
+            consumedKcal = if (hasMeals) consumed.toInt() else null,
+            targetKcal = target?.first,
+            proteinG = if (hasMeals) protein.toInt() else null,
+            carbsG = if (hasMeals) carbs.toInt() else null,
+            fatG = if (hasMeals) fat.toInt() else null,
+            targetProteinG = target?.second?.proteinG?.toInt(),
+            waterMl = if (water.isEmpty()) null else water.sumOf { it.amountMl },
+            waterGoalMl = WaterGoal.resolveGoalMl(savedGoal, latestWeight),
+            weightHistoryKg = weights.value.sortedBy { it.dateEpochDay }.map { it.weightKg },
+            totalIncomplete = incomplete
+        )
     }
 
     fun weightTrendKgPerWeek(): Double? =
