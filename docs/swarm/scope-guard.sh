@@ -6,6 +6,12 @@ BRANCH="${1:-${GITHUB_HEAD_REF:-}}"
 OWNERS="docs/swarm/owners.tsv"
 BASE="${BASE_REF:-origin/main}"
 
+# الخريطة بتتقرأ من الفرع الأساسي مش من نسخة الفرع، عشان فرع بخريطة قديمة ما يعدّيش.
+if git show "$BASE:docs/swarm/owners.tsv" > /tmp/owners-base.tsv 2>/dev/null; then
+  OWNERS=/tmp/owners-base.tsv
+  echo "SCOPE: خريطة الملكية من $BASE (مش من نسخة الفرع)"
+fi
+
 case "$BRANCH" in
   m1/*) SEAT="muse-1" ;;
   m2/*) SEAT="muse-2" ;;
