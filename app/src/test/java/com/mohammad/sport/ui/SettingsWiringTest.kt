@@ -1,8 +1,7 @@
 package com.mohammad.sport.ui
 
-import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNode
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -55,7 +54,7 @@ class SettingsWiringTest {
         screen(showArabicNames = true) { reported = it }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/render-tab-settings.png")
-        compose.onNode(isToggleable()).performClick()
+        compose.onNodeWithTag("settings-arabic-names-switch").performClick()
         compose.waitForIdle()
         assertEquals("المفتاح لازم يبلّغ القيمة الجديدة false، مش القيمة القديمة", false, reported)
     }
