@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
@@ -30,6 +31,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mohammad.sport.ui.TodayState
+import com.mohammad.sport.ui.theme.SportTokens
 import kotlin.math.max
 import kotlin.math.min
 
@@ -75,7 +77,7 @@ fun DashboardScreen(
                 label = "بروتين",
                 valueG = state.proteinG,
                 targetG = state.targetProteinG,
-                color = MaterialTheme.colorScheme.primary,
+                color = SportTokens.colors.macroProtein,
                 testTag = "dashboard-macro-protein",
                 modifier = Modifier.weight(1f)
             )
@@ -83,7 +85,7 @@ fun DashboardScreen(
                 label = "كارب",
                 valueG = state.carbsG,
                 targetG = state.targetCarbsG,
-                color = MaterialTheme.colorScheme.tertiary,
+                color = SportTokens.colors.macroCarb,
                 testTag = "dashboard-macro-carbs",
                 modifier = Modifier.weight(1f)
             )
@@ -91,7 +93,7 @@ fun DashboardScreen(
                 label = "دهون",
                 valueG = state.fatG,
                 targetG = state.targetFatG,
-                color = MaterialTheme.colorScheme.secondary,
+                color = SportTokens.colors.macroFat,
                 testTag = "dashboard-macro-fat",
                 modifier = Modifier.weight(1f)
             )
@@ -229,13 +231,13 @@ private fun DayCard(title: String, content: @Composable () -> Unit) {
 private fun ActionPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(MaterialTheme.colorScheme.primaryContainer)
+            .clip(CircleShape)
+            .background(SportTokens.colors.pillBackground)
             .clickable(onClick = onClick)
             .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = SportTokens.colors.pillText)
     }
 }
 

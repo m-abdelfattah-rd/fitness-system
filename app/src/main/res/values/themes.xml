@@ -1,4 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Sport" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- الوضع الداكن: خلفية النافذة من بالِت MyFitnessPal (bgSurfaceDefault #0B141E)
+         وأيقونات شريط الحالة فاتحة، عشان مفيش وميض أبيض ولا أيقونات مش باينة. -->
+    <style name="Theme.Sport" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/sport_window_background</item>
+        <item name="android:statusBarColor">@color/sport_window_background</item>
+        <item name="android:navigationBarColor">@color/sport_window_background</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
 </resources>
