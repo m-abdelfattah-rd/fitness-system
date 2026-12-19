@@ -72,8 +72,10 @@ class FoodDatasetMigrationTest {
             assertEquals(6, oldMeals.size)
             (0..3).map { nutrient -> oldMeals.sumOf { it[nutrient] * it[4] / 100 } }
         }
+        // نفس اللي AppDb.get() بيعمله: الـcallback هو اللي بيضمن ترغرينز FTS والصيام بعد الترقية
         val db = Room.databaseBuilder(ctx, AppDb::class.java, databaseName)
-            .addMigrations(*AppDb.MIGRATIONS).build()
+            .addMigrations(*AppDb.MIGRATIONS)
+            .addCallback(AppDb.ftsSyncCallback).build()
         try {
             assertEquals(6, db.mealDao().all().size)
             assertEquals(baseline, totals(db))

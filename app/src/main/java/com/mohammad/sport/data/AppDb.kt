@@ -255,27 +255,9 @@ abstract class AppDb : RoomDatabase() {
                     )""".trimIndent()
                 )
                 db.execSQL("CREATE INDEX idx_fast_date ON fast_session(local_date)")
-                db.execSQL(
-                    """CREATE TRIGGER fast_session_single_active_before_insert
-                        BEFORE INSERT ON fast_session
-                        WHEN NEW.status = 'active'
-                            AND EXISTS (SELECT 1 FROM fast_session WHERE status = 'active')
-                        BEGIN
-                            SELECT RAISE(ABORT, 'Only one fasting session may be active');
-                        END""".trimIndent()
-                )
-                db.execSQL(
-                    """CREATE TRIGGER fast_session_single_active_before_update
-                        BEFORE UPDATE OF status ON fast_session
-                        WHEN NEW.status = 'active'
-                            AND EXISTS (
-                                SELECT 1 FROM fast_session
-                                WHERE status = 'active' AND id != OLD.id
-                            )
-                        BEGIN
-                            SELECT RAISE(ABORT, 'Only one fasting session may be active');
-                        END""".trimIndent()
-                )
+                // قاعدة "جلسة صيام نشطة واحدة" كانت هنا (MIGRATION_2_3)، فكانت بتوصل للمُحدِّثين
+                // بس ومش للتنصيبة الجديدة على version = 4. اتنقلت لـftsSyncCallback.onOpen
+                // تحت عشان تشتغل في الحالتين (IF NOT EXISTS).
                 db.execSQL(
                     """CREATE TABLE fast_day_log (
                         id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -292,11 +274,42 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        /**
+         * بيشتغل بعد كل فتح، سواء القاعدة اتعملت جديدة أو اتحدّثت. اللي جواه لازم يبقى
+         * IF NOT EXISTS: التريجرز والـviews مش جزء من الـschema اللي Room بيتحقق منه، فلو
+         * اتكتبت في ميجريشن بس، التنصيبة الجديدة مابتاخدهاش.
+         */
         internal val ftsSyncCallback = object : RoomDatabase.Callback() {
             override fun onOpen(db: SupportSQLiteDatabase) {
                 ensureFtsSyncTriggers(db, "off_product", "off_product_fts", listOf("name", "brand"))
                 ensureFtsSyncTriggers(db, "usda_food", "usda_food_fts", listOf("description"))
+                ensureFastingSessionTriggers(db)
             }
+        }
+
+        /** جلسة صيام نشطة واحدة بس — على التنصيبة الجديدة والمُحدّثة زي بعض. */
+        private fun ensureFastingSessionTriggers(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                """CREATE TRIGGER IF NOT EXISTS fast_session_single_active_before_insert
+                    BEFORE INSERT ON fast_session
+                    WHEN NEW.status = 'active'
+                        AND EXISTS (SELECT 1 FROM fast_session WHERE status = 'active')
+                    BEGIN
+                        SELECT RAISE(ABORT, 'Only one fasting session may be active');
+                    END""".trimIndent()
+            )
+            db.execSQL(
+                """CREATE TRIGGER IF NOT EXISTS fast_session_single_active_before_update
+                    BEFORE UPDATE OF status ON fast_session
+                    WHEN NEW.status = 'active'
+                        AND EXISTS (
+                            SELECT 1 FROM fast_session
+                            WHERE status = 'active' AND id != OLD.id
+                        )
+                    BEGIN
+                        SELECT RAISE(ABORT, 'Only one fasting session may be active');
+                    END""".trimIndent()
+            )
         }
 
         private fun ensureFtsSyncTriggers(

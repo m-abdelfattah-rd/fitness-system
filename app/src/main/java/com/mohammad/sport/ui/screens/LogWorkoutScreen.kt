@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.mohammad.sport.data.OfflineExerciseCatalog
 import com.mohammad.sport.domain.ExerciseCalories
 import com.mohammad.sport.ui.AppViewModel
+import com.mohammad.sport.ui.toDoubleOrNullAr
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,8 +45,18 @@ import kotlinx.coroutines.withContext
  * والمدة اللي فوق ٦٠٠ دقيقة مش تمرين، فهي مرفوضة زي المدة الفاضية.
  */
 internal fun canSaveWorkout(minutesText: String, exerciseId: String?): Boolean {
-    val minutes = minutesText.trim().toDoubleOrNull() ?: return false
+    val minutes = minutesText.trim().toDoubleOrNullAr() ?: return false
     return exerciseId != null && minutes > 0.0 && minutes <= 600.0
+}
+
+/**
+ * زرار مقفول لوحده مش تفسير: أي نص في خانة المدة مش رقم بيطلع رسالة ظاهرة تحته.
+ * الخانة الفاضية مش خطأ — دي مجرد إنه لسه ما كتبش.
+ */
+internal fun workoutMinutesNote(minutesText: String): String? = when {
+    minutesText.isBlank() -> null
+    minutesText.trim().toDoubleOrNullAr() == null -> "اكتب المدة بأرقام، مثال: 45 أو ٤٥"
+    else -> null
 }
 
 /** تسجيل تمرين من المكتبة: اختيار التمرين، الشدة، والمدة بالدقايق. */
@@ -92,6 +103,15 @@ fun LogWorkoutScreen(vm: AppViewModel, onDone: () -> Unit) {
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("log-workout-minutes")
                 )
+                val minutesNote = workoutMinutesNote(minutesText)
+                if (minutesNote != null) {
+                    Text(
+                        minutesNote,
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.testTag("log-workout-minutes-error")
+                    )
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ExerciseCalories.Level.values().forEach { l ->
                         FilterChip(
@@ -105,9 +125,10 @@ fun LogWorkoutScreen(vm: AppViewModel, onDone: () -> Unit) {
                 Button(
                     onClick = {
                         val ex = selected ?: return@Button
+                        val minutes = minutesText.trim().toDoubleOrNullAr() ?: return@Button
                         saving = true
                         scope.launch {
-                            vm.logWorkout(ex.asset.id, ex.asset.category, level, minutesText.trim().toDouble())
+                            vm.logWorkout(ex.asset.id, ex.asset.category, level, minutes)
                             saving = false
                             onDone()
                         }
