@@ -1,7 +1,9 @@
 package com.mohammad.sport
 
 import com.mohammad.sport.ui.screens.canSaveWorkout
+import com.mohammad.sport.ui.screens.workoutMinutesNote
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -34,5 +36,15 @@ class LogWorkoutArabicDigitsTest {
     fun theRulesThatAlreadyWorkStayTheSame() {
         assertFalse("مدة من غير تمرين مش جلسة", canSaveWorkout("٤٥", null))
         assertFalse("٦٠١ دقيقة مش جلسة", canSaveWorkout("٦٠١", "push-up"))
+    }
+
+    @Test
+    fun anUnreadableDurationSaysWhy() {
+        assertNull("المدة اللي بتتقري مش محتاجة رسالة", workoutMinutesNote("٤٥"))
+        assertNull("الخانة الفاضية مش خطأ لحد ما يحاول يحفظ", workoutMinutesNote(""))
+        assertTrue(
+            "المدة اللي مش بتتقري لازم تطلع رسالة ظاهرة، مش زرار مقفول بس",
+            workoutMinutesNote("نص ساعة") != null
+        )
     }
 }

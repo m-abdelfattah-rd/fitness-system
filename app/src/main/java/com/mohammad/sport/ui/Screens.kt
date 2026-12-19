@@ -305,7 +305,12 @@ private fun AppHome(vm: AppViewModel) {
 }
 
 
-private fun String.toWesternDigits(): String = map { c ->
+/**
+ * المدخل الوحيد لقراءة رقم كتبه المستخدم في التطبيق كله: بيحوّل الأرقام العربية/الفارسية
+ * والفاصلة العربية، وبيرجع null لو النص مش رقم. اللي بيقرا رقم من الشاشة بيستعمل الدوال
+ * دي (toDoubleOrNullAr / toIntOrNullAr) — مفيش toDoubleOrNull خام في ui/.
+ */
+internal fun String.toWesternDigits(): String = map { c ->
     when (c) {
         in '٠'..'٩' -> '0' + (c - '٠')
         in '۰'..'۹' -> '0' + (c - '۰')
@@ -315,30 +320,57 @@ private fun String.toWesternDigits(): String = map { c ->
     }
 }.joinToString("").replace("\u0000", "")
 
-private fun String.toDoubleOrNullAr(): Double? = toWesternDigits().replace(',', '.').toDoubleOrNull()
-private fun String.toIntOrNullAr(): Int? = toWesternDigits().toIntOrNull()
+internal fun String.toDoubleOrNullAr(): Double? = toWesternDigits().replace(',', '.').toDoubleOrNull()
+internal fun String.toIntOrNullAr(): Int? = toWesternDigits().toIntOrNull()
 
 private val OnboardingDraftSaver = listSaver<OnboardingState, String>(
     save = { listOf(it.sex, it.birthYear, it.heightCm, it.activity, it.goal) },
     restore = { OnboardingState(it[0], it[1], it[2], it[3], it[4]) }
 )
 
+/** بيانات الأونبوردينج بعد ما اتقريت — مفيش رقم هنا جه من `?:` . */
+data class OnboardingInput(
+    val sex: String,
+    val birthYear: Int,
+    val heightCm: Double,
+    val activity: String,
+    val goal: String
+)
+
+internal sealed interface OnboardingRead {
+    data class Ready(val input: OnboardingInput) : OnboardingRead
+    data class Invalid(val message: String) : OnboardingRead
+}
+
+/**
+ * عقد الفورم: القيمة اللي مش بتتقري بتمنع الحفظ وبتقول السبب. مفيش سنة ميلاد ولا طول
+ * افتراضي بيتكتب مكان اللي المستخدم سابه فاضي.
+ */
+internal fun readOnboarding(state: OnboardingState): OnboardingRead {
+    val birthYear = state.birthYear.trim().toIntOrNullAr()
+        ?: return OnboardingRead.Invalid("اكتب سنة الميلاد بأرقام، مثال: 2003")
+    val heightCm = state.heightCm.trim().toDoubleOrNullAr()
+        ?: return OnboardingRead.Invalid("اكتب الطول بالسنتيمتر بأرقام، مثال: 175")
+    return OnboardingRead.Ready(OnboardingInput(state.sex, birthYear, heightCm, state.activity, state.goal))
+}
+
 @Composable
 fun OnboardingScreen(vm: AppViewModel) {
-    OnboardingForm { state ->
+    OnboardingForm { input ->
         vm.saveProfile(
-            sex = state.sex,
-            birthYear = state.birthYear.toIntOrNullAr() ?: 2003,
-            heightCm = state.heightCm.toDoubleOrNullAr() ?: 175.0,
-            activity = state.activity,
-            goal = state.goal
+            sex = input.sex,
+            birthYear = input.birthYear,
+            heightCm = input.heightCm,
+            activity = input.activity,
+            goal = input.goal
         )
     }
 }
 
 @Composable
-fun OnboardingForm(onStart: (OnboardingState) -> Unit) {
+fun OnboardingForm(onStart: (OnboardingInput) -> Unit) {
     var state by rememberSaveable(stateSaver = OnboardingDraftSaver) { mutableStateOf(OnboardingState()) }
+    var error by remember { mutableStateOf<String?>(null) }
     OnboardingContent(
         state = state,
         onSex = { state = state.copy(sex = it) },
@@ -346,7 +378,16 @@ fun OnboardingForm(onStart: (OnboardingState) -> Unit) {
         onHeight = { state = state.copy(heightCm = it) },
         onActivity = { state = state.copy(activity = it) },
         onGoal = { state = state.copy(goal = it) },
-        onStart = { onStart(state) }
+        error = error,
+        onStart = {
+            when (val read = readOnboarding(state)) {
+                is OnboardingRead.Ready -> {
+                    error = null
+                    onStart(read.input)
+                }
+                is OnboardingRead.Invalid -> error = read.message
+            }
+        }
     )
 }
 

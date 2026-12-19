@@ -68,6 +68,7 @@ fun OnboardingContent(
     onHeight: (String) -> Unit,
     onActivity: (String) -> Unit,
     onGoal: (String) -> Unit,
+    error: String? = null,
     onStart: () -> Unit
 ) {
     Column(
@@ -86,6 +87,14 @@ fun OnboardingContent(
             onActivity
         )
         ChoiceRow("الهدف", listOf("CUT" to "تنشيف", "MAINTAIN" to "ثبات", "BULK" to "تضخيم"), state.goal, onGoal)
+        if (error != null) {
+            Text(
+                error,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("onboarding-error")
+            )
+        }
         Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text("يلا نبدأ") }
     }
 }
