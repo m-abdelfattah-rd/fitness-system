@@ -1,10 +1,6 @@
 package com.mohammad.sport.ui.screens
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -12,35 +8,36 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mohammad.sport.ui.TodayState
+import com.mohammad.sport.ui.theme.SparkyColor
+import com.mohammad.sport.ui.theme.SportCard
+import com.mohammad.sport.ui.theme.SportCardTitle
+import com.mohammad.sport.ui.theme.SportMacroTile
+import com.mohammad.sport.ui.theme.SportPrimaryButton
+import com.mohammad.sport.ui.theme.SportRing
+import com.mohammad.sport.ui.theme.SportSpacing
 import com.mohammad.sport.ui.theme.SportTokens
 import kotlin.math.max
 import kotlin.math.min
 
 /**
  * DashboardScreen — بورته من SparkyFitnessMobile/src/screens/DashboardScreen.tsx
- * (سطر `screen` في docs/swarm/PORT-MAP.tsv).
+ * وبطاقاتها من src/components/{CalorieRingCard,MacroCard}.tsx.
  *
- * حلقة سعرات + حلقات ماكروز + كروت اليوم. الشاشة بتاخد [TodayState] جاهزة
- * ومابتحسبش حاجة بنفسها، عشان تفضل قابلة للتيست من غير ViewModel.
+ * الحلقة 160dp بسماكة 12 (CalorieRingCard.tsx:63–69)، وقيمتها الكبيرة هي الفاضل
+ * (CalorieRingCard.tsx:71–85)، والمتناول والهدف إحصائيات جانبية (SideStat، سطور 16–23).
+ * الماكروز 3 خلايا مضغوطة جوه كارت واحد (MacroCard.tsx:90–175 مع compact).
+ * الشاشة بتاخد [TodayState] جاهزة ومابتحسبش حاجة بنفسها.
  */
 @Composable
 fun DashboardScreen(
@@ -53,56 +50,63 @@ fun DashboardScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(SportSpacing.lg)
             .testTag("dashboard-screen"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(SportSpacing.md)
     ) {
         Text(
             text = "لوحة اليوم",
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground
         )
-        Text(text = state.dateLabel, style = MaterialTheme.typography.bodyMedium)
-
-        CalorieRing(
-            consumed = state.consumedKcal,
-            target = state.targetKcal
+        Text(
+            text = state.dateLabel,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            MacroCard(
-                label = "بروتين",
-                valueG = state.proteinG,
-                targetG = state.targetProteinG,
-                color = SportTokens.colors.macroProtein,
-                testTag = "dashboard-macro-protein",
-                modifier = Modifier.weight(1f)
-            )
-            MacroCard(
-                label = "كارب",
-                valueG = state.carbsG,
-                targetG = state.targetCarbsG,
-                color = SportTokens.colors.macroCarb,
-                testTag = "dashboard-macro-carbs",
-                modifier = Modifier.weight(1f)
-            )
-            MacroCard(
-                label = "دهون",
-                valueG = state.fatG,
-                targetG = state.targetFatG,
-                color = SportTokens.colors.macroFat,
-                testTag = "dashboard-macro-fat",
-                modifier = Modifier.weight(1f)
-            )
+        SportCard(modifier = Modifier.fillMaxWidth()) {
+            CalorieRing(consumed = state.consumedKcal, target = state.targetKcal)
+        }
+
+        SportCard(modifier = Modifier.fillMaxWidth(), contentPadding = SportSpacing.md) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(SportSpacing.md)
+            ) {
+                SportMacroTile(
+                    label = "بروتين",
+                    consumed = state.proteinG,
+                    goal = state.targetProteinG,
+                    color = SportTokens.colors.macroProtein,
+                    unit = "جم",
+                    modifier = Modifier.weight(1f).testTag("dashboard-macro-protein")
+                )
+                SportMacroTile(
+                    label = "كارب",
+                    consumed = state.carbsG,
+                    goal = state.targetCarbsG,
+                    color = SportTokens.colors.macroCarb,
+                    unit = "جم",
+                    modifier = Modifier.weight(1f).testTag("dashboard-macro-carbs")
+                )
+                SportMacroTile(
+                    label = "دهون",
+                    consumed = state.fatG,
+                    goal = state.targetFatG,
+                    color = SportTokens.colors.macroFat,
+                    unit = "جم",
+                    modifier = Modifier.weight(1f).testTag("dashboard-macro-fat")
+                )
+            }
         }
 
         DayCard(title = "الوزن الحالي") {
             Text(
                 text = "${formatOneDecimal(state.currentWeightKg)} كجم",
                 style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.testTag("dashboard-weight")
             )
         }
@@ -111,26 +115,29 @@ fun DashboardScreen(
             Text(
                 text = "${state.meals.size} صنف مسجل",
                 style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.testTag("dashboard-meal-count")
             )
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(SportSpacing.xs))
             state.meals.take(3).forEach { meal ->
                 Text(
                     text = "${meal.mealLabel}: ${meal.name} — ${meal.kcal} سعرة",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             if (state.meals.isEmpty()) {
                 Text(
                     text = "مفيش أكل مسجل لسه",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ActionPill(text = "أضف أكل", onClick = onAddFood, modifier = Modifier.weight(1f))
-            ActionPill(text = "اليوميات", onClick = onOpenDiary, modifier = Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(SportSpacing.sm)) {
+            SportPrimaryButton(text = "أضف أكل", onClick = onAddFood, modifier = Modifier.weight(1f))
+            SportPrimaryButton(text = "اليوميات", onClick = onOpenDiary, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -139,105 +146,67 @@ fun DashboardScreen(
 private fun CalorieRing(consumed: Int, target: Int) {
     val fraction = if (target <= 0) 0f else min(1f, consumed.toFloat() / target.toFloat())
     val remaining = max(0, target - consumed)
-    val track = MaterialTheme.colorScheme.surfaceVariant
-    val accent = MaterialTheme.colorScheme.primary
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
-        Canvas(modifier = Modifier.size(180.dp).testTag("dashboard-calorie-ring")) {
-            val stroke = 18.dp.toPx()
-            drawArc(
-                color = track,
-                startAngle = -90f,
-                sweepAngle = 360f,
-                useCenter = false,
-                style = Stroke(width = stroke)
-            )
-            drawArc(
-                color = accent,
-                startAngle = -90f,
-                sweepAngle = 360f * fraction,
-                useCenter = false,
-                style = Stroke(width = stroke)
-            )
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                text = "$consumed",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.testTag("dashboard-kcal-consumed")
-            )
-            Text(text = "من $target سعرة", style = MaterialTheme.typography.bodySmall)
-            Text(text = "فاضل $remaining", style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
-private fun MacroCard(
-    label: String,
-    valueG: Int,
-    targetG: Int,
-    color: Color,
-    testTag: String,
-    modifier: Modifier = Modifier
-) {
-    val fraction = if (targetG <= 0) 0f else min(1f, valueG.toFloat() / targetG.toFloat())
-    Card(
-        modifier = modifier.testTag(testTag),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.padding(10.dp)) {
-            Text(text = label, style = MaterialTheme.typography.labelLarge)
-            Text(text = "$valueG / $targetG جم", style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.height(6.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(fraction)
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp))
-                        .background(color)
+        SideStat(label = "متناول", value = consumed, modifier = Modifier.testTag("dashboard-kcal-consumed"))
+        SportRing(
+            progress = fraction,
+            modifier = Modifier.testTag("dashboard-calorie-ring")
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "$remaining",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "سعرة فاضلة",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "من $target سعرة",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SparkyColor.TextMuted
                 )
             }
         }
+        SideStat(label = "الهدف", value = target)
+    }
+}
+
+/** إحصائية جانبية على جنب الحلقة — CalorieRingCard.tsx:16–23 (20 bold + 12 ثانوي). */
+@Composable
+private fun SideStat(label: String, value: Int, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text(
+            text = "$value",
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
 @Composable
 private fun DayCard(title: String, content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-    ) {
-        Column(modifier = Modifier.padding(14.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(6.dp))
-            content()
-        }
-    }
-}
-
-@Composable
-private fun ActionPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .clip(CircleShape)
-            .background(SportTokens.colors.pillBackground)
-            .clickable(onClick = onClick)
-            .padding(12.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge, color = SportTokens.colors.pillText)
+    SportCard(modifier = Modifier.fillMaxWidth()) {
+        SportCardTitle(text = title)
+        Spacer(Modifier.height(6.dp))
+        content()
     }
 }
 

@@ -20,6 +20,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -44,6 +45,8 @@ import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.util.UUID
 import com.mohammad.sport.ui.theme.NavLabelStyle
+import com.mohammad.sport.ui.theme.SparkyColor
+import com.mohammad.sport.ui.theme.sparkyTabColors
 import com.mohammad.sport.ui.screens.DashboardScreen
 import com.mohammad.sport.ui.screens.DiaryScreen
 import com.mohammad.sport.ui.screens.GoalsScreen
@@ -153,15 +156,21 @@ fun AppNavBar(
     onSelect: (String) -> Unit,
     onAssistantSelected: () -> Unit = {}
 ) {
-    NavigationBar {
+    NavigationBar(
+        containerColor = SparkyColor.Chrome,
+        tonalElevation = 0.dp
+    ) {
 
                 NavigationBarItem(
+
+                    colors = sparkyTabColors(),
                     selected = selectedTab == "today",
                     onClick = { onSelect("today") },
                     icon = { Icon(Icons.Default.Home, contentDescription = null) },
                     label = { NavLabel("اليوم") }
                 )
                 NavigationBarItem(
+                    colors = sparkyTabColors(),
                     selected = selectedTab == "dashboard",
                     onClick = { onSelect("dashboard") },
                     modifier = Modifier.testTag("dashboard-tab"),
@@ -169,6 +178,7 @@ fun AppNavBar(
                     label = { NavLabel("لوحة") }
                 )
                 NavigationBarItem(
+                    colors = sparkyTabColors(),
                     selected = selectedTab == "diary",
                     onClick = { onSelect("diary") },
                     modifier = Modifier.testTag("diary-tab"),
@@ -176,6 +186,7 @@ fun AppNavBar(
                     label = { NavLabel("يوميات") }
                 )
                 NavigationBarItem(
+                    colors = sparkyTabColors(),
                     selected = selectedTab == "goals",
                     onClick = { onSelect("goals") },
                     modifier = Modifier.testTag("goals-tab"),
@@ -183,18 +194,21 @@ fun AppNavBar(
                     label = { NavLabel("أهداف") }
                 )
                 NavigationBarItem(
+                    colors = sparkyTabColors(),
                     selected = selectedTab == "food",
                     onClick = { onSelect("food") },
                     icon = { Icon(Icons.Default.Add, contentDescription = null) },
                     label = { NavLabel("أكل") }
                 )
                 NavigationBarItem(
+                    colors = sparkyTabColors(),
                     selected = selectedTab == "weight",
                     onClick = { onSelect("weight") },
                     icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
                     label = { NavLabel("الجسم") }
                 )
                 NavigationBarItem(
+                    colors = sparkyTabColors(),
                     selected = selectedTab == "exercises",
                     onClick = { onSelect("exercises") },
                     modifier = Modifier.testTag("exercise-tab"),
@@ -203,6 +217,7 @@ fun AppNavBar(
                 )
                 // instinct: تاب المساعد — الشاشة والمنطق لمقعد muse-3، الربط هنا.
                 NavigationBarItem(
+                    colors = sparkyTabColors(),
                     selected = selectedTab == "assistant",
                     onClick = {
                         onSelect("assistant")
@@ -214,6 +229,7 @@ fun AppNavBar(
                     label = { NavLabel("مساعد") }
                 )
                 NavigationBarItem(
+                    colors = sparkyTabColors(),
                     selected = selectedTab == "backup",
                     onClick = { onSelect("backup") },
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },

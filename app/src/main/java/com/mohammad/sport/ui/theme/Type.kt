@@ -9,13 +9,16 @@ import androidx.compose.ui.unit.sp
 import com.mohammad.sport.R
 
 /**
- * مقياس الخطوط — عيلة عربية واحدة (Noto Sans Arabic) بكل الأوزان.
+ * مقياس الخطوط — من SparkyFitnessMobile/DESIGN.md:231–262.
  *
- * الخط متضمّن في res/font/noto_sans_arabic.ttf (SIL Open Font License، ملف
- * الرخصة جنبه). الأرقام والعربي واللاتيني كلهم من نفس العيلة، فمفيش قفز
- * في الوزن أو الارتفاع بين سطر عربي وسطر فيه رقم.
+ * المقاسات هي مقاسات Tailwind الافتراضية اللي SparkyFitness بيستخدمها
+ * (DESIGN.md:231): 12 و14 و16 هي اللي شايلة الواجهة، والأوزان: semibold هو
+ * التشديد الافتراضي، وبعده medium وbold (DESIGN.md:234). مفيش letterSpacing
+ * في أي دور (Tailwind مابيحطش tracking افتراضيًا)، والعربي مش بياخده أصلًا.
  *
- * العربية مش بتاخد letterSpacing، فكل الرموز tracking = 0.
+ * دور واحد مختلف عن المصدر: عيلة الخط. SparkyFitness بيستخدم خط النظام
+ * (DESIGN.md:231)؛ إحنا محتاجين عيلة عربية متضمّنة فبنستخدم Noto Sans Arabic
+ * (SIL OFL، res/font/noto_sans_arabic.ttf). المقاسات والأوزان زي المصدر بالظبط.
  */
 val ArabicFamily = FontFamily(
     Font(R.font.noto_sans_arabic, FontWeight.Normal),
@@ -24,7 +27,7 @@ val ArabicFamily = FontFamily(
     Font(R.font.noto_sans_arabic, FontWeight.Bold)
 )
 
-private fun sportStyle(
+private fun sparkyStyle(
     size: Int,
     lineHeight: Int,
     weight: FontWeight
@@ -37,27 +40,30 @@ private fun sportStyle(
 )
 
 val SportTypography = Typography(
-    displayLarge = sportStyle(57, 68, FontWeight.Bold),
-    displayMedium = sportStyle(45, 56, FontWeight.Bold),
-    displaySmall = sportStyle(34, 44, FontWeight.Bold),
-    headlineLarge = sportStyle(30, 40, FontWeight.Bold),
-    headlineMedium = sportStyle(28, 38, FontWeight.Bold),
-    headlineSmall = sportStyle(24, 34, FontWeight.SemiBold),
-    titleLarge = sportStyle(22, 30, FontWeight.SemiBold),
-    titleMedium = sportStyle(18, 26, FontWeight.Medium),
-    titleSmall = sportStyle(16, 24, FontWeight.Medium),
-    bodyLarge = sportStyle(16, 26, FontWeight.Normal),
-    bodyMedium = sportStyle(14, 22, FontWeight.Normal),
-    bodySmall = sportStyle(12, 20, FontWeight.Normal),
-    labelLarge = sportStyle(14, 20, FontWeight.Medium),
-    labelMedium = sportStyle(12, 18, FontWeight.Medium),
-    // شريط التابات التسعة: 11/16 بسطر واحد من غير أي كسر.
-    labelSmall = sportStyle(11, 16, FontWeight.Medium)
+    // عناوين كبيرة — DESIGN.md:238–245 (24 hero، 30 تفاصيل، 36 أقصى)
+    displayLarge = sparkyStyle(36, 44, FontWeight.Bold),
+    displayMedium = sparkyStyle(30, 38, FontWeight.Bold),
+    displaySmall = sparkyStyle(24, 32, FontWeight.Bold),
+    headlineLarge = sparkyStyle(30, 38, FontWeight.Bold),
+    headlineMedium = sparkyStyle(24, 32, FontWeight.Bold), // قيمة وسط الحلقة (DESIGN.md:261)
+    headlineSmall = sparkyStyle(24, 32, FontWeight.Bold),  // عنوان الشاشة (DESIGN.md:241)
+    titleLarge = sparkyStyle(20, 28, FontWeight.SemiBold), // قيمة إحصائية (DESIGN.md:262)
+    titleMedium = sparkyStyle(16, 24, FontWeight.SemiBold), // عنوان صف + لابل زر (DESIGN.md:250، 286)
+    titleSmall = sparkyStyle(14, 20, FontWeight.SemiBold),  // عنوان كارت الداشبورد 14 (DESIGN.md:246)
+    bodyLarge = sparkyStyle(16, 24, FontWeight.Normal),     // نص الحقول (DESIGN.md:255)
+    bodyMedium = sparkyStyle(14, 20, FontWeight.Normal),    // النص العادي (DESIGN.md:253)
+    bodySmall = sparkyStyle(12, 16, FontWeight.Normal),     // كابشن (DESIGN.md:257)
+    labelLarge = sparkyStyle(14, 20, FontWeight.Medium),    // لابل حقل (DESIGN.md:254)
+    labelMedium = sparkyStyle(12, 16, FontWeight.Medium),   // overline / لابل تاب (DESIGN.md:258)
+    labelSmall = sparkyStyle(11, 14, FontWeight.Medium)     // مايكرو كابشن (DESIGN.md:259)
 )
 
 /**
- * تسمية التاب في الشريط السفلي: 10/14 — أصغر من labelSmall عشان التابات التسعة
- * كلها تكفي على عرض 411dp من غير قص، والخط العربي أعرض من خط النظام القديم.
+ * تسمية التاب في الشريط السفلي: 10/14.
+ *
+ * SparkyFitness بيستخدم 12 للتاب (DESIGN.md:258) لأن عنده 5 تابات؛ إحنا عندنا
+ * تسعة، والخط العربي أعرض من خط النظام، فـ12 بتكسر السطر أو تقص الاسم. الفرق
+ * الوحيد عن المصدر هو المقاس، والوزن زي المصدر (medium، وsemibold للمختار).
  */
 val NavLabelStyle = TextStyle(
     fontFamily = ArabicFamily,

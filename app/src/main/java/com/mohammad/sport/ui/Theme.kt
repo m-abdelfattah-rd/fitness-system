@@ -6,6 +6,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import com.mohammad.sport.ui.theme.LocalSportColors
 import com.mohammad.sport.ui.theme.SportDarkExtended
 import com.mohammad.sport.ui.theme.SportDarkScheme
@@ -18,11 +20,15 @@ import com.mohammad.sport.ui.theme.SportTypography
  * ثيم التطبيق الوحيد. كل شاشة بتورث الألوان والخطوط والأشكال من هنا —
  * مفيش شاشة بترسم ألوانها بنفسها.
  *
- * الوضع الغامق هو الافتراضي (طلب المستخدم: شكل MyFitnessPal Premium)، مش مربوط
- * بإعداد النظام. الوضع الفاتح جاهز لكن مش مفعّل: [darkTheme] = false لو احتجناه.
+ * الرموز نفسها في ui/theme/Tokens.kt، منقولة من SparkyFitness (commit cd9c196)
+ * ومع كل قيمة سطر مصدرها. الوضع الغامق هو الافتراضي لأن تصميم SparkyFitness
+ * الداكن هو المطلوب، مش مربوط بإعداد النظام.
  *
  * الخلفية بتترسم من الثيم نفسه (Surface) عشان أي محتوى بره الـScaffold يطلع على
  * الكانفس الغامق مش على خلفية النافذة البيضا، ولقطات Roborazzi تطلع صح.
+ *
+ * الاتجاه من اليمين للشمال من نقطة واحدة هنا: كل Row وترتيب الشريط والمحاذاة
+ * بتتقلب تلقائيًا مع LayoutDirection.Rtl، بدل ما كل شاشة تتظبط لوحدها.
  */
 @Composable
 fun SportTheme(
@@ -41,7 +47,9 @@ fun SportTheme(
                 color = MaterialTheme.colorScheme.background,
                 modifier = Modifier.fillMaxSize()
             ) {
-                content()
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                    content()
+                }
             }
         }
     }

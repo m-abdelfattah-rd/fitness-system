@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- الوضع الداكن: خلفية النافذة من بالِت MyFitnessPal (bgSurfaceDefault #0B141E)
+    <!-- الوضع الداكن: خلفية النافذة = كانفس SparkyFitness (#0C0E12، global.css:151)
          وأيقونات شريط الحالة فاتحة، عشان مفيش وميض أبيض ولا أيقونات مش باينة. -->
     <style name="Theme.Sport" parent="android:Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/sport_window_background</item>

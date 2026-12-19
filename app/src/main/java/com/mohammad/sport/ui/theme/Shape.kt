@@ -4,8 +4,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 
 /**
- * أنصاف الأقطار: الكروت 20dp، الحقول 16dp، الشرائح دايرية.
- * أي Card/Surface/TextField بياخد شكله من هنا، مش من الشاشة.
+ * أنصاف الأقطار — 8 / 12 / 16 بس، زي SparkyFitness (DESIGN.md:282).
+ * 16 للكروت والأزرار والشيتات، 12 للحقول والأدوات، 8 للحاجات الصغيرة.
  */
 val SportShapes = Shapes(
     extraSmall = RoundedCornerShape(SportRadius.xs),
