@@ -211,7 +211,9 @@ fun SportMacroTile(
                 maxLines = 1
             )
             Text(
-                text = if (goal > 0) "$consumed / $goal" else "$consumed",
+                // "96 من 160" مش "96 / 160": الشرطة المايلة في نص عربي بتقلب الترتيب
+                // (bidi) فكانت بتتعرض 160 / 96، والهدف بيبان كأنه المتناول.
+                text = if (goal > 0) "$consumed من $goal" else "$consumed",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
