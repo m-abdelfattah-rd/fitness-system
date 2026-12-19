@@ -90,7 +90,8 @@ fun ActiveWorkoutScreen(
                         Text(
                             text = "${set.reps} × ${formatWeight(set.weightKg)} كجم",
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.testTag("active-set-${set.index}-line")
                         )
                     }
                 }

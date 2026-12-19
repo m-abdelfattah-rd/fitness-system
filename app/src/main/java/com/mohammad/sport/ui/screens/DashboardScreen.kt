@@ -186,7 +186,11 @@ private fun MacroCard(
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
             Text(text = label, style = MaterialTheme.typography.labelLarge)
-            Text(text = "$valueG / $targetG جم", style = MaterialTheme.typography.bodySmall)
+            Text(
+                text = "$valueG / $targetG جم",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("$testTag-value")
+            )
             Spacer(Modifier.height(6.dp))
             Box(
                 modifier = Modifier
