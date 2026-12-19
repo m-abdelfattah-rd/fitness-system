@@ -13,6 +13,8 @@ on:
   push:
     paths:
       - 'payload-*.tar.gz'
+  # زر تشغيل يدوي: بيشغّل نفس الخطوات على الفرع الحالي من غير ما نحتاج push جديد.
+  workflow_dispatch:
 
 permissions:
   contents: write
