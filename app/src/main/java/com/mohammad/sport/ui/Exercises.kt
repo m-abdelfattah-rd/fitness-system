@@ -111,21 +111,21 @@ internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog) {
             }
             item(key = "group-filter") {
                 Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("exercise-group-filter"),
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("group-filter"),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     FilterChip(
                         selected = groupFilter == null,
                         onClick = { groupFilter = null },
                         label = { Text("الكل") },
-                        modifier = Modifier.testTag("exercise-group-all")
+                        modifier = Modifier.testTag("group-filter-all")
                     )
                     catalog.categories.forEach { (key, label) ->
                         FilterChip(
                             selected = groupFilter == key,
                             onClick = { groupFilter = key },
                             label = { Text(label) },
-                            modifier = Modifier.testTag("exercise-group-$key")
+                            modifier = Modifier.testTag("group-filter-$key")
                         )
                     }
                 }
