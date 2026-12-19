@@ -9,10 +9,12 @@ import android.widget.VideoView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,6 +24,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +33,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -75,10 +79,17 @@ internal fun ExerciseLibraryScreen() {
     }
 }
 
+/** المجموعات الظاهرة تحت شرايط الفلتر: null يعني كل المجموعات، وأي مفتاح تاني يعني مجموعة واحدة. */
+internal fun visibleExerciseCategories(categories: Map<String, String>, filter: String?): List<Pair<String, String>> =
+    if (filter == null) categories.toList() else categories.toList().filter { it.first == filter }
+
 @Composable
 internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var showCredits by rememberSaveable { mutableStateOf(false) }
+    // فلتر مجموعة العضلات: null يعني الكل. الشاشة القديمة كانت فيها الشرايط دي،
+    // والمحتوى الحالي كان بيعرض كل المجموعات تحت بعض من غير فلتر.
+    var groupFilter by rememberSaveable { mutableStateOf<String?>(null) }
     val selected = catalog.exercises.firstOrNull { it.asset.id == selectedId }
     BackHandler(showCredits || selected != null) {
         if (showCredits) showCredits = false else selectedId = null
@@ -98,7 +109,28 @@ internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog) {
                     Text("المصادر والتراخيص")
                 }
             }
-            catalog.categories.forEach { (key, label) ->
+            item(key = "group-filter") {
+                Row(
+                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).testTag("group-filter"),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = groupFilter == null,
+                        onClick = { groupFilter = null },
+                        label = { Text("الكل") },
+                        modifier = Modifier.testTag("group-filter-all")
+                    )
+                    catalog.categories.forEach { (key, label) ->
+                        FilterChip(
+                            selected = groupFilter == key,
+                            onClick = { groupFilter = key },
+                            label = { Text(label) },
+                            modifier = Modifier.testTag("group-filter-$key")
+                        )
+                    }
+                }
+            }
+            visibleExerciseCategories(catalog.categories, groupFilter).forEach { (key, label) ->
                 item(key = "category-$key") { Text(label, style = MaterialTheme.typography.titleMedium) }
                 items(catalog.exercises.filter { it.asset.category == key }, key = { it.asset.id }) { exercise ->
                     Card(Modifier.fillMaxWidth().testTag("exercise-${exercise.asset.id}")
