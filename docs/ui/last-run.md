@@ -50,15 +50,15 @@ w: file:///home/runner/work/fitness-system/fitness-system/app/src/main/java/com/
 
 > Task :app:compileDebugJavaWithJavac
 > Task :app:bundleDebugClassesToRuntimeJar
-> Task :app:processDebugJavaRes
 > Task :app:bundleDebugClassesToCompileJar
+> Task :app:processDebugJavaRes
 > Task :app:kspDebugUnitTestKotlin
 > Task :app:compileDebugUnitTestKotlin
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
 > Task :app:testDebugUnitTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/tests-1797680157834.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/tests-1797680604679.json
 
-BUILD SUCCESSFUL in 2m 3s
+BUILD SUCCESSFUL in 1m 57s
 30 actionable tasks: 29 executed, 1 up-to-date
 ```
