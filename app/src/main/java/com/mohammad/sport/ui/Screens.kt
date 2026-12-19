@@ -631,6 +631,45 @@ fun BackupScreen(vm: AppViewModel) {
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(BackupState()) }
     var pending by remember { mutableStateOf(false) }
+    var showHuawei by remember { mutableStateOf(false) }
+
+    if (showHuawei) {
+        HuaweiImportScreen(
+            onSaveConfirmed = { drafts ->
+                scope.launch {
+                    var saved = 0
+                    var notStored = 0
+                    for (draft in drafts) {
+                        val weight = draft.weightKg
+                        val day = runCatching { LocalDate.parse(draft.dateIso).toEpochDay() }.getOrNull()
+                        if (weight == null || day == null) {
+                            notStored++
+                        } else {
+                            vm.saveWeight(
+                                WeightEntryEntity(
+                                    id = UUID.randomUUID().toString(),
+                                    dateEpochDay = day,
+                                    weightKg = weight,
+                                    source = "HUAWEI_IMPORT"
+                                )
+                            )
+                            saved++
+                        }
+                    }
+                    state = BackupState(
+                        if (notStored == 0) {
+                            "اتحفظ وزن $saved قراءة من ملف Huawei."
+                        } else {
+                            "اتحفظ وزن $saved قراءة. $notStored قراءة فيها خطوات/نوم/نبض بس، وتخزينهم لسه مش في التطبيق."
+                        }
+                    )
+                    showHuawei = false
+                }
+            },
+            onBack = { showHuawei = false }
+        )
+        return
+    }
 
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) {
@@ -675,7 +714,8 @@ fun BackupScreen(vm: AppViewModel) {
             pending = true
             importer.launch(arrayOf("application/json", "*/*"))
         },
-        enabled = !pending
+        enabled = !pending,
+        onHuaweiImport = { showHuawei = true }
     )
 }
 // theme shell build against main db5287a
