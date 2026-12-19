@@ -5,9 +5,11 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
+import com.github.takahirom.roborazzi.captureRoboImage
 import com.mohammad.sport.ui.screens.ActiveWorkoutScreen
 import com.mohammad.sport.ui.screens.DashboardScreen
 import com.mohammad.sport.ui.screens.WorkoutSetRow
@@ -92,6 +94,7 @@ class RtlReadingOrderTest {
             consumedX > goalX
         )
         assertEquals("96 من 160 جم", text)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/render-93-macro-tile.png")
     }
 
     @Test
@@ -122,5 +125,6 @@ class RtlReadingOrderTest {
             repsX > weightX
         )
         assertEquals("12 عدّة، 60 كجم", text)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/render-93-set-line.png")
     }
 }
