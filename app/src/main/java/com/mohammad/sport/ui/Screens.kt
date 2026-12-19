@@ -38,6 +38,8 @@ import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.MealTimes
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.domain.FoodParser
+import com.mohammad.sport.domain.parseLocalizedDecimal
+import com.mohammad.sport.domain.parseLocalizedInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -305,18 +307,9 @@ private fun AppHome(vm: AppViewModel) {
 }
 
 
-private fun String.toWesternDigits(): String = map { c ->
-    when (c) {
-        in '٠'..'٩' -> '0' + (c - '٠')
-        in '۰'..'۹' -> '0' + (c - '۰')
-        '٫' -> '.'
-        '٬' -> '\u0000'
-        else -> c
-    }
-}.joinToString("").replace("\u0000", "")
-
-private fun String.toDoubleOrNullAr(): Double? = toWesternDigits().replace(',', '.').toDoubleOrNull()
-private fun String.toIntOrNullAr(): Int? = toWesternDigits().toIntOrNull()
+// One numeral path for the whole app: see domain/LocalizedNumber.kt.
+private fun String.toDoubleOrNullAr(): Double? = parseLocalizedDecimal(this)
+private fun String.toIntOrNullAr(): Int? = parseLocalizedInteger(this)
 
 private val OnboardingDraftSaver = listSaver<OnboardingState, String>(
     save = { listOf(it.sex, it.birthYear, it.heightCm, it.activity, it.goal) },
@@ -325,28 +318,34 @@ private val OnboardingDraftSaver = listSaver<OnboardingState, String>(
 
 @Composable
 fun OnboardingScreen(vm: AppViewModel) {
-    OnboardingForm { state ->
+    OnboardingForm { profile ->
         vm.saveProfile(
-            sex = state.sex,
-            birthYear = state.birthYear.toIntOrNullAr() ?: 2003,
-            heightCm = state.heightCm.toDoubleOrNullAr() ?: 175.0,
-            activity = state.activity,
-            goal = state.goal
+            sex = profile.sex,
+            birthYear = profile.birthYear,
+            heightCm = profile.heightCm,
+            activity = profile.activity,
+            goal = profile.goal
         )
     }
 }
 
 @Composable
-fun OnboardingForm(onStart: (OnboardingState) -> Unit) {
+fun OnboardingForm(onStart: (OnboardingProfile) -> Unit) {
     var state by rememberSaveable(stateSaver = OnboardingDraftSaver) { mutableStateOf(OnboardingState()) }
+    var errors by remember { mutableStateOf(OnboardingErrors()) }
     OnboardingContent(
         state = state,
-        onSex = { state = state.copy(sex = it) },
-        onYear = { state = state.copy(birthYear = it) },
-        onHeight = { state = state.copy(heightCm = it) },
-        onActivity = { state = state.copy(activity = it) },
-        onGoal = { state = state.copy(goal = it) },
-        onStart = { onStart(state) }
+        onSex = { state = state.copy(sex = it); errors = errors.copy(selections = null) },
+        onYear = { state = state.copy(birthYear = it); errors = errors.copy(birthYear = null) },
+        onHeight = { state = state.copy(heightCm = it); errors = errors.copy(heightCm = null) },
+        onActivity = { state = state.copy(activity = it); errors = errors.copy(selections = null) },
+        onGoal = { state = state.copy(goal = it); errors = errors.copy(selections = null) },
+        onStart = {
+            val result = validateOnboardingInput(state)
+            errors = result.errors
+            result.profile?.let(onStart)
+        },
+        errors = errors
     )
 }
 
@@ -550,18 +549,20 @@ fun WeightScreen(vm: AppViewModel) {
         onBmr = { bmr = it },
         onPickImage = { picker.launch("image/*") },
         onSave = {
-            val w = weight.toDoubleOrNullAr()
-            if (!saving && w != null && w > 20) {
+            val parsed = validateWeightInput(weight, fat, muscle, water, bone, bmr)
+            if (parsed is WeightInputValidation.Invalid) note = parsed.message
+            if (!saving && parsed is WeightInputValidation.Valid) {
+                val values = parsed.values
                 val attachedImage = imageUri
                 val entry = WeightEntryEntity(
                     id = UUID.randomUUID().toString(),
                     dateEpochDay = LocalDate.now().toEpochDay(),
-                    weightKg = w,
-                    bodyFatPct = fat.toDoubleOrNullAr(),
-                    musclePct = muscle.toDoubleOrNullAr(),
-                    waterPct = water.toDoubleOrNullAr(),
-                    boneKg = bone.toDoubleOrNullAr(),
-                    bmrKcal = bmr.toIntOrNullAr(),
+                    weightKg = values.weightKg,
+                    bodyFatPct = values.bodyFatPct,
+                    musclePct = values.musclePct,
+                    waterPct = values.waterPct,
+                    boneKg = values.boneKg,
+                    bmrKcal = values.bmrKcal,
                     source = if (attachedImage != null) "HUAWEI_IMAGE" else "MANUAL",
                     reportImageUri = attachedImage
                 )
