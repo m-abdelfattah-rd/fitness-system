@@ -8,6 +8,9 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+/** إصدار المخطط الحالي — أي كود أو تيست بيقارن الإصدار بيقرا من هنا، مش رقم مكتوب. */
+const val APP_DB_SCHEMA_VERSION = 5
+
 @Database(
     entities = [
         ProfileEntity::class,
@@ -46,7 +49,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         com.mohammad.sport.data.entity.GoalsEntity::class,
         com.mohammad.sport.data.entity.DailyWellnessEntity::class
     ],
-    version = 5,
+    version = APP_DB_SCHEMA_VERSION,
     exportSchema = true
 )
 @TypeConverters(FoodConverters::class)
