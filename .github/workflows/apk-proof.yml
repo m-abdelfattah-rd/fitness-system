@@ -162,14 +162,6 @@ jobs:
           tap_text "أهداف" || true
           sleep 4
           shot tab-goals
-          # شاشة الصيام بتتفتح من تاب اليوم، مش من الشريط
-          tap_text "اليوم" || adb shell input tap 50 1640
-          sleep 3
-          tap_text "الصيام" || true
-          sleep 4
-          shot tab-fasting
-          adb shell input keyevent 4 || true
-          sleep 2
           tap_text "مساعد" || adb shell input tap 750 1640
           sleep 4
           shot tab-assistant
@@ -192,6 +184,13 @@ jobs:
           tap_text "اليوم" || adb shell input tap 90 1640
           sleep 3
           shot tab-today
+          # شاشة الصيام بتتفتح من تاب اليوم، مش من الشريط. بنصورها في الآخر خالص
+          # عشان لوحة المفاتيح اللي بتفضل مفتوحة بعد خطوة الوزن متبوّظش تصوير التابات اللي بعدها.
+          tap_text "الصيام" || true
+          sleep 4
+          shot tab-fasting
+          adb shell input keyevent 4 || true
+          sleep 2
           adb logcat -d -b crash > "$ev/crash-buffer.txt" 2>&1 || true
           adb logcat -d | grep -iE 'FATAL EXCEPTION|AndroidRuntime|ANR in com.mohammad.sport' > "$ev/fatal.txt" 2>&1 || true
           echo "--- fatal lines:"; cat "$ev/fatal.txt" || true
