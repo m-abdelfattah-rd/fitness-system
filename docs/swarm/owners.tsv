@@ -17,26 +17,69 @@ settings.gradle.kts	instinct
 app/build.gradle.kts	instinct
 app/src/main/AndroidManifest.xml	instinct
 app/src/main/res/	instinct
-app/src/main/assets/fonts/	muse-1
+app/schemas/	instinct
+
+# 19 Dec 2026: تقسيم النطاقات بدل تقسيم الملفات. الافتراضي لكل طبقة هنا، والاستثناءات تحت بالمسار الكامل.
 app/src/main/java/com/mohammad/sport/ui/	instinct
 app/src/test/java/com/mohammad/sport/ui/	instinct
 app/src/androidTest/java/com/mohammad/sport/ui/	instinct
-app/src/main/assets/foods_ar.json	muse-2
-# 19 Dec 2026: طبقة البيانات والشاشات اتسندت لـinstinct مؤقتًا (muse-1 وmuse-2 مش داحلين). ترجع للمقاعد لما تسجل.
-app/schemas/	instinct
-app/src/main/java/com/mohammad/sport/data/	instinct
-app/src/main/java/com/mohammad/sport/domain/	muse-2
-app/src/test/java/com/mohammad/sport/data/	instinct
-app/src/test/java/com/mohammad/sport/domain/	muse-2
-app/src/androidTest/java/com/mohammad/sport/data/	instinct
-app/src/main/assets/exercises/	muse-3
-app/src/main/assets/videos/	muse-3
+app/src/main/java/com/mohammad/sport/data/	muse-3
+app/src/test/java/com/mohammad/sport/data/	muse-3
+app/src/androidTest/java/com/mohammad/sport/data/	muse-3
+app/src/main/java/com/mohammad/sport/domain/	muse-3
+app/src/test/java/com/mohammad/sport/domain/	muse-3
 app/src/main/java/com/mohammad/sport/integration/	muse-3
 app/src/main/java/com/mohammad/sport/sync/	muse-3
 app/src/main/java/com/mohammad/sport/llm/	muse-3
 app/src/main/java/com/mohammad/sport/media/	muse-3
 app/src/test/java/com/mohammad/sport/integration/	muse-3
 app/src/test/java/com/mohammad/sport/media/	muse-3
+app/src/main/assets/exercises/	muse-3
+app/src/main/assets/videos/	muse-3
+
+# muse-1 — نطاق الأكل: التحليل، البحث الأوفلاين، الكتالوج، الداتاسيت، والخطوط.
+app/src/main/assets/fonts/	muse-1
+app/src/main/assets/foods_ar.json	muse-1
+app/src/main/assets/egypt-food-offline.json	muse-1
+app/src/main/assets/egypt-food-attribution.md	muse-1
+app/src/main/java/com/mohammad/sport/domain/FoodParser.kt	muse-1
+app/src/main/java/com/mohammad/sport/domain/OffBarcode.kt	muse-1
+app/src/main/java/com/mohammad/sport/domain/OffSearch.kt	muse-1
+app/src/main/java/com/mohammad/sport/domain/RecipesQuickAdd.kt	muse-1
+app/src/main/java/com/mohammad/sport/data/FoodCatalog.kt	muse-1
+app/src/main/java/com/mohammad/sport/data/FoodDatasetUpgrade.kt	muse-1
+app/src/main/java/com/mohammad/sport/data/FoodConverters.kt	muse-1
+app/src/main/java/com/mohammad/sport/data/OffSearchDao.kt	muse-1
+app/src/main/java/com/mohammad/sport/data/OffSearchRepository.kt	muse-1
+app/src/main/java/com/mohammad/sport/data/Seed.kt	muse-1
+app/src/main/java/com/mohammad/sport/data/UsualMeal.kt	muse-1
+app/src/test/java/com/mohammad/sport/FoodParserTest.kt	muse-1
+app/src/test/java/com/mohammad/sport/OffBarcodeTest.kt	muse-1
+app/src/test/java/com/mohammad/sport/OffSearchTest.kt	muse-1
+app/src/test/java/com/mohammad/sport/FoodDatasetMigrationTest.kt	muse-1
+app/src/test/java/com/mohammad/sport/RecipesQuickAddTest.kt	muse-1
+app/src/test/java/com/mohammad/sport/UsualMealTest.kt	muse-1
+
+# muse-2 — نطاق الطاقة: السعرات والماكروز والميزانية.
+app/src/main/java/com/mohammad/sport/domain/Nutrition.kt	muse-2
+app/src/main/java/com/mohammad/sport/domain/CalorieEngine.kt	muse-2
+app/src/test/java/com/mohammad/sport/domain/CalorieEngineTest.kt	muse-2
+app/src/test/java/com/mohammad/sport/NutritionTest.kt	muse-2
+
+# muse-3 — استثناءات مسماة فوق طبقة data/domain.
+app/src/main/java/com/mohammad/sport/domain/Assistant.kt	muse-3
+app/src/main/java/com/mohammad/sport/domain/WaterFasting.kt	muse-3
+app/src/test/java/com/mohammad/sport/WaterFastingTest.kt	muse-3
+app/src/test/java/com/mohammad/sport/AssistantTest.kt	muse-3
+app/src/main/java/com/mohammad/sport/data/ExerciseCatalog.kt	muse-3
+app/src/test/java/com/mohammad/sport/ExerciseCatalogTest.kt	muse-3
+app/src/test/java/com/mohammad/sport/BackupIoTest.kt	muse-3
+app/src/test/java/com/mohammad/sport/SettingsStoreTest.kt	muse-3
+app/src/test/java/com/mohammad/sport/RepositoriesTest.kt	muse-3
+
+# instinct — شاشات واختبارات واجهة.
+app/src/test/java/com/mohammad/sport/ProfileGateTest.kt	instinct
+app/src/test/java/com/mohammad/sport/ScreenshotTest.kt	instinct
 
 # legacy-prefix	<بادئة الفرع> — فروع اتفتحت قبل الحراس (19 Dec 2026). فحص الملكية متخطّى ليها بس،
 # والسبب بيتكتب في لوج الـCI. تتمسح لما الـPRs القديمة تقفل: #33 #32 #31 #30 #28 #27.
@@ -45,23 +88,3 @@ legacy-prefix	docs/
 legacy-prefix	fix/
 legacy-prefix	chore/
 legacy-prefix	phase2/
-# 19 Dec 2026: مسارات شاشة المساعد لـmuse-3 (PR #45). الأطول يغلب، فالأسطر دي بتسبق ui/ وdomain/.
-app/src/main/java/com/mohammad/sport/domain/Assistant.kt	muse-3
-app/src/main/java/com/mohammad/sport/ui/screens/AssistantScreen.kt	muse-3
-app/src/test/java/com/mohammad/sport/ui/AssistantTest.kt	muse-3
-app/src/test/java/com/mohammad/sport/domain/AssistantTest.kt	muse-3
-
-app/src/main/java/com/mohammad/sport/ui/AssistantScreen.kt	muse-3
-app/src/test/java/com/mohammad/sport/AssistantTest.kt	muse-3
-
-# 19 Dec 2026: muse-2 مش نشط، وطبقة domain اتنقلت لـmuse-3 (PR #61). الأسطر دي بتسمّي الملفات بالاسم.
-app/src/main/java/com/mohammad/sport/domain/BleWatch.kt	muse-3
-app/src/main/java/com/mohammad/sport/domain/FoodParser.kt	muse-3
-app/src/main/java/com/mohammad/sport/domain/LocalizedNumber.kt	muse-3
-app/src/main/java/com/mohammad/sport/domain/MoodMedsCheckIn.kt	muse-3
-app/src/main/java/com/mohammad/sport/domain/Nutrition.kt	muse-3
-app/src/main/java/com/mohammad/sport/domain/WatchDailySteps.kt	muse-3
-
-# 19 Dec 2026: domain/OffSearch.kt لسه مش متسجل لحد. الـfood agent كتبه والـintegration lane
-# (instinct) بتحمله لحد ما فرعه ينزل على main، وبعدها يرجع لصاحب شغله.
-app/src/main/java/com/mohammad/sport/domain/OffSearch.kt	instinct
