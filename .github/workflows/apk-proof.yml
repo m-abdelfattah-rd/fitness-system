@@ -136,9 +136,26 @@ jobs:
           tap_text "يلا نبدأ" || adb shell input tap 450 1090
           sleep 5
           shot tab-today-empty
+          # الحالة الفاضية: لوحة/يوميات/أهداف قبل تسجيل أي وزن
+          tap_text "لوحة" || adb shell input tap 300 1640
+          sleep 3
+          shot tab-dashboard-empty
+          tap_text "اليوم" || adb shell input tap 90 1640
+          sleep 2
           tap_text "أكل" || adb shell input tap 270 1640
           sleep 4
           shot tab-food
+          # خطوة التأكيد: بنكتب كلمة لاتينية (adb مش بيكتب عربي) وبنختار أول نتيجة
+          adb shell input tap 400 320 || true
+          sleep 1
+          adb shell input text chicken || true
+          sleep 3
+          shot tab-food-search-filled
+          adb shell input tap 400 520 || true
+          sleep 3
+          shot tab-food-confirm
+          adb shell input keyevent 4 || true
+          sleep 2
           tap_text "الجسم" || adb shell input tap 450 1640
           sleep 4
           shot tab-body
@@ -178,6 +195,20 @@ jobs:
           tap_text "تمارين" || adb shell input tap 630 1640
           sleep 4
           shot tab-exercises
+          # تفاصيل التمرين: المشغل جوه شاشة التفاصيل
+          adb shell input tap 400 420 || true
+          sleep 3
+          shot tab-exercise-detail
+          adb shell input tap 400 700 || true
+          sleep 2
+          shot tab-exercise-player
+          tap_text "المصادر والتراخيص" || true
+          sleep 3
+          shot tab-exercise-credits
+          adb shell input keyevent 4 || true
+          sleep 2
+          adb shell input keyevent 4 || true
+          sleep 2
           tap_text "نسخ" || adb shell input tap 850 1640
           sleep 4
           shot tab-backup
@@ -189,6 +220,48 @@ jobs:
           tap_text "الصيام" || true
           sleep 4
           shot tab-fasting
+          # ستة ديالوجات: اتنين صيام من غير جلسة، وتلاتة ماء، وديالوج يوم هجري
+          tap_text "ابدأ صيام 16:8" || true
+          sleep 3
+          shot tab-fasting-active
+          tap_text "إنهاء الجلسة وبدء جديدة" || true
+          sleep 2
+          shot dialog-fasting-restart
+          tap_text "إلغاء" || true
+          sleep 2
+          tap_text "أفطرت الآن" || true
+          sleep 2
+          shot dialog-fasting-end
+          tap_text "إلغاء" || true
+          sleep 2
+          adb shell input tap 300 1250 || true
+          sleep 2
+          shot dialog-hijri-day
+          tap_text "إغلاق" || true
+          sleep 1
+          adb shell input keyevent 4 || true
+          sleep 2
+          tap_text "الماء" || true
+          sleep 3
+          shot tab-water
+          tap_text "كمية أخرى" || true
+          sleep 2
+          shot dialog-water-amount
+          tap_text "إلغاء" || true
+          sleep 2
+          tap_text "تحديد الهدف" || tap_text "تغيير الهدف" || true
+          sleep 2
+          shot dialog-water-goal
+          tap_text "إلغاء" || true
+          sleep 2
+          tap_text "+٢٥٠ مل" || true
+          sleep 3
+          shot tab-water-after-add
+          adb shell input tap 400 900 || true
+          sleep 2
+          shot dialog-water-delete
+          tap_text "إلغاء" || true
+          sleep 1
           adb shell input keyevent 4 || true
           sleep 2
           adb logcat -d -b crash > "$ev/crash-buffer.txt" 2>&1 || true
