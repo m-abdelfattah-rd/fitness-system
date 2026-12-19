@@ -54,7 +54,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun ExerciseLibraryScreen() {
+internal fun ExerciseLibraryScreen(onLogWorkout: () -> Unit = {}) {
     val context = LocalContext.current.applicationContext
     val load by produceState<Result<OfflineExerciseCatalog>?>(null, context) {
         value = withContext(Dispatchers.IO) {
@@ -75,7 +75,7 @@ internal fun ExerciseLibraryScreen() {
         result.isFailure -> Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
             Text("مش قادر أفتح مكتبة التمارين المرفقة.", color = MaterialTheme.colorScheme.error)
         }
-        else -> ExerciseLibraryContent(result.getOrThrow())
+        else -> ExerciseLibraryContent(result.getOrThrow(), onLogWorkout)
     }
 }
 
@@ -84,7 +84,7 @@ internal fun visibleExerciseCategories(categories: Map<String, String>, filter: 
     if (filter == null) categories.toList() else categories.toList().filter { it.first == filter }
 
 @Composable
-internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog) {
+internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog, onLogWorkout: () -> Unit = {}) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var showCredits by rememberSaveable { mutableStateOf(false) }
     // فلتر مجموعة العضلات: null يعني الكل. الشاشة القديمة كانت فيها الشرايط دي،
@@ -107,6 +107,9 @@ internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog) {
                 Text("${catalog.exercises.size} فيديو قصير من غير نت", style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = { showCredits = true }, modifier = Modifier.testTag("exercise-credits-button")) {
                     Text("المصادر والتراخيص")
+                }
+                Button(onClick = onLogWorkout, modifier = Modifier.testTag("exercise-log-button")) {
+                    Text("سجّل تمرين")
                 }
             }
             item(key = "group-filter") {
