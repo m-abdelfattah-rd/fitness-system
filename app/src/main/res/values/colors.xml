@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- لون خلفية النافذة = كانفس SparkyFitness الداكن: color-background في
+         SparkyFitnessMobile/global.css سطر 151 = hsl(220,20%,6%) = #0C0E12.
+         بيمنع وميض أبيض قبل ما Compose يرسم أول فريم. -->
+    <color name="sport_window_background">#0C0E12</color>
+</resources>
