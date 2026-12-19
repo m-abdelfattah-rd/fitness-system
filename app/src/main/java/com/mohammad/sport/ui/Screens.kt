@@ -38,6 +38,8 @@ import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.MealTimes
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.domain.FoodParser
+import com.mohammad.sport.domain.parseLocalizedDecimal
+import com.mohammad.sport.domain.parseLocalizedInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -306,22 +308,12 @@ private fun AppHome(vm: AppViewModel) {
 
 
 /**
- * المدخل الوحيد لقراءة رقم كتبه المستخدم في التطبيق كله: بيحوّل الأرقام العربية/الفارسية
- * والفاصلة العربية، وبيرجع null لو النص مش رقم. اللي بيقرا رقم من الشاشة بيستعمل الدوال
- * دي (toDoubleOrNullAr / toIntOrNullAr) — مفيش toDoubleOrNull خام في ui/.
+ * المدخل الوحيد لقراءة رقم كتبه المستخدم في التطبيق كله. المنطق في domain/LocalizedNumber.kt:
+ * بيحوّل الأرقام العربية/الفارسية والفاصلة العربية، بيفهم الفاصلة العشرية (1,5 = 1.5)
+ * والفاصلة الألفية (1,234 = 1234)، وبيرجع null لو النص مش رقم. مفيش toDoubleOrNull خام في ui/.
  */
-internal fun String.toWesternDigits(): String = map { c ->
-    when (c) {
-        in '٠'..'٩' -> '0' + (c - '٠')
-        in '۰'..'۹' -> '0' + (c - '۰')
-        '٫' -> '.'
-        '٬' -> '\u0000'
-        else -> c
-    }
-}.joinToString("").replace("\u0000", "")
-
-internal fun String.toDoubleOrNullAr(): Double? = toWesternDigits().replace(',', '.').toDoubleOrNull()
-internal fun String.toIntOrNullAr(): Int? = toWesternDigits().toIntOrNull()
+internal fun String.toDoubleOrNullAr(): Double? = parseLocalizedDecimal(this)
+internal fun String.toIntOrNullAr(): Int? = parseLocalizedInteger(this)
 
 private val OnboardingDraftSaver = listSaver<OnboardingState, String>(
     save = { listOf(it.sex, it.birthYear, it.heightCm, it.activity, it.goal) },
@@ -591,18 +583,20 @@ fun WeightScreen(vm: AppViewModel) {
         onBmr = { bmr = it },
         onPickImage = { picker.launch("image/*") },
         onSave = {
-            val w = weight.toDoubleOrNullAr()
-            if (!saving && w != null && w > 20) {
+            val parsed = validateWeightInput(weight, fat, muscle, water, bone, bmr)
+            if (parsed is WeightInputValidation.Invalid) note = parsed.message
+            if (!saving && parsed is WeightInputValidation.Valid) {
+                val values = parsed.values
                 val attachedImage = imageUri
                 val entry = WeightEntryEntity(
                     id = UUID.randomUUID().toString(),
                     dateEpochDay = LocalDate.now().toEpochDay(),
-                    weightKg = w,
-                    bodyFatPct = fat.toDoubleOrNullAr(),
-                    musclePct = muscle.toDoubleOrNullAr(),
-                    waterPct = water.toDoubleOrNullAr(),
-                    boneKg = bone.toDoubleOrNullAr(),
-                    bmrKcal = bmr.toIntOrNullAr(),
+                    weightKg = values.weightKg,
+                    bodyFatPct = values.bodyFatPct,
+                    musclePct = values.musclePct,
+                    waterPct = values.waterPct,
+                    boneKg = values.boneKg,
+                    bmrKcal = values.bmrKcal,
                     source = if (attachedImage != null) "HUAWEI_IMAGE" else "MANUAL",
                     reportImageUri = attachedImage
                 )
