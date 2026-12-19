@@ -120,7 +120,9 @@ jobs:
 
           dump() {
             adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 || true
-            adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1 || true
+            # exec-out cat, not adb pull: pull writes through a temp path that silently failed on
+            # this emulator image, which made every label lookup miss even though the dump was good.
+            adb exec-out cat /sdcard/ui.xml > /tmp/ui.xml 2>/dev/null || true
             test -s /tmp/ui.xml
           }
 
@@ -152,6 +154,12 @@ jobs:
               fi
               sleep 1
             done
+            {
+              echo "--- label not found: $want"
+              echo "--- dump head (20 lines):"
+              head -20 /tmp/ui.xml 2>/dev/null || echo "(no dump file)"
+              echo "--- end"
+            } >> "$misses"
             return 1
           }
 
@@ -237,7 +245,7 @@ jobs:
             fi
             mv "/tmp/$name.png" "$ev/$name.png"
             adb shell uiautomator dump "/sdcard/$name.xml" >/dev/null 2>&1 || true
-            adb pull "/sdcard/$name.xml" "$ev/$name.xml" >/dev/null 2>&1 || true
+            adb exec-out cat "/sdcard/$name.xml" > "$ev/$name.xml" 2>/dev/null || true
             last_hash="$h"
             echo "OK $name"
             return 0
