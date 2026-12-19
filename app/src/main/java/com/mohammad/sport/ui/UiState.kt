@@ -2,10 +2,6 @@ package com.mohammad.sport.ui
 
 import com.mohammad.sport.data.ProfileEntity
 
-/**
- * الافتراضات دي قرار منتج (الأرقام اللي الفورم بيفتح بيها)، مش بديل لقيمة مش بتتقري:
- * لو حد مسح الخانة، readOnboarding (ui/Screens.kt) بتمنع الحفظ وبتقول السبب.
- */
 data class OnboardingState(
     val sex: String = "MALE",
     val birthYear: String = "2003",
@@ -19,7 +15,9 @@ data class MealRowUi(
     val name: String,
     val grams: Int,
     val mealLabel: String,
-    val kcal: Int
+    val kcal: Int,
+    /** مفتاح الوجبة زي ما هو في قاعدة البيانات (BREAKFAST/LUNCH/DINNER/SNACK)، للتعديل مش للعرض. */
+    val mealKey: String = ""
 )
 
 data class TodayState(
