@@ -59,6 +59,10 @@ interface MealDao {
     @Query("UPDATE meal_entry SET nutritionFoodId = :archive WHERE nutritionFoodId = :foodId OR (nutritionFoodId IS NULL AND foodId = :foodId)")
     suspend fun pinNutrition(foodId: String, archive: String): Int
 
+    /** تعديل سطر مسجل: الجرامات والوجبة بس؛ القيم الغذائية المثبتة ما تتلمسش. */
+    @Query("UPDATE meal_entry SET grams = :grams, meal = :meal WHERE id = :id")
+    suspend fun updateGramsAndMeal(id: String, grams: Double, meal: String): Int
+
     @Query("DELETE FROM meal_entry WHERE id = :id")
     suspend fun delete(id: String)
 
