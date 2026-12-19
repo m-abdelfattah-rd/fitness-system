@@ -3,11 +3,26 @@ package com.mohammad.sport.ui
 import com.mohammad.sport.data.ProfileEntity
 
 data class OnboardingState(
-    val sex: String = "MALE",
-    val birthYear: String = "2003",
-    val heightCm: String = "175",
-    val activity: String = "LIGHT",
-    val goal: String = "CUT"
+    val sex: String = "",
+    val birthYear: String = "",
+    val heightCm: String = "",
+    val activity: String = "",
+    val goal: String = ""
+)
+
+/** A profile that passed validation; the only thing onboarding is allowed to save. */
+data class OnboardingProfile(
+    val sex: String,
+    val birthYear: Int,
+    val heightCm: Double,
+    val activity: String,
+    val goal: String
+)
+
+data class OnboardingErrors(
+    val birthYear: String? = null,
+    val heightCm: String? = null,
+    val selections: String? = null
 )
 
 data class MealRowUi(
