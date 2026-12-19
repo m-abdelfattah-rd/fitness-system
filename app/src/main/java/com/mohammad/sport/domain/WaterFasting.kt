@@ -69,8 +69,26 @@ data class WaterDay(
 
 // ---------- Intermittent fasting ----------
 
+/**
+ * أنماط الصيام المتقطع — نفس التلاتة اللي MyFitnessPal Premium بيدعمها بالظبط:
+ * 12:12 و14:10 و16:8، مفيش 18:6 عندهم.
+ * المصدر: support.myfitnesspal.com/hc/en-us/articles/10983207647117
+ * (Track Intermittent Fasting with MyFitnessPal Premium، اتقرأ 19 ديسمبر 2026).
+ *
+ * H18_6 وH20_4 وOMAD كانوا هنا قبل كده واتشالوا. أي قيمة محفوظة بالاسم القديم
+ * بترجع [Default] من [fromStored] بدل ما تفضل حالة ميتة في الكود.
+ */
 enum class FastingPlan(val fastHours: Int) {
-    H16_8(16), H18_6(18), H20_4(20), OMAD(23)
+    H12_12(12), H14_10(14), H16_8(16);
+
+    companion object {
+        /** الافتراضي 16:8. */
+        val Default: FastingPlan = H16_8
+
+        /** يقرأ نمطًا محفوظًا بالاسم؛ أي اسم قديم أو مجهول أو null يرجع [Default]. */
+        fun fromStored(name: String?): FastingPlan =
+            values().firstOrNull { it.name == name } ?: Default
+    }
 }
 
 data class FastSession(

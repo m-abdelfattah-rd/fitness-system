@@ -92,9 +92,20 @@ class WaterFastingTest {
         assertTrue(FastingSchedule.isEatingHour(19, 12, FastingPlan.H16_8))
         assertFalse(FastingSchedule.isEatingHour(20, 12, FastingPlan.H16_8))
         assertFalse(FastingSchedule.isEatingHour(8, 12, FastingPlan.H16_8))
-        // first meal 22:00, 18:6 -> eat 22..04
-        assertTrue(FastingSchedule.isEatingHour(2, 22, FastingPlan.H18_6))
-        assertFalse(FastingSchedule.isEatingHour(10, 22, FastingPlan.H18_6))
+        // first meal 20:00, 12:12 -> eat 20..08
+        assertTrue(FastingSchedule.isEatingHour(2, 20, FastingPlan.H12_12))
+        assertFalse(FastingSchedule.isEatingHour(10, 20, FastingPlan.H12_12))
+    }
+
+    // الأنماط التلاتة اللي MFP بيدعمها، والافتراضي 16:8، وأي اسم قديم يرجع للافتراضي
+    @Test fun fastingPlansMatchMfpAndOldNamesFallBack() {
+        assertEquals(FastingPlan.H16_8, FastingPlan.Default)
+        assertEquals(FastingPlan.H12_12, FastingPlan.fromStored("H12_12"))
+        assertEquals(FastingPlan.H14_10, FastingPlan.fromStored("H14_10"))
+        assertEquals(FastingPlan.H16_8, FastingPlan.fromStored("H16_8"))
+        assertEquals(FastingPlan.H16_8, FastingPlan.fromStored("H18_6"))
+        assertEquals(FastingPlan.H16_8, FastingPlan.fromStored("OMAD"))
+        assertEquals(FastingPlan.H16_8, FastingPlan.fromStored(null))
     }
 
     // Hijri: 2026-12-17 Gregorian = 7 Rajab 1448 AH (java.time Umm al-Qura)
