@@ -18,7 +18,9 @@ object Nutrition {
         return 10.0 * weightKg + 6.25 * heightCm - 5.0 * ageYears + sexOffset
     }
 
+    // SparkyFitness ACTIVITY_MULTIPLIERS: "none" is 1.0 (zero activity: TDEE = BMR).
     fun activityFactor(activity: String): Double = when (activity) {
+        "NONE" -> 1.0
         "SEDENTARY" -> 1.2
         "LIGHT" -> 1.375
         "MODERATE" -> 1.55
