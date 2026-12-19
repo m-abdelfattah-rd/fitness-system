@@ -136,15 +136,6 @@ jobs:
           tap_text "يلا نبدأ" || adb shell input tap 450 1090
           sleep 5
           shot tab-today-empty
-          tap_text "لوحة" || true
-          sleep 4
-          shot tab-dashboard
-          tap_text "يوميات" || true
-          sleep 4
-          shot tab-diary
-          tap_text "أهداف" || true
-          sleep 4
-          shot tab-goals
           tap_text "أكل" || adb shell input tap 270 1640
           sleep 4
           shot tab-food
@@ -161,6 +152,16 @@ jobs:
           tap_text "تأكيد وحفظ" || true
           sleep 4
           shot tab-body-after-weight
+          # الشاشات الجديدة محتاجة وزن مسجل عشان ترسم، فبنصورها تاني بعد الحفظ
+          tap_text "لوحة" || true
+          sleep 4
+          shot tab-dashboard
+          tap_text "يوميات" || true
+          sleep 4
+          shot tab-diary
+          tap_text "أهداف" || true
+          sleep 4
+          shot tab-goals
           tap_text "تمارين" || adb shell input tap 630 1640
           sleep 4
           shot tab-exercises
