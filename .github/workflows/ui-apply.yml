@@ -1,0 +1,242 @@
+name: ui-apply
+
+# Applies a payload committed by the UI stream, then records the rendered screens.
+#
+# How it is used: the payload is uploaded to the branch as `payload-<stage>.tar.gz`
+# at the repository root (the web upload form cannot create directories). This
+# workflow unpacks it over the working tree, commits, pushes, runs the Compose
+# screenshot tests and commits the PNGs under `docs/ui/captures/<stage>/`.
+#
+# Pushes made with GITHUB_TOKEN do not trigger workflows, so this cannot loop.
+
+on:
+  push:
+    paths:
+      - 'payload-*.tar.gz'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack payload and commit it
+        run: |
+          set -euo pipefail
+          payload=$(ls payload-*.tar.gz | head -n1)
+          stage=$(basename "$payload" .tar.gz)
+          stage=${stage#payload-}
+          echo "STAGE=$stage" >> "$GITHUB_ENV"
+          if tar -tzf "$payload" | grep -Eq '(^|/)\.\.(/|$)'; then
+            echo "payload contains a parent-directory path"; exit 1
+          fi
+          tar -xzf "$payload" -C .
+          rm -f payload-*.tar.gz
+          git config user.name "instinct-ui"
+          git config user.email "agent@instinct.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "payload made no changes"
+          else
+            git commit -m "ui($stage): apply theme payload"
+          fi
+          git push
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        run: |
+          set -e
+          SDK="$HOME/android-sdk"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/fitness-android"
+          mkdir -p "$ANDROID_USER_HOME"
+          printf 'ANDROID_USER_HOME=%s\n' "$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$SDK/cmdline-tools"
+          cd "$SDK/cmdline-tools"
+          curl --fail --show-error --silent --location --retry 3 --retry-all-errors -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q cmdtools.zip
+          mv cmdline-tools latest 2>/dev/null || true
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          test -s "$SDK/platforms/android-34/android.jar"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Cache Robolectric SDK artifact
+        uses: actions/cache@v4
+        with:
+          path: app/build/robolectric/preinstrumented
+          key: robolectric-sdk-${{ runner.os }}-android-14-robolectric-10818077-i6
+
+      - name: Pre-download pinned Robolectric SDK
+        run: gradle :app:prepareRobolectricSdk --no-daemon --stacktrace
+
+      - name: Unit tests and Compose screenshots
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
+
+      - name: Record the failure where the agent can read it
+        if: failure()
+        run: |
+
+# Applies a payload committed by the UI stream, then records the rendered screens.
+#
+# How it is used: the payload is uploaded to the branch as `payload-<stage>.tar.gz`
+# at the repository root (the web upload form cannot create directories). This
+# workflow unpacks it over the working tree, commits, pushes, runs the Compose
+# screenshot tests and commits the PNGs under `docs/ui/captures/<stage>/`.
+#
+# Pushes made with GITHUB_TOKEN do not trigger workflows, so this cannot loop.
+
+on:
+  push:
+    paths:
+      - 'payload-*.tar.gz'
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack payload and commit it
+        run: |
+          set -euo pipefail
+          payload=$(ls payload-*.tar.gz | head -n1)
+          stage=$(basename "$payload" .tar.gz)
+          stage=${stage#payload-}
+          echo "STAGE=$stage" >> "$GITHUB_ENV"
+          if tar -tzf "$payload" | grep -Eq '(^|/)\.\.(/|$)'; then
+            echo "payload contains a parent-directory path"; exit 1
+          fi
+          tar -xzf "$payload" -C .
+          rm -f payload-*.tar.gz
+          git config user.name "instinct-ui"
+          git config user.email "agent@instinct.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "payload made no changes"
+          else
+            git commit -m "ui($stage): apply theme payload"
+          fi
+          git push
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        run: |
+          set -e
+          SDK="$HOME/android-sdk"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/fitness-android"
+          mkdir -p "$ANDROID_USER_HOME"
+          printf 'ANDROID_USER_HOME=%s\n' "$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$SDK/cmdline-tools"
+          cd "$SDK/cmdline-tools"
+          curl --fail --show-error --silent --location --retry 3 --retry-all-errors -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q cmdtools.zip
+          mv cmdline-tools latest 2>/dev/null || true
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          test -s "$SDK/platforms/android-34/android.jar"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Cache Robolectric SDK artifact
+        uses: actions/cache@v4
+        with:
+          path: app/build/robolectric/preinstrumented
+          key: robolectric-sdk-${{ runner.os }}-android-14-robolectric-10818077-i6
+
+      - name: Pre-download pinned Robolectric SDK
+        run: gradle :app:prepareRobolectricSdk --no-daemon --stacktrace
+
+      - name: Unit tests and Compose screenshots
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
+
+      - name: Record the failure where the agent can read it
+        if: failure()
+        run: |
+          set -euo pipefail
+          mkdir -p docs/ui
+          {
+            echo "# ui-apply run failed"
+            echo
+            echo "run: $GITHUB_RUN_ID  commit: $GITHUB_SHA  stage: $STAGE"
+            echo
+            echo "## failing tests"
+            echo
+            awk '/<testcase /{n="";c="";if(match($0,/name="[^"]*"/))n=substr($0,RSTART+6,RLENGTH-7);if(match($0,/classname="[^"]*"/))c=substr($0,RSTART+11,RLENGTH-12);cur=c"."n} /<failure|<error/{if(cur!=""){print "- "cur; cur=""}}' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null || true
+            echo
+            echo "## failure messages"
+            echo '```'
+            grep -h -A6 '<failure\|<error' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -80 || true
+            echo '```'
+            echo
+            echo "## gradle tail"
+            echo '```'
+            tail -c 5000 /tmp/gradle.log 2>/dev/null || echo "no gradle log"
+            echo '```'
+          } > docs/ui/last-run.log
+          git add docs/ui/last-run.log
+          git commit -m "ci: record the failed run"
+          git push
+
+      - name: Commit the rendered screens
+        run: |
+          set -euo pipefail
+          out="docs/ui/captures/$STAGE"
+          mkdir -p "$out"
+          found=0
+          for png in app/build/outputs/roborazzi/*.png; do
+            [ -f "$png" ] || continue
+            cp "$png" "$out/"
+            found=$((found + 1))
+          done
+          echo "captured $found screens into $out"
+          test "$found" -gt 0
+          git add "$out"
+          if git diff --cached --quiet; then
+            echo "no new screens"
+          else
+            git commit -m "ui($stage): rendered screens"
+            git push
+          fi
+
+      - name: Upload screenshots and test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compose-screenshots-${{ env.STAGE }}
+          path: |
+            app/build/outputs/roborazzi/*.png
+            app/build/test-results/testDebugUnitTest/*.xml
+          if-no-files-found: warn
