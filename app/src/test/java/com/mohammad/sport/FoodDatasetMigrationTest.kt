@@ -171,7 +171,7 @@ class FoodDatasetMigrationTest {
 
     @Test fun catalogHasSourceLabelsAndBackupsKeepPinnedNutrition() {
         val catalog = ctx.assets.open("egypt-food-offline.json").bufferedReader().use { FoodCatalog.read(it.readText()) }
-        assertEquals(235, catalog.foods.size)
+        assertEquals(240, catalog.foods.size)
         assertTrue(catalog.foods.all { it.sourceLabel.isNotBlank() })
         val bread = catalog.foods.first { it.id == "eg:baladi-brown" }
         assertTrue(bread.sourceLabel.contains("FAO"))
