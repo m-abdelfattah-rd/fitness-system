@@ -51,6 +51,7 @@ import com.mohammad.sport.ui.theme.sparkyTabColors
 import com.mohammad.sport.ui.screens.DashboardScreen
 import com.mohammad.sport.ui.screens.DiaryScreen
 import com.mohammad.sport.ui.screens.GoalsScreen
+import com.mohammad.sport.ui.screens.SettingsScreen
 
 @Composable
 fun ProfileGate(
@@ -233,10 +234,11 @@ fun AppNavBar(
                 )
                 NavigationBarItem(
                     colors = sparkyTabColors(),
-                    selected = selectedTab == "backup",
-                    onClick = { onSelect("backup") },
+                    selected = selectedTab == "settings",
+                    onClick = { onSelect("settings") },
+                    modifier = Modifier.testTag("settings-tab"),
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { NavLabel("نسخ") }
+                    label = { NavLabel("خيارات") }
                 )
     }
 }
@@ -297,6 +299,22 @@ private fun AppHome(vm: AppViewModel) {
                 "assistant" -> {
                     val assistantSnapshot by vm.assistantSnapshot.collectAsStateWithLifecycle()
                     AssistantScreen(snapshot = assistantSnapshot)
+                }
+                "settings" -> {
+                    val settings by vm.appSettings.collectAsStateWithLifecycle()
+                    val ctx = LocalContext.current
+                    val appVersion = remember(ctx) {
+                        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
+                            .getOrNull()
+                            ?: "—"
+                    }
+                    SettingsScreen(
+                        showArabicNames = settings.showArabicNames,
+                        onShowArabicNamesChange = vm::setShowArabicNames,
+                        onExportBackup = { tab = "backup" },
+                        onImportBackup = { tab = "backup" },
+                        appVersion = appVersion
+                    )
                 }
                 else -> BackupScreen(vm)
             }
@@ -427,13 +445,15 @@ fun AddFoodScreen(vm: AppViewModel) {
     val foods by vm.foods.collectAsStateWithLifecycle()
     val dataset by vm.foodDataset.collectAsStateWithLifecycle()
     val error by vm.foodDatasetError.collectAsStateWithLifecycle()
+    val settings by vm.appSettings.collectAsStateWithLifecycle()
     val foodNames = remember(foods) { foods.associate { it.id to it.nameAr } }
     AddFoodForm(
         foods = foods,
         onSaveFood = vm::addMeal,
         datasetVersion = dataset?.version,
         needsReview = dataset?.needsReviewIds.orEmpty().map { foodNames[it] ?: it },
-        datasetError = error
+        datasetError = error,
+        showArabicNames = settings.showArabicNames
     )
 }
 
@@ -443,6 +463,7 @@ fun AddFoodForm(
     datasetVersion: String? = null,
     needsReview: List<String> = emptyList(),
     datasetError: String? = null,
+    showArabicNames: Boolean = true,
     suggestedMeal: () -> String = { MealTimes.suggest() },
     onSaveFood: (FoodEntity, Double, String) -> Unit
 ) {
@@ -460,11 +481,11 @@ fun AddFoodForm(
     val state = AddFoodState(
         query = query,
         candidates = candidates.map {
-            CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams?.toInt(),
-                it.food.sourceLabel, it.food.kcal100, it.grams)
+            CandidateUi(it.food.id, foodDisplayName(it.food, showArabicNames), it.food.kcal100.toInt(),
+                it.grams?.toInt(), it.food.sourceLabel, it.food.kcal100, it.grams)
         },
         selected = if (sel == null) null else SelectedFoodUi(
-            name = sel.nameAr,
+            name = foodDisplayName(sel, showArabicNames),
             kcal100 = sel.kcal100.toInt(),
             gramsText = grams,
             meal = meal,
