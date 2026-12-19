@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import com.mohammad.sport.ui.theme.SportTokens
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -174,7 +175,7 @@ private fun ExercisePlayer(exercise: OfflineExercise) {
             handle.view = null
         }
     }
-    Box(Modifier.fillMaxWidth().height(288.dp).background(Color.Black), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().height(288.dp).background(SportTokens.colors.videoSurface), contentAlignment = Alignment.Center) {
         AndroidView(
             modifier = Modifier.fillMaxSize().testTag("exercise-video"),
             factory = { context ->
@@ -186,7 +187,7 @@ private fun ExercisePlayer(exercise: OfflineExercise) {
                 }
             }
         )
-        if (error) Text("مش قادر أشغّل الفيديو ده.", color = Color.White)
+        if (error) Text("مش قادر أشغّل الفيديو ده.", color = SportTokens.colors.onVideoSurface)
     }
 }
 

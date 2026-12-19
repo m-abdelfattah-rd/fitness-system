@@ -1,5 +1,9 @@
 package com.mohammad.sport
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -16,6 +20,10 @@ import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.ui.AddFoodContent
 import com.mohammad.sport.ui.AddFoodForm
 import com.mohammad.sport.ui.AddFoodState
+import com.mohammad.sport.domain.AssistantSnapshot
+import com.mohammad.sport.ui.AppNavBar
+import com.mohammad.sport.ui.AssistantScreen
+import com.mohammad.sport.ui.screens.DashboardScreen
 import com.mohammad.sport.ui.BackupContent
 import com.mohammad.sport.ui.BackupState
 import com.mohammad.sport.ui.CandidateUi
@@ -48,7 +56,17 @@ class ScreenshotTest {
     val compose = createComposeRule()
 
     private fun shot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
-        compose.setContent { SportTheme { content() } }
+        // نفس جذر التطبيق: Scaffold بيوفر contentColor = onBackground، فالسطح هنا
+        // بيمنع نص غامق على خلفية غامقة في اللقطات.
+        compose.setContent {
+            SportTheme {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background,
+                    contentColor = MaterialTheme.colorScheme.onBackground
+                ) { content() }
+            }
+        }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/$name.png")
     }
 
@@ -232,5 +250,54 @@ class ScreenshotTest {
         compose.onNodeWithTag("food-value-type").performClick()
         compose.onNodeWithTag("food-source-note").assertIsDisplayed()
         compose.onNodeWithTag("food-source-note").assertTextContains("FAO noncommercial terms", substring = true)
+    }
+
+    // ── لقطات الثيم: نفس الشاشات الحقيقية، من الفرع، قبل/بعد الرموز الجديدة ──
+
+    private fun demoTodayState() = TodayState(
+        dateLabel = "2026-12-19",
+        consumedKcal = 1240,
+        targetKcal = 1950,
+        proteinG = 96,
+        carbsG = 118,
+        fatG = 42,
+        targetProteinG = 160,
+        targetCarbsG = 206,
+        targetFatG = 54,
+        meals = listOf(
+            MealRowUi("1", "فراخ مشوية", 200, "غدا", 330),
+            MealRowUi("2", "رز أبيض مطبوخ", 150, "غدا", 195),
+            MealRowUi("3", "زبادي", 170, "فطار", 104)
+        ),
+        currentWeightKg = 92.4
+    )
+
+    @Test
+    fun dashboardTheme() = shot("20-dashboard") {
+        DashboardScreen(state = demoTodayState())
+    }
+
+    @Test
+    fun assistantTheme() = shot("21-assistant") {
+        AssistantScreen(
+            snapshot = AssistantSnapshot(
+                consumedKcal = 1240,
+                targetKcal = 1950,
+                proteinG = 96,
+                carbsG = 118,
+                fatG = 42,
+                targetProteinG = 160,
+                waterMl = 1750,
+                waterGoalMl = 2800,
+                weightHistoryKg = listOf(93.1, 92.4),
+                lastWorkoutLabel = "صدر وتراي",
+                lastWorkoutDaysAgo = 1
+            )
+        )
+    }
+
+    @Test
+    fun nineTabBarTheme() = shot("22-nine-tab-bar") {
+        AppNavBar(selectedTab = "today", onSelect = {})
     }
 }

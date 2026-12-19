@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- لون خلفية النافذة = كانفس الثيم الداكن (bgSurfaceDefault من بالِت MyFitnessPal).
+         بيمنع وميض أبيض قبل ما Compose يرسم أول فريم. -->
+    <color name="sport_window_background">#0B141E</color>
+</resources>
