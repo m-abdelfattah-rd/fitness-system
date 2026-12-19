@@ -28,9 +28,24 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         WaterGoalEntity::class,
         FastProtocolEntity::class,
         FastSessionEntity::class,
-        FastDayLogEntity::class
+        FastDayLogEntity::class,
+        com.mohammad.sport.data.entity.ProfileEntity::class,
+        com.mohammad.sport.data.entity.PrefsEntity::class,
+        com.mohammad.sport.data.entity.FoodEntity::class,
+        com.mohammad.sport.data.entity.FoodVariantEntity::class,
+        com.mohammad.sport.data.entity.FoodEntryEntity::class,
+        com.mohammad.sport.data.entity.MealTypeEntity::class,
+        com.mohammad.sport.data.entity.ExerciseEntity::class,
+        com.mohammad.sport.data.entity.WorkoutEntity::class,
+        com.mohammad.sport.data.entity.WorkoutSetEntity::class,
+        com.mohammad.sport.data.entity.MeasurementEntity::class,
+        com.mohammad.sport.data.entity.WaterEntity::class,
+        com.mohammad.sport.data.entity.SleepEntity::class,
+        com.mohammad.sport.data.entity.FastingEntity::class,
+        com.mohammad.sport.data.entity.FastingPrefsEntity::class,
+        com.mohammad.sport.data.entity.GoalsEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(FoodConverters::class)
@@ -50,6 +65,10 @@ abstract class AppDb : RoomDatabase() {
     abstract fun fastProtocolDao(): FastProtocolDao
     abstract fun fastSessionDao(): FastSessionDao
     abstract fun fastDayLogDao(): FastDayLogDao
+
+    abstract fun swarmProfileDao(): com.mohammad.sport.data.entity.ProfileDao
+    abstract fun swarmFoodDao(): com.mohammad.sport.data.entity.FoodDao
+    abstract fun swarmFoodEntryDao(): com.mohammad.sport.data.entity.FoodEntryDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -297,6 +316,234 @@ abstract class AppDb : RoomDatabase() {
             if (!hasInsertTrigger) createFtsSyncTriggers(db, contentTable, ftsTable, columns)
         }
 
+        /**
+         * v4 — the SparkyFitness-shaped data layer (see docs/swarm/PORT-MAP.tsv).
+         * Every table here is registered there; the port guard rejects any new
+         * data/entity file that is not.
+         *
+         * food_entries keeps the nutrition values as they were at logging time
+         * (kcal/proteinG/carbsG/fatG plus kcalPer100Snapshot and the food name),
+         * so editing a food never rewrites a past day's totals.
+         */
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS profiles (
+                        id TEXT NOT NULL,
+                        displayName TEXT NOT NULL,
+                        sex TEXT,
+                        birthYear INTEGER,
+                        heightCm REAL,
+                        activityLevel TEXT,
+                        goal TEXT,
+                        createdAt INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS user_preferences (
+                        id TEXT NOT NULL,
+                        profileId TEXT NOT NULL,
+                        unitSystem TEXT NOT NULL,
+                        locale TEXT NOT NULL,
+                        theme TEXT NOT NULL,
+                        calorieGoal INTEGER,
+                        waterGoalMl INTEGER,
+                        updatedAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS foods (
+                        id TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        nameEn TEXT,
+                        brand TEXT,
+                        kcalPer100 REAL NOT NULL,
+                        proteinPer100 REAL NOT NULL,
+                        carbsPer100 REAL NOT NULL,
+                        fatPer100 REAL NOT NULL,
+                        defaultPortionGrams REAL NOT NULL,
+                        portionLabel TEXT,
+                        barcode TEXT,
+                        source TEXT NOT NULL,
+                        updatedAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS food_variants (
+                        id TEXT NOT NULL,
+                        foodId TEXT NOT NULL,
+                        label TEXT NOT NULL,
+                        grams REAL NOT NULL,
+                        kcal REAL NOT NULL,
+                        proteinG REAL NOT NULL,
+                        carbsG REAL NOT NULL,
+                        fatG REAL NOT NULL,
+                        isDefault INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS food_entries (
+                        id TEXT NOT NULL,
+                        profileId TEXT NOT NULL,
+                        foodId TEXT,
+                        variantId TEXT,
+                        localDate TEXT NOT NULL,
+                        mealTypeId TEXT,
+                        grams REAL NOT NULL,
+                        kcal REAL NOT NULL,
+                        proteinG REAL NOT NULL,
+                        carbsG REAL NOT NULL,
+                        fatG REAL NOT NULL,
+                        kcalPer100Snapshot REAL NOT NULL,
+                        foodNameSnapshot TEXT NOT NULL,
+                        loggedAt INTEGER NOT NULL,
+                        sourceType TEXT,
+                        sourceId TEXT,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS meal_types (
+                        id TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        nameAr TEXT NOT NULL,
+                        sortOrder INTEGER NOT NULL,
+                        defaultTime TEXT,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS exercises (
+                        id TEXT NOT NULL,
+                        name TEXT NOT NULL,
+                        nameAr TEXT,
+                        muscleGroup TEXT NOT NULL,
+                        equipment TEXT,
+                        videoAsset TEXT,
+                        source TEXT NOT NULL,
+                        updatedAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS exercise_entries (
+                        id TEXT NOT NULL,
+                        profileId TEXT NOT NULL,
+                        exerciseId TEXT NOT NULL,
+                        localDate TEXT NOT NULL,
+                        startedAt INTEGER NOT NULL,
+                        endedAt INTEGER,
+                        notes TEXT,
+                        kcalBurned REAL,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS exercise_entry_sets (
+                        id TEXT NOT NULL,
+                        entryId TEXT NOT NULL,
+                        setIndex INTEGER NOT NULL,
+                        reps INTEGER NOT NULL,
+                        weightKg REAL NOT NULL,
+                        rpe REAL,
+                        isWarmup INTEGER NOT NULL,
+                        loggedAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS check_in_measurements (
+                        id TEXT NOT NULL,
+                        profileId TEXT NOT NULL,
+                        localDate TEXT NOT NULL,
+                        weightKg REAL,
+                        bodyFatPct REAL,
+                        musclePct REAL,
+                        waterPct REAL,
+                        boneKg REAL,
+                        bmrKcal INTEGER,
+                        source TEXT NOT NULL,
+                        measuredAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS water_intake (
+                        id TEXT NOT NULL,
+                        profileId TEXT NOT NULL,
+                        localDate TEXT NOT NULL,
+                        amountMl INTEGER NOT NULL,
+                        loggedAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS sleep_entries (
+                        id TEXT NOT NULL,
+                        profileId TEXT NOT NULL,
+                        localDate TEXT NOT NULL,
+                        sleepMinutes INTEGER NOT NULL,
+                        deepMinutes INTEGER NOT NULL,
+                        remMinutes INTEGER NOT NULL,
+                        lightMinutes INTEGER NOT NULL,
+                        awakeMinutes INTEGER NOT NULL,
+                        bedTime TEXT,
+                        wakeTime TEXT,
+                        source TEXT NOT NULL,
+                        updatedAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS fasting_logs (
+                        id TEXT NOT NULL,
+                        profileId TEXT NOT NULL,
+                        protocolId TEXT,
+                        startedAt INTEGER NOT NULL,
+                        endedAt INTEGER,
+                        plannedMinutes INTEGER NOT NULL,
+                        status TEXT NOT NULL,
+                        notes TEXT,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS user_fasting_preferences (
+                        id TEXT NOT NULL,
+                        profileId TEXT NOT NULL,
+                        protocol TEXT NOT NULL,
+                        targetHours INTEGER NOT NULL,
+                        startTime TEXT NOT NULL,
+                        endTime TEXT NOT NULL,
+                        allowWater INTEGER NOT NULL,
+                        allowCoffee INTEGER NOT NULL,
+                        updatedAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS goals (
+                        id TEXT NOT NULL,
+                        profileId TEXT NOT NULL,
+                        kind TEXT NOT NULL,
+                        target REAL NOT NULL,
+                        unit TEXT NOT NULL,
+                        effectiveFrom TEXT NOT NULL,
+                        updatedAt INTEGER NOT NULL,
+                        PRIMARY KEY(id)
+                    )"""
+                )
+            }
+        }
+
+        /** كل الميجريشنز بالترتيب — التيستات بتستخدمها عشان تفضل شغالة مع كل إصدار جديد. */
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+
         private fun createFtsSyncTriggers(
             db: SupportSQLiteDatabase,
             contentTable: String,
@@ -331,7 +578,7 @@ abstract class AppDb : RoomDatabase() {
                 context.applicationContext,
                 AppDb::class.java,
                 "sport.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+            ).addMigrations(*MIGRATIONS)
                 .addCallback(ftsSyncCallback)
                 .build().also { instance = it }
         }
