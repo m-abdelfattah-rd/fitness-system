@@ -307,45 +307,79 @@ private fun AppHome(vm: AppViewModel) {
 }
 
 
-// One numeral path for the whole app: see domain/LocalizedNumber.kt.
-private fun String.toDoubleOrNullAr(): Double? = parseLocalizedDecimal(this)
-private fun String.toIntOrNullAr(): Int? = parseLocalizedInteger(this)
+/**
+ * المدخل الوحيد لقراءة رقم كتبه المستخدم في التطبيق كله. المنطق في domain/LocalizedNumber.kt:
+ * بيحوّل الأرقام العربية/الفارسية والفاصلة العربية، بيفهم الفاصلة العشرية (1,5 = 1.5)
+ * والفاصلة الألفية (1,234 = 1234)، وبيرجع null لو النص مش رقم. مفيش toDoubleOrNull خام في ui/.
+ */
+internal fun String.toDoubleOrNullAr(): Double? = parseLocalizedDecimal(this)
+internal fun String.toIntOrNullAr(): Int? = parseLocalizedInteger(this)
 
 private val OnboardingDraftSaver = listSaver<OnboardingState, String>(
     save = { listOf(it.sex, it.birthYear, it.heightCm, it.activity, it.goal) },
     restore = { OnboardingState(it[0], it[1], it[2], it[3], it[4]) }
 )
 
+/** بيانات الأونبوردينج بعد ما اتقريت — مفيش رقم هنا جه من `?:` . */
+data class OnboardingInput(
+    val sex: String,
+    val birthYear: Int,
+    val heightCm: Double,
+    val activity: String,
+    val goal: String
+)
+
+internal sealed interface OnboardingRead {
+    data class Ready(val input: OnboardingInput) : OnboardingRead
+    data class Invalid(val message: String) : OnboardingRead
+}
+
+/**
+ * عقد الفورم: القيمة اللي مش بتتقري بتمنع الحفظ وبتقول السبب. مفيش سنة ميلاد ولا طول
+ * افتراضي بيتكتب مكان اللي المستخدم سابه فاضي.
+ */
+internal fun readOnboarding(state: OnboardingState): OnboardingRead {
+    val birthYear = state.birthYear.trim().toIntOrNullAr()
+        ?: return OnboardingRead.Invalid("اكتب سنة الميلاد بأرقام، مثال: 2003")
+    val heightCm = state.heightCm.trim().toDoubleOrNullAr()
+        ?: return OnboardingRead.Invalid("اكتب الطول بالسنتيمتر بأرقام، مثال: 175")
+    return OnboardingRead.Ready(OnboardingInput(state.sex, birthYear, heightCm, state.activity, state.goal))
+}
+
 @Composable
 fun OnboardingScreen(vm: AppViewModel) {
-    OnboardingForm { profile ->
+    OnboardingForm { input ->
         vm.saveProfile(
-            sex = profile.sex,
-            birthYear = profile.birthYear,
-            heightCm = profile.heightCm,
-            activity = profile.activity,
-            goal = profile.goal
+            sex = input.sex,
+            birthYear = input.birthYear,
+            heightCm = input.heightCm,
+            activity = input.activity,
+            goal = input.goal
         )
     }
 }
 
 @Composable
-fun OnboardingForm(onStart: (OnboardingProfile) -> Unit) {
+fun OnboardingForm(onStart: (OnboardingInput) -> Unit) {
     var state by rememberSaveable(stateSaver = OnboardingDraftSaver) { mutableStateOf(OnboardingState()) }
-    var errors by remember { mutableStateOf(OnboardingErrors()) }
+    var error by remember { mutableStateOf<String?>(null) }
     OnboardingContent(
         state = state,
-        onSex = { state = state.copy(sex = it); errors = errors.copy(selections = null) },
-        onYear = { state = state.copy(birthYear = it); errors = errors.copy(birthYear = null) },
-        onHeight = { state = state.copy(heightCm = it); errors = errors.copy(heightCm = null) },
-        onActivity = { state = state.copy(activity = it); errors = errors.copy(selections = null) },
-        onGoal = { state = state.copy(goal = it); errors = errors.copy(selections = null) },
+        onSex = { state = state.copy(sex = it) },
+        onYear = { state = state.copy(birthYear = it) },
+        onHeight = { state = state.copy(heightCm = it) },
+        onActivity = { state = state.copy(activity = it) },
+        onGoal = { state = state.copy(goal = it) },
+        error = error,
         onStart = {
-            val result = validateOnboardingInput(state)
-            errors = result.errors
-            result.profile?.let(onStart)
-        },
-        errors = errors
+            when (val read = readOnboarding(state)) {
+                is OnboardingRead.Ready -> {
+                    error = null
+                    onStart(read.input)
+                }
+                is OnboardingRead.Invalid -> error = read.message
+            }
+        }
     )
 }
 
