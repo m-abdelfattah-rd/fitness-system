@@ -24,7 +24,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.mohammad.sport.domain.HuaweiDraft
 import com.mohammad.sport.domain.parseHuaweiCsv
+import com.mohammad.sport.domain.parseHuaweiJson
 import com.mohammad.sport.domain.parseLocalizedDecimal
+import com.mohammad.sport.domain.readHuaweiZip
 
 /**
  * استيراد Huawei Health يدويًا: المستخدم بيختار ملف التصدير أو صورة، بيراجع القيم،
@@ -43,13 +45,25 @@ fun HuaweiImportScreen(onSaveConfirmed: (List<HuaweiDraft>) -> Unit, onBack: () 
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val name = uri.lastPathSegment ?: "huawei-export"
-        val text = runCatching {
-            ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.readText()
+        val bytes = runCatching {
+            ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() }
         }.getOrNull()
-        if (text == null) {
+        if (bytes == null) {
             errors = listOf("مش قادر أقرأ الملف")
+        } else if (name.endsWith(".zip", ignoreCase = true)) {
+            // تصدير Huawei بييجي أرشيف فيه JSON. لو مقفول بكلمة سر بنقول للمستخدم يفكّه الأول.
+            val (documents, zipProblems) = readHuaweiZip(bytes)
+            val allDrafts = mutableListOf<HuaweiDraft>()
+            val allProblems = zipProblems.toMutableList()
+            documents.forEach { document ->
+                val (parsed, problems) = parseHuaweiJson(document, name)
+                allDrafts += parsed
+                allProblems += problems
+            }
+            drafts = allDrafts
+            errors = allProblems
         } else {
-            val (parsed, problems) = parseHuaweiCsv(text, name)
+            val (parsed, problems) = parseHuaweiCsv(bytes.toString(Charsets.UTF_8), name)
             drafts = parsed
             errors = problems
         }
@@ -60,7 +74,9 @@ fun HuaweiImportScreen(onSaveConfirmed: (List<HuaweiDraft>) -> Unit, onBack: () 
         Text("استيراد Huawei Health يدويًا", style = MaterialTheme.typography.titleLarge)
         Text("اختار ملف التصدير، أو صورة واكتب القيم بنفسك من الصورة. مفيش حفظ قبل تأكيدك.")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { pickFile.launch(arrayOf("text/*", "application/json")) }) { Text("اختيار ملف") }
+            Button(onClick = {
+                pickFile.launch(arrayOf("application/zip", "application/json", "text/*"))
+            }) { Text("اختيار ملف") }
             OutlinedButton(onClick = { pickImage.launch("image/*") }) { Text("اختيار صورة") }
         }
         if (imageUri != null) {
