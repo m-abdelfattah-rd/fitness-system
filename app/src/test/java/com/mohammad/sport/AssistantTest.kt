@@ -37,3 +37,4 @@ class AssistantTest {
             { throw RuntimeException("offline") }, "x"))
     }
 }
+// scope verdict after owners.tsv d2eab80
