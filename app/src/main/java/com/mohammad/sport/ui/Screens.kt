@@ -129,7 +129,8 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
                 name = f?.nameAr ?: "صنف محذوف",
                 grams = e.grams.toInt(),
                 mealLabel = MEAL_OPTIONS.firstOrNull { it.first == e.meal }?.second ?: e.meal,
-                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt()
+                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt(),
+                mealKey = e.meal
             )
         },
         currentWeightKg = weight
@@ -305,12 +306,7 @@ private fun AppHome(vm: AppViewModel) {
 }
 
 
-/**
- * المدخل الوحيد لقراءة رقم كتبه المستخدم في التطبيق كله: بيحوّل الأرقام العربية/الفارسية
- * والفاصلة العربية، وبيرجع null لو النص مش رقم. اللي بيقرا رقم من الشاشة بيستعمل الدوال
- * دي (toDoubleOrNullAr / toIntOrNullAr) — مفيش toDoubleOrNull خام في ui/.
- */
-internal fun String.toWesternDigits(): String = map { c ->
+private fun String.toWesternDigits(): String = map { c ->
     when (c) {
         in '٠'..'٩' -> '0' + (c - '٠')
         in '۰'..'۹' -> '0' + (c - '۰')
@@ -320,57 +316,33 @@ internal fun String.toWesternDigits(): String = map { c ->
     }
 }.joinToString("").replace("\u0000", "")
 
-internal fun String.toDoubleOrNullAr(): Double? = toWesternDigits().replace(',', '.').toDoubleOrNull()
-internal fun String.toIntOrNullAr(): Int? = toWesternDigits().toIntOrNull()
+private fun String.toDoubleOrNullAr(): Double? = toWesternDigits().replace(',', '.').toDoubleOrNull()
+
+/** قراءة وزن مكتوب بأرقام عربية أو إنجليزية؛ null معناها نص مش مقروء، مش صفر. */
+internal fun readGramsOrNull(text: String): Double? = text.toDoubleOrNullAr()
+private fun String.toIntOrNullAr(): Int? = toWesternDigits().toIntOrNull()
 
 private val OnboardingDraftSaver = listSaver<OnboardingState, String>(
     save = { listOf(it.sex, it.birthYear, it.heightCm, it.activity, it.goal) },
     restore = { OnboardingState(it[0], it[1], it[2], it[3], it[4]) }
 )
 
-/** بيانات الأونبوردينج بعد ما اتقريت — مفيش رقم هنا جه من `?:` . */
-data class OnboardingInput(
-    val sex: String,
-    val birthYear: Int,
-    val heightCm: Double,
-    val activity: String,
-    val goal: String
-)
-
-internal sealed interface OnboardingRead {
-    data class Ready(val input: OnboardingInput) : OnboardingRead
-    data class Invalid(val message: String) : OnboardingRead
-}
-
-/**
- * عقد الفورم: القيمة اللي مش بتتقري بتمنع الحفظ وبتقول السبب. مفيش سنة ميلاد ولا طول
- * افتراضي بيتكتب مكان اللي المستخدم سابه فاضي.
- */
-internal fun readOnboarding(state: OnboardingState): OnboardingRead {
-    val birthYear = state.birthYear.trim().toIntOrNullAr()
-        ?: return OnboardingRead.Invalid("اكتب سنة الميلاد بأرقام، مثال: 2003")
-    val heightCm = state.heightCm.trim().toDoubleOrNullAr()
-        ?: return OnboardingRead.Invalid("اكتب الطول بالسنتيمتر بأرقام، مثال: 175")
-    return OnboardingRead.Ready(OnboardingInput(state.sex, birthYear, heightCm, state.activity, state.goal))
-}
-
 @Composable
 fun OnboardingScreen(vm: AppViewModel) {
-    OnboardingForm { input ->
+    OnboardingForm { state ->
         vm.saveProfile(
-            sex = input.sex,
-            birthYear = input.birthYear,
-            heightCm = input.heightCm,
-            activity = input.activity,
-            goal = input.goal
+            sex = state.sex,
+            birthYear = state.birthYear.toIntOrNullAr() ?: 2003,
+            heightCm = state.heightCm.toDoubleOrNullAr() ?: 175.0,
+            activity = state.activity,
+            goal = state.goal
         )
     }
 }
 
 @Composable
-fun OnboardingForm(onStart: (OnboardingInput) -> Unit) {
+fun OnboardingForm(onStart: (OnboardingState) -> Unit) {
     var state by rememberSaveable(stateSaver = OnboardingDraftSaver) { mutableStateOf(OnboardingState()) }
-    var error by remember { mutableStateOf<String?>(null) }
     OnboardingContent(
         state = state,
         onSex = { state = state.copy(sex = it) },
@@ -378,16 +350,7 @@ fun OnboardingForm(onStart: (OnboardingInput) -> Unit) {
         onHeight = { state = state.copy(heightCm = it) },
         onActivity = { state = state.copy(activity = it) },
         onGoal = { state = state.copy(goal = it) },
-        error = error,
-        onStart = {
-            when (val read = readOnboarding(state)) {
-                is OnboardingRead.Ready -> {
-                    error = null
-                    onStart(read.input)
-                }
-                is OnboardingRead.Invalid -> error = read.message
-            }
-        }
+        onStart = { onStart(state) }
     )
 }
 
@@ -443,7 +406,8 @@ fun TodayScreen(
                 name = f?.nameAr ?: "صنف محذوف",
                 grams = e.grams.toInt(),
                 mealLabel = MEAL_OPTIONS.firstOrNull { it.first == e.meal }?.second ?: e.meal,
-                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt()
+                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt(),
+                mealKey = e.meal
             )
         },
         currentWeightKg = weight,
