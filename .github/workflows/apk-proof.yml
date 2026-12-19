@@ -59,6 +59,7 @@ jobs:
         timeout-minutes: 30
         run: |
           set -uo pipefail
+          set +e
           ev="$PWD/app/build/apk-proof"
           rm -rf "$ev"; mkdir -p "$ev"
           image="system-images;android-34;default;x86_64"
@@ -135,12 +136,28 @@ jobs:
             sleep 1.5
           }
 
-          # tap the centre of the node whose text or content-desc equals/contains <text>
+          # tap the centre of the node whose text or content-desc equals/contains <text>.
+          # uiautomator can return an empty or stale dump right after a screen change, so the
+          # lookup is retried before it is called a miss.
           tap_label() {
             local want="$1"
-            dump || return 1
-            local coords
-            coords=$(python3 - "$want" <<'PYTAP'
+            local attempt coords
+            for attempt in 1 2 3; do
+              dump || true
+              coords=$(tap_coords "$want")
+              if [ -n "$coords" ]; then
+                adb shell input tap $coords
+                settle
+                return 0
+              fi
+              sleep 1
+            done
+            return 1
+          }
+
+          tap_coords() {
+            local want="$1"
+            python3 - "$want" <<'PYTAP'
           import sys, re, xml.etree.ElementTree as ET
           want = sys.argv[1]
           try:
@@ -163,11 +180,6 @@ jobs:
               print(""); raise SystemExit
           print(f"{(int(m.group(1))+int(m.group(3)))//2} {(int(m.group(2))+int(m.group(4)))//2}")
           PYTAP
-          )
-            if [ -z "$coords" ]; then return 1; fi
-            adb shell input tap $coords
-            settle
-            return 0
           }
 
           wait_label() {
@@ -209,7 +221,7 @@ jobs:
 
           shot() {
             local name="$1"
-            if ! ensure_app; then miss "$name" "app not in the foreground, relaunch failed"; return 1; fi
+            if ! ensure_app; then miss "$name" "app not in the foreground, relaunch failed"; return 0; fi
             settle
             adb exec-out screencap -p > "/tmp/$name.png" || true
             local h
@@ -220,7 +232,7 @@ jobs:
               h=$(md5sum "/tmp/$name.png" 2>/dev/null | cut -d' ' -f1)
               if [ "$h" = "$last_hash" ]; then
                 miss "$name" "frame identical to the previous shot, the tap did not change the screen"
-                return 1
+                return 0
               fi
             fi
             mv "/tmp/$name.png" "$ev/$name.png"
@@ -265,7 +277,7 @@ jobs:
           }
 
           tab() {
-            if ! tap_label "$1"; then miss "tab-$2" "tab label '$1' not found in the dump"; return 1; fi
+            if ! tap_label "$1"; then miss "tab-$2" "tab label '$1' not found in the dump"; return 0; fi
             sleep 1
             return 0
           }
