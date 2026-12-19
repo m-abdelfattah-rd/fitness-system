@@ -266,7 +266,7 @@ fun AddFoodContent(
                                 Text(foodNumber(c.exactKcal100) + " سعرة / 100 جم", fontSize = 12.sp)
                                 c.sourceLabel?.let { Text(it, fontSize = 11.sp) }
                             }
-                            Text(foodNumber(c.exactGrams) + " جم", fontSize = 12.sp)
+                            Text(c.exactGrams?.let { foodNumber(it) + " جم" } ?: "الوزن غير محدد", fontSize = 12.sp)
                         }
                     }
                 }

@@ -53,3 +53,11 @@ app/src/test/java/com/mohammad/sport/domain/AssistantTest.kt	muse-3
 
 app/src/main/java/com/mohammad/sport/ui/AssistantScreen.kt	muse-3
 app/src/test/java/com/mohammad/sport/AssistantTest.kt	muse-3
+
+# 19 Dec 2026: muse-2 مش نشط، وطبقة domain اتنقلت لـmuse-3 (PR #61). الأسطر دي بتسمّي الملفات بالاسم.
+app/src/main/java/com/mohammad/sport/domain/BleWatch.kt	muse-3
+app/src/main/java/com/mohammad/sport/domain/FoodParser.kt	muse-3
+app/src/main/java/com/mohammad/sport/domain/LocalizedNumber.kt	muse-3
+app/src/main/java/com/mohammad/sport/domain/MoodMedsCheckIn.kt	muse-3
+app/src/main/java/com/mohammad/sport/domain/Nutrition.kt	muse-3
+app/src/main/java/com/mohammad/sport/domain/WatchDailySteps.kt	muse-3
