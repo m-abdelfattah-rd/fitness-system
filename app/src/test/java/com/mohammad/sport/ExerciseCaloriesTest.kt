@@ -6,6 +6,7 @@ import com.mohammad.sport.domain.ExerciseCalories.Category
 import com.mohammad.sport.domain.ExerciseCalories.Level
 import com.mohammad.sport.domain.ExerciseCalories.MissingInput
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExerciseCaloriesTest {
@@ -67,5 +68,33 @@ class ExerciseCaloriesTest {
         assertEquals(0, ExerciseCalories.netRemainingKcal(2000, 2200, 0))
         assertEquals(300, ExerciseCalories.netRemainingKcal(2000, 2200, 500))
         assertEquals(2000, ExerciseCalories.netRemainingKcal(2000, 0, 0))
+    }
+
+    // Non-finite inputs are named, never computed: the finiteness check
+    // mirrors CalorieEngine.dailyTargets (weight: null || !isFinite() ||
+    // <= 0; duration: !isFinite() || <= 0). NaN <= 0 is false, so without
+    // the isFinite() check these would return Computed(NaN).
+    @Test fun nonFiniteDurationIsMissing() {
+        val r = ExerciseCalories.estimateKcal(Category.CARDIO, Level.INTERMEDIATE, 70.0, Double.NaN, "MALE", 30)
+        assertTrue("NaN duration must be Missing(DURATION)", r is BurnResult.Missing)
+        assertEquals(setOf(MissingInput.DURATION), (r as BurnResult.Missing).reasons)
+    }
+
+    @Test fun infiniteDurationIsMissing() {
+        val r = ExerciseCalories.estimateKcal(Category.CARDIO, Level.INTERMEDIATE, 70.0, Double.POSITIVE_INFINITY, "MALE", 30)
+        assertTrue("infinite duration must be Missing(DURATION)", r is BurnResult.Missing)
+        assertEquals(setOf(MissingInput.DURATION), (r as BurnResult.Missing).reasons)
+    }
+
+    @Test fun nonFiniteWeightIsMissing() {
+        val r = ExerciseCalories.estimateKcal(Category.CARDIO, Level.INTERMEDIATE, Double.NaN, 30.0, "MALE", 30)
+        assertTrue("NaN weight must be Missing(WEIGHT)", r is BurnResult.Missing)
+        assertEquals(setOf(MissingInput.WEIGHT), (r as BurnResult.Missing).reasons)
+    }
+
+    @Test fun infiniteWeightIsMissing() {
+        val r = ExerciseCalories.estimateKcal(Category.CARDIO, Level.INTERMEDIATE, Double.POSITIVE_INFINITY, 30.0, "MALE", 30)
+        assertTrue("infinite weight must be Missing(WEIGHT)", r is BurnResult.Missing)
+        assertEquals(setOf(MissingInput.WEIGHT), (r as BurnResult.Missing).reasons)
     }
 }

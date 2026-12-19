@@ -54,8 +54,8 @@ object ExerciseCalories {
         ageYears: Int
     ): BurnResult {
         val missing = buildSet {
-            if (weightKg == null || weightKg <= 0.0) add(MissingInput.WEIGHT)
-            if (durationMinutes <= 0.0) add(MissingInput.DURATION)
+            if (weightKg == null || !weightKg.isFinite() || weightKg <= 0.0) add(MissingInput.WEIGHT)
+            if (!durationMinutes.isFinite() || durationMinutes <= 0.0) add(MissingInput.DURATION)
         }
         if (missing.isNotEmpty()) return BurnResult.Missing(missing)
         var kcal = metFor(category, level) * 3.5 * weightKg!! / 200.0 * durationMinutes
