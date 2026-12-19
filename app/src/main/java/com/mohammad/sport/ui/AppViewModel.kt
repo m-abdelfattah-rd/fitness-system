@@ -21,6 +21,7 @@ import com.mohammad.sport.data.repo.RecipeDetailsUi
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
 import com.mohammad.sport.domain.AssistantSnapshot
+import com.mohammad.sport.domain.ExerciseCalories
 import com.mohammad.sport.domain.Macros
 import com.mohammad.sport.domain.WaterGoal
 import com.mohammad.sport.domain.MappedFood
@@ -274,6 +275,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     suspend fun recipe(id: Long): RecipeDetailsUi? = repository.recipe(id)
     suspend fun deleteRecipe(id: Long) = repository.deleteRecipe(id)
     fun waterEntries(date: LocalDate): Flow<List<WaterEntryUi>> = repository.waterEntries(date)
+    /** تسجيل تمرين من الشاشة: الشدة والمدة، والتاريخ من اليوم المختار. */
+    suspend fun logWorkout(
+        exerciseId: String,
+        category: String,
+        level: ExerciseCalories.Level,
+        minutes: Double
+    ): String = repository.logWorkout(
+        exerciseId, category, level, minutes, LocalDate.ofEpochDay(today.value), System.currentTimeMillis()
+    )
+
     suspend fun logWater(amountMl: Int, timestamp: Long, source: String = "quick"): Long =
         repository.logWater(amountMl, timestamp, source)
     suspend fun deleteWaterEntry(id: Long) = repository.deleteWaterEntry(id)
