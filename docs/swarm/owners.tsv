@@ -16,13 +16,13 @@ build.gradle.kts	instinct
 settings.gradle.kts	instinct
 app/build.gradle.kts	instinct
 app/src/main/AndroidManifest.xml	instinct
-app/src/main/res/	muse-1
+app/src/main/res/	instinct
 app/src/main/assets/fonts/	muse-1
-app/src/main/java/com/mohammad/sport/ui/	muse-1
-app/src/test/java/com/mohammad/sport/ui/	muse-1
-app/src/androidTest/java/com/mohammad/sport/ui/	muse-1
+app/src/main/java/com/mohammad/sport/ui/	instinct
+app/src/test/java/com/mohammad/sport/ui/	instinct
+app/src/androidTest/java/com/mohammad/sport/ui/	instinct
 app/src/main/assets/foods_ar.json	muse-2
-# 21 Dec 2026: طبقة البيانات اتسندت لـinstinct مؤقتًا (muse-2 مش داخل). ترجع لـmuse-2 لما يسجل.
+# 21 Dec 2026: طبقة البيانات والشاشات اتسندت لـinstinct مؤقتًا (muse-1 وmuse-2 مش داحلين). ترجع للمقاعد لما تسجل.
 app/schemas/	instinct
 app/src/main/java/com/mohammad/sport/data/	instinct
 app/src/main/java/com/mohammad/sport/domain/	muse-2
