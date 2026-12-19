@@ -102,7 +102,7 @@ jobs:
             adb shell uiautomator dump "/sdcard/$name.xml" > /dev/null 2>&1 || true
             adb pull "/sdcard/$name.xml" "$ev/$name.xml" > /dev/null 2>&1 || true
           }
-          shot 01-launch
+          shot tab-launch
           tap_text() {
             want="$1"
             adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
@@ -135,22 +135,39 @@ jobs:
           }
           tap_text "يلا نبدأ" || adb shell input tap 450 1090
           sleep 5
-          shot 02-today
+          shot tab-today-empty
+          tap_text "لوحة" || true
+          sleep 4
+          shot tab-dashboard
+          tap_text "يوميات" || true
+          sleep 4
+          shot tab-diary
+          tap_text "أهداف" || true
+          sleep 4
+          shot tab-goals
           tap_text "أكل" || adb shell input tap 270 1640
           sleep 4
-          shot 03-food
+          shot tab-food
           tap_text "الجسم" || adb shell input tap 450 1640
           sleep 4
-          shot 04-body
+          shot tab-body
+          # وزن تجريبي عشان تاب اليوم يطلع بحالته الحقيقية مش الحالة الفاضية
+          tap_text "الوزن" || true
+          sleep 1
+          adb shell input text "80" || true
+          sleep 1
+          tap_text "احفظ" || tap_text "حفظ" || true
+          sleep 3
+          shot tab-body-after-weight
           tap_text "تمارين" || adb shell input tap 630 1640
           sleep 4
-          shot 05-exercises
+          shot tab-exercises
           tap_text "نسخ" || adb shell input tap 810 1640
           sleep 4
-          shot 06-backup
+          shot tab-backup
           tap_text "اليوم" || adb shell input tap 90 1640
           sleep 3
-          shot 07-today-again
+          shot tab-today
           adb logcat -d -b crash > "$ev/crash-buffer.txt" 2>&1 || true
           adb logcat -d | grep -iE 'FATAL EXCEPTION|AndroidRuntime|ANR in com.mohammad.sport' > "$ev/fatal.txt" 2>&1 || true
           echo "--- fatal lines:"; cat "$ev/fatal.txt" || true
