@@ -137,7 +137,7 @@ class FoodDatasetMigrationTest {
             )
 
             FoodDatasetUpgrade.install(db, legacy + listOf(unmatched, ambiguous), testCatalog)
-            assertEquals("2026-12-17.1", db.foodDatasetDao().get()?.version)
+            assertEquals("2026-12-19.1", db.foodDatasetDao().get()?.version)
             val meals = db.mealDao().all().associateBy { it.id }
             val migrated = requireNotNull(meals["meal-f007"])
             assertEquals("fdc:173424", migrated.foodId)
@@ -158,7 +158,7 @@ class FoodDatasetMigrationTest {
             val review = db.foodDatasetDao().get()?.needsReviewIds.orEmpty()
             assertTrue(listOf(edited.id, unmatched.id, ambiguous.id, brandedCollision.id).all { it in review })
             assertFalse(manual.id in review)
-            assertEquals(235, stored.values.count { it.source == FoodDatasetUpgrade.V2_SOURCE })
+            assertEquals(240, stored.values.count { it.source == FoodDatasetUpgrade.V2_SOURCE })
             FoodDatasetUpgrade.install(db, legacy + listOf(unmatched, ambiguous), testCatalog)
             assertEquals(stored.size, db.foodDao().all().size)
             assertEquals(baseline, totals(db))
@@ -171,7 +171,7 @@ class FoodDatasetMigrationTest {
 
     @Test fun catalogHasSourceLabelsAndBackupsKeepPinnedNutrition() {
         val catalog = ctx.assets.open("egypt-food-offline.json").bufferedReader().use { FoodCatalog.read(it.readText()) }
-        assertEquals(240, catalog.foods.size)
+        assertEquals(235, catalog.foods.size)
         assertTrue(catalog.foods.all { it.sourceLabel.isNotBlank() })
         val bread = catalog.foods.first { it.id == "eg:baladi-brown" }
         assertTrue(bread.sourceLabel.contains("FAO"))
