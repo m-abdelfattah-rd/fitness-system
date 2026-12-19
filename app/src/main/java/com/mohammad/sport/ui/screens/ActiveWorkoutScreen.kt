@@ -88,9 +88,13 @@ fun ActiveWorkoutScreen(
                     ) {
                         Text(text = "سِت ${set.index}", style = MaterialTheme.typography.bodyLarge)
                         Text(
-                            text = "${set.reps} × ${formatWeight(set.weightKg)} كجم",
+                            // Bidi: "×" is neutral, so reps and weight collapse into one LTR run and
+                            // the row reads weight-first in RTL. Named units keep them apart, so the run
+                            // order in an RTL paragraph is reps, عدّة،, weight, كجم.
+                            text = "${set.reps} عدّة، ${formatWeight(set.weightKg)} كجم",
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.testTag("active-set-${set.index}-line")
                         )
                     }
                 }

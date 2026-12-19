@@ -186,7 +186,14 @@ private fun MacroCard(
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
             Text(text = label, style = MaterialTheme.typography.labelLarge)
-            Text(text = "$valueG / $targetG جم", style = MaterialTheme.typography.bodySmall)
+            Text(
+                // Bidi: a lone "/" between two numbers is a common separator, so "96 / 160" collapses
+                // into one LTR run and an RTL reader meets the goal first. The word "من" keeps the two
+                // numbers in separate runs, so the run order in an RTL paragraph is value, من, goal.
+                text = "$valueG من $targetG جم",
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("$testTag-value")
+            )
             Spacer(Modifier.height(6.dp))
             Box(
                 modifier = Modifier
