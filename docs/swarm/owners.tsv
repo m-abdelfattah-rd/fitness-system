@@ -71,6 +71,7 @@ app/src/test/java/com/mohammad/sport/NutritionTest.kt	muse-2
 app/src/main/java/com/mohammad/sport/domain/ExerciseCalories.kt	muse-2
 app/src/test/java/com/mohammad/sport/ExerciseCaloriesTest.kt	muse-2
 app/src/test/java/com/mohammad/sport/domain/EnergyModelTest.kt	muse-2
+docs/energy/	muse-2
 
 # muse-3 — استثناءات الواجهة فوق الطبقات.
 app/src/main/java/com/mohammad/sport/domain/Assistant.kt	muse-3
