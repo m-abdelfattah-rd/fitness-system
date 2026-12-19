@@ -1,0 +1,239 @@
+package com.mohammad.sport.ui.screens
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.mohammad.sport.data.ble.BleDeviceStore
+import com.mohammad.sport.data.ble.BleScaleRepository
+import com.mohammad.sport.data.ble.BleSessionService
+import com.mohammad.sport.data.ble.HrBleRepository
+import kotlinx.coroutines.launch
+
+/**
+ * شاشة اختيار الميزان والساعة.
+ *
+ * بتدوّر على الأجهزة اللي بتعلن خدمة الوزن 0x181D أو خدمة النبض 0x180D، وبتخلي
+ * المستخدم يختار، وبتشرح بالعربي شرطين مهمين: الساعة لازم HR Data Broadcasts
+ * يتشغّل من إعداداتها، وHuawei مش بتشارك الخطوات أو النوم على البلوتوث أصلاً.
+ */
+@Composable
+fun BleDevicePickerScreen(onDone: () -> Unit = {}) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val store = remember { BleDeviceStore.get(context) }
+
+    var scales by remember { mutableStateOf(emptyList<BleScaleRepository.DiscoveredScale>()) }
+    var watches by remember { mutableStateOf(emptyList<HrBleRepository.DiscoveredWatch>()) }
+    var chosenScale by remember { mutableStateOf<BleScaleRepository.DiscoveredScale?>(null) }
+    var chosenWatch by remember { mutableStateOf<HrBleRepository.DiscoveredWatch?>(null) }
+    var note by remember { mutableStateOf<String?>(null) }
+    var scanning by remember { mutableStateOf(false) }
+
+    val scaleRepository = remember { BleScaleRepository(context) }
+    val hrRepository = remember { HrBleRepository(context) }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { granted ->
+        val allGranted = granted.values.all { it }
+        if (allGranted) note = null else note = "من غير إذن البلوتوث مفيش بحث. من الإعدادات: التطبيقات ← منظومتي ← الأذونات."
+    }
+
+    fun startScans() {
+        scanning = true
+        scales = emptyList()
+        watches = emptyList()
+        scaleRepository.startScan(
+            onFound = { device -> scales = (scales + device).distinctBy { it.address } },
+            onState = { state ->
+                if (state is BleScaleRepository.ScaleState.Failed) {
+                    scanning = false
+                    note = describeScaleFailure(state.reason)
+                }
+            },
+        )
+        hrRepository.startScan(
+            onFound = { device -> watches = (watches + device).distinctBy { it.address } },
+            onState = { state ->
+                if (state is HrBleRepository.HeartRateState.Failed) note = describeHrFailure(state.reason)
+            },
+        )
+    }
+
+    fun requestPermissionsThenScan() {
+        val needed = buildList {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                add(Manifest.permission.BLUETOOTH_SCAN)
+                add(Manifest.permission.BLUETOOTH_CONNECT)
+            } else {
+                add(Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                add(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+        val missing = needed.filter {
+            context.checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isEmpty()) {
+            startScans()
+        } else {
+            permissionLauncher.launch(missing.toTypedArray())
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            scaleRepository.close()
+            hrRepository.close()
+        }
+    }
+
+    LaunchedEffect(Unit) { requestPermissionsThenScan() }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text("الميزان والساعة", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        Text(
+            "اختار ميزانك وساعتك مرة واحدة. التطبيق بيفضل متصل بيهم من غير ما تسجل دخول ولا إنترنت.",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+
+        Card(colors = CardDefaults.cardColors()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("قبل ما تختار الساعة", fontWeight = FontWeight.Bold)
+                Text("الساعة مش بتبعت النبض غير لما تشغّل HR Data Broadcasts من إعداداتها: الإعدادات ← الصحة ← معدل النبض ← بث البيانات. لو مش شغال، التطبيق هيبان متصل من غير نبض.")
+                Text("Huawei مش بتشارك الخطوات ولا النوم على البلوتوث، فالخطوات والنوم مش هيجوا من الساعة. اللي هيجي هو النبض بس.")
+            }
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = { requestPermissionsThenScan() }, modifier = Modifier.testTag("ble-scan-button")) {
+                Text(if (scanning) "بيدور تاني" else "دوّر على الأجهزة")
+            }
+            OutlinedButton(onClick = { BleSessionService.stop(context) }, modifier = Modifier.testTag("ble-stop-button")) {
+                Text("اقفل الاتصال")
+            }
+        }
+
+        note?.let { message ->
+            Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ble-note"))
+        }
+
+        Text("الموازين", fontWeight = FontWeight.Bold)
+        if (scales.isEmpty()) {
+            Text("لسه مفيش ميزان ظاهر. اتأكد إنه صاحي وقريب.", style = MaterialTheme.typography.bodySmall)
+        }
+        LazyColumn(Modifier.fillMaxWidth().height(160.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            items(scales, key = { it.address }) { device ->
+                DeviceRow(
+                    title = device.name ?: "ميزان بدون اسم",
+                    subtitle = device.address,
+                    selected = chosenScale?.address == device.address,
+                    tag = "ble-scale-${device.address}",
+                    onClick = { chosenScale = device },
+                )
+            }
+        }
+
+        Text("الساعات", fontWeight = FontWeight.Bold)
+        if (watches.isEmpty()) {
+            Text("لسه مفيش ساعة ظاهرة. اتأكد إن البلوتوث شغال وإن الساعة على المعصم.", style = MaterialTheme.typography.bodySmall)
+        }
+        LazyColumn(Modifier.fillMaxWidth().height(160.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            items(watches, key = { it.address }) { device ->
+                DeviceRow(
+                    title = device.name ?: "ساعة بدون اسم",
+                    subtitle = device.address,
+                    selected = chosenWatch?.address == device.address,
+                    tag = "ble-watch-${device.address}",
+                    onClick = { chosenWatch = device },
+                )
+            }
+        }
+
+        Spacer(Modifier.height(4.dp))
+        Button(
+            enabled = chosenScale != null || chosenWatch != null,
+            onClick = {
+                scope.launch {
+                    chosenScale?.let { store.setScale(it.address, it.name) }
+                    chosenWatch?.let { store.setWatch(it.address, it.name) }
+                    scaleRepository.close()
+                    hrRepository.close()
+                    BleSessionService.start(context)
+                    onDone()
+                }
+            },
+            modifier = Modifier.fillMaxWidth().testTag("ble-save-button"),
+        ) {
+            Text("احفظ وابدأ الاتصال")
+        }
+    }
+}
+
+@Composable
+private fun DeviceRow(title: String, subtitle: String, selected: Boolean, tag: String, onClick: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).testTag(tag),
+        colors = CardDefaults.cardColors(),
+    ) {
+        Column(Modifier.padding(10.dp)) {
+            Text(
+                text = if (selected) "$title  ✓" else title,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            )
+            Text(subtitle, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+private fun describeScaleFailure(reason: BleScaleRepository.Failure): String = when (reason) {
+    BleScaleRepository.Failure.MISSING_PERMISSION -> "محتاج إذن البلوتوث عشان يدوّر على الميزان."
+    BleScaleRepository.Failure.BLUETOOTH_OFF -> "البلوتوث مقفول. افتحه وجرب تاني."
+    BleScaleRepository.Failure.UNSUPPORTED -> "التليفون مش قادر يبدأ بحث بلوتوث."
+    BleScaleRepository.Failure.CONNECT_FAILED -> "الاتصال بالميزان فشل. قرّب منه وجرب تاني."
+    BleScaleRepository.Failure.DISCOVERY_FAILED -> "الميزان اتصل بس مفيش خدمات ظاهرة."
+}
+
+private fun describeHrFailure(reason: HrBleRepository.Failure): String = when (reason) {
+    HrBleRepository.Failure.MISSING_PERMISSION -> "محتاج إذن البلوتوث عشان يدوّر على الساعة."
+    HrBleRepository.Failure.BLUETOOTH_OFF -> "البلوتوث مقفول. افتحه وجرب تاني."
+    HrBleRepository.Failure.UNSUPPORTED -> "التليفون مش قادر يبدأ بحث بلوتوث."
+    HrBleRepository.Failure.CONNECT_FAILED -> "الاتصال بالساعة فشل. قرّب منها وجرب تاني."
+    HrBleRepository.Failure.DISCOVERY_FAILED -> "الساعة اتصلت بس مفيش خدمات ظاهرة."
+}
