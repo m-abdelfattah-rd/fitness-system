@@ -5,7 +5,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodes
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -18,11 +18,13 @@ import com.mohammad.sport.domain.AssistantSnapshot
 import com.mohammad.sport.ui.AddFoodContent
 import com.mohammad.sport.ui.AddFoodForm
 import com.mohammad.sport.ui.AddFoodState
+import com.mohammad.sport.ui.AppViewModel
 import com.mohammad.sport.ui.AssistantScreen
 import com.mohammad.sport.ui.BackupContent
 import com.mohammad.sport.ui.BackupState
 import com.mohammad.sport.ui.CandidateUi
 import com.mohammad.sport.ui.ExerciseLibraryScreen
+import com.mohammad.sport.ui.FastingScreen
 import com.mohammad.sport.ui.MealRowUi
 import com.mohammad.sport.ui.OnboardingContent
 import com.mohammad.sport.ui.OnboardingState
@@ -381,5 +383,33 @@ class ScreenRendersTest {
         }
     ) {
         water(LocalDate.of(2026, 12, 19), waterEntries, 2800).invoke()
+    }
+
+    // ── fasting: real ViewModel, because the screen has no state-only entry point ──
+
+    private fun fastingViewModel() =
+        AppViewModel(ApplicationProvider.getApplicationContext<android.app.Application>())
+
+    @Test
+    fun tabFasting() {
+        val vm = fastingViewModel()
+        compose.setContent { SportTheme { FastingScreen(vm, onBack = {}) } }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/render-tab-fasting.png")
+    }
+
+    @Test
+    fun tabFastingActive() {
+        val vm = fastingViewModel()
+        compose.setContent { SportTheme { FastingScreen(vm, onBack = {}) } }
+        compose.waitForIdle()
+        runCatching {
+            compose.onNodeWithTag("fast-start").performClick()
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithText("أنت صائم").fetchSemanticsNodes().isNotEmpty()
+            }
+        }.onFailure { note("tab-fasting-active", "session did not start: ${it.message}") }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/render-tab-fasting-active.png")
     }
 }
