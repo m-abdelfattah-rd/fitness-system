@@ -85,37 +85,44 @@ jobs:
         run: gradle :app:prepareRobolectricSdk --no-daemon --stacktrace
 
       - name: Unit tests and Compose screenshots
+        id: tests
+        continue-on-error: true
         run: |
-          set -o pipefail
           gradle :app:testDebugUnitTest --no-daemon --stacktrace 2>&1 | tee /tmp/gradle.log
 
-      - name: Record the failure where the agent can read it
-        if: failure()
+      - name: Record what happened where the agent can read it
+        if: always()
         run: |
-          set -euo pipefail
-          mkdir -p docs/ui
           {
-            echo "# ui-apply run failed"
-            echo
-            echo "run: $GITHUB_RUN_ID  commit: $GITHUB_SHA  stage: $STAGE"
-            echo
-            echo "## failing tests"
-            echo
-            awk '/<testcase /{n="";c="";if(match($0,/name="[^"]*"/))n=substr($0,RSTART+6,RLENGTH-7);if(match($0,/classname="[^"]*"/))c=substr($0,RSTART+11,RLENGTH-12);cur=c"."n} /<failure|<error/{if(cur!=""){print "- "cur; cur=""}}' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null || true
-            echo
-            echo "## failure messages"
+            echo "## ui-apply $STAGE"
+            echo ""
+            echo "- tests outcome: ${{ steps.tests.outcome }}"
+            echo ""
+            echo "### failing tests"
+            echo ""
+            awk '/<testcase /{n="";c="";if(match($0,/name="[^"]*"/))n=substr($0,RSTART+6,RLENGTH-7);if(match($0,/classname="[^"]*"/))c=substr($0,RSTART+11,RLENGTH-12);cur=c"."n} /<failure|<error/{if(cur!=""){print "- "cur; cur=""}}' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null || echo "none found"
+            echo ""
+            echo "### failure messages"
+            echo ""
             echo '```'
-            grep -h -A6 '<failure\|<error' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -80 || true
+            grep -h -A8 '<failure' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -80 || echo "none"
             echo '```'
-            echo
-            echo "## gradle tail"
+            echo ""
+            echo "### gradle tail"
+            echo ""
             echo '```'
-            tail -c 5000 /tmp/gradle.log 2>/dev/null || echo "no gradle log"
+            tail -c 4000 /tmp/gradle.log 2>/dev/null || echo "no gradle log"
             echo '```'
-          } > docs/ui/last-run.log
-          git add docs/ui/last-run.log
-          git commit -m "ci: record the failed run"
-          git push
+          } >> "$GITHUB_STEP_SUMMARY" || true
+          mkdir -p docs/ui
+          cp "$GITHUB_STEP_SUMMARY" docs/ui/last-run.md || true
+          git add -f docs/ui/last-run.md || true
+          git -c user.name=instinct-ui -c user.email=agent@instinct.com commit -m "ci: record run $GITHUB_RUN_ID" || true
+          git push || true
+
+      - name: Fail when the tests were red
+        if: steps.tests.outcome == 'failure'
+        run: exit 1
 
       - name: Commit the rendered screens
         run: |
