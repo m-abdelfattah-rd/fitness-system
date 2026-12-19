@@ -4,6 +4,7 @@ import android.content.pm.ApplicationInfo
 import android.database.sqlite.SQLiteException
 import android.graphics.Bitmap
 import android.os.Build
+import android.view.inputmethod.InputMethodManager
 import android.util.Log
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
@@ -102,6 +103,13 @@ class FixDeviceProofTest {
                 0,
                 profileCount()
             )
+            // الصورة لازم تورّي الرسالة والزرار: بنقفل الكيبورد ونزوّح للرسالة قبل التصوير.
+            composeRule.activityRule.scenario.onActivity { activity ->
+                activity.getSystemService(InputMethodManager::class.java)
+                    ?.hideSoftInputFromWindow(activity.window.decorView.windowToken, 0)
+            }
+            composeRule.waitForIdle()
+            composeRule.onNodeWithTag("onboarding-error").performScrollTo()
             capture("17-onboarding-empty-form-refused")
         }
 
