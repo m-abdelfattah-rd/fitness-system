@@ -78,4 +78,36 @@ class FoodParserTest {
         assertEquals("1234", ArabicText.normalize("1,234"))
         assertEquals("1.5", ArabicText.normalize("1,5"))
     }
+
+    @Test
+    fun unitPrefixIsNotAUnit() {
+        // "جم" in جمبري and "مل" in ملوخية are food names, not units.
+        val shrimp = foods[0].copy(id = "5", nameAr = "جمبري مطبوخ", nameEn = null, defaultPortionGrams = 22.0)
+        assertEquals(66.0, FoodParser.parse("٣ جمبري", listOf(shrimp)).first().grams, 0.01)
+        val molokhia = foods[0].copy(id = "6", nameAr = "ملوخية مطبوخة", nameEn = null, defaultPortionGrams = 240.0)
+        assertEquals(480.0, FoodParser.parse("٢ ملوخية", listOf(molokhia)).first().grams, 0.01)
+    }
+
+    @Test
+    fun quantityWordsAndBareUnits() {
+        assertEquals(120.0, FoodParser.parse("نص كوباية رز", foods).first().grams, 0.01)
+        assertEquals(240.0, FoodParser.parse("كوباية رز", foods).first().grams, 0.01)
+        assertEquals(37.5, FoodParser.parse("ربع فراخ", foods).first().grams, 0.01)
+        assertEquals(110.0, FoodParser.parse("اتنين بيض", foods).first().grams, 0.01)
+    }
+
+    @Test
+    fun fractionsAndLeadingDecimal() {
+        assertEquals(120.0, FoodParser.parse("١/٢ كوباية رز", foods).first().grams, 0.01)
+        assertEquals(120.0, FoodParser.parse(".٥ كوباية رز", foods).first().grams, 0.01)
+    }
+
+    @Test
+    fun egyptianUnits() {
+        val milk = foods[0].copy(id = "7", nameAr = "لبن كامل", nameEn = null, defaultPortionGrams = 244.0)
+        assertEquals(1000.0, FoodParser.parse("١ لتر لبن", listOf(milk)).first().grams, 0.01)
+        val sugar = foods[0].copy(id = "8", nameAr = "سكر أبيض", nameEn = null, defaultPortionGrams = 4.2)
+        assertEquals(10.0, FoodParser.parse("٢ معلقة صغيرة سكر", listOf(sugar)).first().grams, 0.01)
+        assertEquals(45.0, FoodParser.parse("٣ معالق سكر", listOf(sugar)).first().grams, 0.01)
+    }
 }
