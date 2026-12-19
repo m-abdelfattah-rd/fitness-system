@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ApplicationProvider
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertTextContains
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.mohammad.sport.data.FoodCatalog
@@ -113,6 +115,51 @@ class ScreenshotTest {
             ),
             onQuery = {}, onPick = {}, onGrams = {}, onMeal = {}, onSave = {}, onBack = {}
         )
+    }
+
+    private fun setAddFood(state: AddFoodState) {
+        compose.setContent {
+            SportTheme {
+                AddFoodContent(
+                    state = state,
+                    onQuery = {}, onPick = {}, onGrams = {}, onMeal = {}, onSave = {}, onBack = {}
+                )
+            }
+        }
+    }
+
+    @Test
+    fun addFoodEmptyQueryShowsStartHintOnSearchSurface() {
+        setAddFood(AddFoodState(query = "", candidates = emptyList(), selected = null))
+        compose.onNodeWithTag("food-search-empty").assertIsDisplayed()
+        compose.onNodeWithText("اكتب حاجة تبدأ بيها").assertIsDisplayed()
+        compose.onNodeWithText("مفيش نتايج للبحث ده").assertDoesNotExist()
+        compose.onNodeWithTag("food-search-surface").assertExists()
+        compose.onNodeWithTag("food-confirm-surface").assertDoesNotExist()
+    }
+
+    @Test
+    fun addFoodNoResultsShowsNoResultsOnSearchSurface() {
+        setAddFood(AddFoodState(query = "حاجة مش موجودة", candidates = emptyList(), selected = null))
+        compose.onNodeWithTag("food-search-empty").assertIsDisplayed()
+        compose.onNodeWithText("مفيش نتايج للبحث ده").assertIsDisplayed()
+        compose.onNodeWithText("اكتب حاجة تبدأ بيها").assertDoesNotExist()
+        compose.onNodeWithTag("food-search-surface").assertExists()
+        compose.onNodeWithTag("food-confirm-surface").assertDoesNotExist()
+    }
+
+    @Test
+    fun addFoodConfirmSurfaceHasItsOwnTagAndNoEmptyState() {
+        setAddFood(
+            AddFoodState(
+                query = "200 جرام فراخ",
+                candidates = emptyList(),
+                selected = SelectedFoodUi("فراخ مشوية", 165, "200", "LUNCH", 330)
+            )
+        )
+        compose.onNodeWithTag("food-confirm-surface").assertIsDisplayed()
+        compose.onNodeWithTag("food-search-surface").assertDoesNotExist()
+        compose.onNodeWithTag("food-search-empty").assertDoesNotExist()
     }
 
     @Test
