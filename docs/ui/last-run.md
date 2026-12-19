@@ -1,4 +1,4 @@
-## ui-apply renders-after
+## ui-apply renders-before
 
 - tests outcome: success
 
@@ -27,6 +27,7 @@ Daemon will be stopped at the end of the build
 > Task :app:mergeDebugResources
 > Task :app:processDebugMainManifest
 > Task :app:packageDebugResources
+> Task :app:parseDebugLocalResources
 > Task :app:processDebugManifest
 > Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebug
@@ -36,7 +37,6 @@ Daemon will be stopped at the end of the build
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
-> Task :app:parseDebugLocalResources
 > Task :app:prepareRobolectricSdk UP-TO-DATE
 > Task :app:processDebugResources
 > Task :app:packageDebugUnitTestForUnitTest
@@ -50,15 +50,15 @@ w: file:///home/runner/work/fitness-system/fitness-system/app/src/main/java/com/
 
 > Task :app:compileDebugJavaWithJavac
 > Task :app:bundleDebugClassesToRuntimeJar
-> Task :app:processDebugJavaRes
 > Task :app:bundleDebugClassesToCompileJar
+> Task :app:processDebugJavaRes
 > Task :app:kspDebugUnitTestKotlin
 > Task :app:compileDebugUnitTestKotlin
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
 > Task :app:testDebugUnitTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/tests-1797674166899.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/tests-1797674642151.json
 
-BUILD SUCCESSFUL in 1m 37s
+BUILD SUCCESSFUL in 2m 4s
 30 actionable tasks: 29 executed, 1 up-to-date
 ```
