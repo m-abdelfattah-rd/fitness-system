@@ -26,6 +26,7 @@ import com.mohammad.sport.data.WaterEntryEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.WaterGoalEntity
 import com.mohammad.sport.data.entity.WorkoutEntity
+import com.mohammad.sport.domain.CalorieEngine
 import com.mohammad.sport.domain.ExerciseCalories
 import com.mohammad.sport.domain.FoodHit
 import com.mohammad.sport.domain.MappedFood
@@ -154,6 +155,19 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
         fastingRepository.finish(id, endedAt, reason)
 
     fun burnedToday(date: LocalDate): Flow<BurnedToday> = workoutRepository.burnedToday(date)
+
+    /**
+     * The day's eaten totals, computed by [CalorieEngine.dayTotals]: a meal entry's own stored
+     * columns first, then its nutrition snapshot, and the live food row only when no snapshot was
+     * recorded. An entry that resolves to nothing is counted in
+     * [CalorieEngine.DayTotals.entriesWithMissingValues], never silently added as zero. A day with
+     * no entries returns all-zero totals with `entriesCounted = 0`.
+     */
+    fun dayNutrition(day: Long): Flow<CalorieEngine.DayTotals> =
+        mealsForDay(day).map { entries ->
+            val foods = db.foodDao().all().associateBy { it.id }
+            CalorieEngine.dayTotals(entries) { foodId -> foods[foodId] }
+        }
 
     suspend fun logWorkout(
         exerciseId: String,
