@@ -62,11 +62,6 @@ fun DiaryScreen(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.testTag("diary-total")
                 )
-                if (state.burnedKcal > 0) Text(
-                    text = "حرق التمرين ${state.burnedKcal} سعرة",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.testTag("diary-burned")
-                )
             }
         }
         if (grouped.isEmpty()) {

@@ -56,11 +56,6 @@ fun GoalsScreen(
             consumed = "${state.consumedKcal} مسجل",
             testTag = "goals-kcal"
         )
-        if (state.burnedKcal > 0) Text(
-            text = "حرق التمرين ${state.burnedKcal} سعرة",
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.testTag("goals-burned")
-        )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             GoalCard(
                 label = "بروتين",

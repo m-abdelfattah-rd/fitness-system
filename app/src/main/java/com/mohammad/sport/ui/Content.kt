@@ -45,7 +45,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mohammad.sport.domain.ExerciseCalories
 
 val MEAL_OPTIONS = listOf("BREAKFAST" to "فطار", "LUNCH" to "غدا", "DINNER" to "عشا", "SNACK" to "سناك")
 
@@ -108,8 +107,7 @@ fun TodayContent(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("سعرات", fontSize = 13.sp)
                     Text("اتستهلك " + state.consumedKcal, fontSize = 30.sp, fontWeight = FontWeight.Bold)
-                    Text("الهدف " + state.targetKcal + " سعرة · فاضل " + ExerciseCalories.netRemainingKcal(state.targetKcal, state.consumedKcal, state.burnedKcal), fontSize = 13.sp)
-                    if (state.burnedKcal > 0) Text("حرق التمرين +" + state.burnedKcal + " سعرة", fontSize = 13.sp)
+                    Text("الهدف " + state.targetKcal + " سعرة · فاضل " + (state.targetKcal - state.consumedKcal), fontSize = 13.sp)
                     ProgressBar(if (state.targetKcal > 0) state.consumedKcal.toFloat() / state.targetKcal else 0f)
                 }
             }

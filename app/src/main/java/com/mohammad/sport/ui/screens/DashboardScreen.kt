@@ -64,8 +64,7 @@ fun DashboardScreen(
 
         CalorieRing(
             consumed = state.consumedKcal,
-            target = state.targetKcal,
-            burned = state.burnedKcal
+            target = state.targetKcal
         )
 
         Row(
@@ -135,9 +134,9 @@ fun DashboardScreen(
 }
 
 @Composable
-private fun CalorieRing(consumed: Int, target: Int, burned: Int = 0) {
+private fun CalorieRing(consumed: Int, target: Int) {
     val fraction = if (target <= 0) 0f else min(1f, consumed.toFloat() / target.toFloat())
-    val remaining = max(0, target - consumed + burned)
+    val remaining = max(0, target - consumed)
     val track = MaterialTheme.colorScheme.surfaceVariant
     val accent = MaterialTheme.colorScheme.primary
     Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
@@ -167,7 +166,6 @@ private fun CalorieRing(consumed: Int, target: Int, burned: Int = 0) {
             )
             Text(text = "من $target سعرة", style = MaterialTheme.typography.bodySmall)
             Text(text = "فاضل $remaining", style = MaterialTheme.typography.bodySmall)
-            if (burned > 0) Text(text = "+$burned حرق", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

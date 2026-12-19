@@ -5,7 +5,6 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
-import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ProfileDao {
@@ -41,13 +40,4 @@ interface FoodEntryDao {
 
     @Query("DELETE FROM food_entries WHERE id = :id")
     suspend fun delete(id: String)
-}
-
-@Dao
-interface WorkoutDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insert(entry: WorkoutEntity)
-
-    @Query("SELECT * FROM exercise_entries WHERE localDate = :localDate ORDER BY startedAt ASC")
-    fun flowForDate(localDate: String): Flow<List<WorkoutEntity>>
 }

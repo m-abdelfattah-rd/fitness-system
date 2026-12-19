@@ -22,7 +22,6 @@ data class TodayState(
     val dateLabel: String,
     val consumedKcal: Int,
     val targetKcal: Int,
-    val burnedKcal: Int = 0,
     val proteinG: Int,
     val carbsG: Int,
     val fatG: Int,

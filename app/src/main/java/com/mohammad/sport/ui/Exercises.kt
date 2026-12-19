@@ -50,7 +50,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun ExerciseLibraryScreen(onLogWorkout: () -> Unit = {}) {
+internal fun ExerciseLibraryScreen() {
     val context = LocalContext.current.applicationContext
     val load by produceState<Result<OfflineExerciseCatalog>?>(null, context) {
         value = withContext(Dispatchers.IO) {
@@ -71,12 +71,12 @@ internal fun ExerciseLibraryScreen(onLogWorkout: () -> Unit = {}) {
         result.isFailure -> Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
             Text("مش قادر أفتح مكتبة التمارين المرفقة.", color = MaterialTheme.colorScheme.error)
         }
-        else -> ExerciseLibraryContent(result.getOrThrow(), onLogWorkout)
+        else -> ExerciseLibraryContent(result.getOrThrow())
     }
 }
 
 @Composable
-internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog, onLogWorkout: () -> Unit = {}) {
+internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var showCredits by rememberSaveable { mutableStateOf(false) }
     val selected = catalog.exercises.firstOrNull { it.asset.id == selectedId }
@@ -96,9 +96,6 @@ internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog, onLogWorkou
                 Text("${catalog.exercises.size} فيديو قصير من غير نت", style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = { showCredits = true }, modifier = Modifier.testTag("exercise-credits-button")) {
                     Text("المصادر والتراخيص")
-                }
-                Button(onClick = onLogWorkout, modifier = Modifier.testTag("exercise-log-button")) {
-                    Text("سجّل تمرين")
                 }
             }
             catalog.categories.forEach { (key, label) ->

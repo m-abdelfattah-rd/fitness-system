@@ -5,7 +5,6 @@ import kotlin.math.abs
 /** Snapshot of the user's own recorded data. Null = not recorded, never invented. */
 data class AssistantSnapshot(
     val consumedKcal: Int? = null, val targetKcal: Int? = null,
-    val burnedKcal: Int? = null,
     val proteinG: Int? = null, val carbsG: Int? = null, val fatG: Int? = null,
     val targetProteinG: Int? = null,
     val waterMl: Int? = null, val waterGoalMl: Int? = null,
@@ -41,11 +40,10 @@ object Assistant {
             s.targetKcal == null || s.targetKcal <= 0 ->
                 "assistant_calories_no_target" to listOf(s.consumedKcal.toString())
             else -> {
-                val burned = s.burnedKcal ?: 0
-                val left = s.targetKcal - s.consumedKcal + burned
+                val left = s.targetKcal - s.consumedKcal
                 val key = if (left >= 0) "assistant_calories_left" else "assistant_calories_over"
                 key to listOf(s.consumedKcal.toString(), s.targetKcal.toString(), abs(left).toString(),
-                    burned.toString(), if (s.totalIncomplete) "1" else "0")
+                    if (s.totalIncomplete) "1" else "0")
             }
         }
         AssistantTopic.MACROS ->

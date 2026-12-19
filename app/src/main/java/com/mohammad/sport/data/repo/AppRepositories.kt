@@ -25,8 +25,6 @@ import com.mohammad.sport.data.UsualMealStore
 import com.mohammad.sport.data.WaterEntryEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.WaterGoalEntity
-import com.mohammad.sport.data.entity.WorkoutEntity
-import com.mohammad.sport.domain.ExerciseCalories
 import com.mohammad.sport.domain.FoodHit
 import com.mohammad.sport.domain.MappedFood
 import com.mohammad.sport.domain.Recipe
@@ -34,9 +32,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.Instant
-import java.time.Year
 import java.time.ZoneId
-import java.util.UUID
 
 class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)) {
     private val usualMeals = UsualMealStore(context.applicationContext, db)
@@ -46,7 +42,6 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     private val recipeRepository = RecipeRepository(db)
     private val waterRepository = WaterRepository(db)
     private val fastingRepository = FastingRepository(db)
-    private val workoutRepository = WorkoutRepository(db)
 
     val profile: Flow<ProfileEntity?> = db.profileDao().flow()
     val foods: Flow<List<FoodEntity>> = db.foodDao().flowAll()
@@ -152,12 +147,6 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
         fastingRepository.start(protocolId, startedAt, expectedEnd, date)
     suspend fun finishFast(id: Long, endedAt: Long, reason: String? = null) =
         fastingRepository.finish(id, endedAt, reason)
-
-    fun burnedToday(date: LocalDate): Flow<BurnedToday> = workoutRepository.burnedToday(date)
-    suspend fun logWorkout(
-        exerciseId: String, catalogCategory: String, level: ExerciseCalories.Level,
-        durationMinutes: Double, date: LocalDate, now: Long
-    ): String = workoutRepository.log(exerciseId, catalogCategory, level, durationMinutes, date, now)
 }
 
 data class FoodSearchUi(
@@ -469,35 +458,6 @@ class FastingRepository(private val db: AppDb) {
         endReason = endReason,
         localDate = localDate
     )
-}
-
-/** A day's burned calories: the sum of known values, plus how many entries are unknown. */
-data class BurnedToday(val totalKcal: Double = 0.0, val unknownEntries: Int = 0)
-
-class WorkoutRepository(private val db: AppDb) {
-    fun burnedToday(date: LocalDate): Flow<BurnedToday> =
-        db.workoutDao().flowForDate(date.toString()).map { entries ->
-            BurnedToday(entries.sumOf { it.kcalBurned ?: 0.0 }, entries.count { it.kcalBurned == null })
-        }
-
-    /** Logs one workout; the burn is stored once at logging time, or null when the profile/weight is missing. */
-    suspend fun log(
-        exerciseId: String, catalogCategory: String, level: ExerciseCalories.Level,
-        durationMinutes: Double, date: LocalDate, now: Long
-    ): String {
-        require(durationMinutes.isFinite() && durationMinutes > 0.0)
-        val profile = db.profileDao().get()
-        val weight = db.weightDao().all().firstOrNull()?.weightKg
-        val kcal = profile?.let { p ->
-            val result = ExerciseCalories.estimateKcal(
-                ExerciseCalories.categoryFor(catalogCategory), level, weight, durationMinutes, p.sex, Year.now().value - p.birthYear)
-            (result as? ExerciseCalories.BurnResult.Computed)?.kcal
-        }
-        val id = UUID.randomUUID().toString()
-        db.workoutDao().insert(WorkoutEntity(id = id, profileId = "1", exerciseId = exerciseId,
-            localDate = date.toString(), startedAt = now - (durationMinutes * 60_000).toLong(), endedAt = now, kcalBurned = kcal))
-        return id
-    }
 }
 
 data class WaterEntryUi(

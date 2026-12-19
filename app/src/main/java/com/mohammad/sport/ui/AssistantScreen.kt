@@ -49,9 +49,6 @@ fun AssistantScreen(snapshot: AssistantSnapshot, laptopModel: LaptopModel? = nul
         var text = context.getString(resId(key), *args.toTypedArray())
         if (key.startsWith("assistant_calories_") && args.lastOrNull() == "1")
             text += "\n" + context.getString(R.string.assistant_incomplete)
-        val burned = args.getOrNull(3)?.toIntOrNull() ?: 0
-        if (key.startsWith("assistant_calories_") && burned > 0)
-            text += "\n" + context.getString(R.string.assistant_calories_burned, burned.toString())
         answer = Assistant.withOptionalModel(text, laptopModel, prompt)
     }
     val chips = listOf(

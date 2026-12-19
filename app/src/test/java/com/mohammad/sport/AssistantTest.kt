@@ -15,10 +15,6 @@ class AssistantTest {
         val (k, a) = Assistant.answer(AssistantTopic.CALORIES, s)
         assertEquals("assistant_calories_left", k); assertEquals("700", a[2])
     }
-    @Test fun caloriesLeftCountsBurned() {
-        val (k, a) = Assistant.answer(AssistantTopic.CALORIES, s.copy(burnedKcal = 300))
-        assertEquals("assistant_calories_left", k); assertEquals("1000", a[2]); assertEquals("300", a[3])
-    }
     @Test fun noDataNeverInvented() {
         assertEquals("assistant_no_food",
             Assistant.answer(AssistantTopic.CALORIES, AssistantSnapshot()).first)
