@@ -73,6 +73,8 @@ class ExerciseCatalogTest {
         compose.onNodeWithTag("exercise-credits").performScrollToNode(hasTestTag("exercise-credit-barbell-back-squat"))
         compose.onNode(hasText("Goulart | wger") and hasAnyAncestor(hasTestTag("exercise-credit-barbell-back-squat")))
             .assertExists()
-        compose.onRoot().captureRoboImage("build/outputs/roborazzi/13-exercise-clip-credit.png")
+        // بنصور كارت الفيديو نفسه، مش الجذر — الجذر كان بيطلع نفس صورة 12 بالحرف.
+        compose.onNode(hasTestTag("exercise-credit-barbell-back-squat"))
+            .captureRoboImage("build/outputs/roborazzi/13-exercise-clip-credit.png")
     }
 }

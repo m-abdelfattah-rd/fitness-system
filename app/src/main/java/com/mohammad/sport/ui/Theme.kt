@@ -1,6 +1,5 @@
 package com.mohammad.sport.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -22,7 +21,9 @@ private val Dark = darkColorScheme(
 @Composable
 fun SportTheme(content: @Composable () -> Unit) {
     MaterialTheme(
-        colorScheme = if (isSystemInDarkTheme()) Dark else Light,
+        // الوضع الغامق هو الافتراضي في التطبيق (طلب المستخدم: شكل MyFitnessPal Premium)،
+        // مش مربوط بإعداد النظام — الإيموليتور كان فاتح فكل الشاشات كانت بتطلع فاتحة.
+        colorScheme = Dark,
         content = content
     )
 }
