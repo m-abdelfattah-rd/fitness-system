@@ -175,6 +175,8 @@ REVIEW <agent-id> <APPROVE|REQUEST CHANGES> blockers=<n> nits=<n>
 | G6 | Review | one independent APPROVE, 8/8 items PASS, 0 blockers, ≤2 rounds |
 | G7 | Landed | `main` green within 30 minutes; "Shipped" section written; ADR if a choice was made |
 
+**G4 detail — `android` is the only gate that runs the tests.** `apk-proof` assembles the debug APK and boots an emulator; it never runs `:app:testDebugUnitTest`. So `apk-proof` green **never** authorises a merge on its own, and "green on apk-proof" is not evidence that the tests pass — the only test evidence is the `android` job's run id with its test count and failure count. Two PRs on 19 December (#120, #123) showed `apk-proof` successful beside `android / build` failing, which is exactly the reading error this line exists to prevent. The evidence block's shape, and the slice that fixes the template, are in #128.
+
 **6.2 Weekly SLOs.** Baseline measured from the repo on 19 December 2026 at `836240f`.
 
 | Metric | Baseline | Target |
