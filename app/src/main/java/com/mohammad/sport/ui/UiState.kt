@@ -21,6 +21,8 @@ data class MealRowUi(
 data class TodayState(
     val dateLabel: String,
     val consumedKcal: Int,
+    /** اللي اتحرق بالتمرين النهارده؛ صفر يعني مفيش تمرين مسجل أو الوزن مش متسجل. */
+    val burnedKcal: Int = 0,
     val targetKcal: Int,
     val proteinG: Int,
     val carbsG: Int,
