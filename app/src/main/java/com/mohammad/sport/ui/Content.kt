@@ -227,6 +227,13 @@ fun ProgressBar(fraction: Float) {
 
 internal fun foodNumber(value: Double): String = java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
 
+/**
+ * الاسم اللي بيتعرض في البحث. الإعداد بيغيّر المعروض بس، مش البحث نفسه:
+ * لو الأسماء العربية مقفولة والصنف مالوش اسم إنجليزي، بنرجع للعربي بدل ما نعرض فراغ.
+ */
+internal fun foodDisplayName(food: com.mohammad.sport.data.FoodEntity, showArabicNames: Boolean): String =
+    if (showArabicNames) food.nameAr else food.nameEn?.takeIf { it.isNotBlank() } ?: food.nameAr
+
 private fun foodValueLabel(kind: String): String = when (kind) {
     "direct" -> "قيمة مباشرة من المصدر"
     "branded_label" -> "بطاقة المنتج"

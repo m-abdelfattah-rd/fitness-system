@@ -27,14 +27,13 @@ import androidx.compose.ui.unit.dp
  * SettingsScreen — بورته من SparkyFitnessMobile/src/screens/AppSettingsScreen.tsx
  * (سطر `screen` في docs/swarm/PORT-MAP.tsv).
  *
- * إعدادات التطبيق. الشاشة عرض بس: كل مفتاح بيرجع للـViewModel، ومفيش أي
- * إعداد بيتحفظ هنا. النسخ الاحتياطي والتصدير بيتمّوا بره الشاشة.
+ * إعدادات التطبيق. كل مفتاح بيتقرأ من SettingsStore (DataStore) وبيتحفظ فيه
+ * عن طريق AppViewModel، فالقيمة بتفضل بعد ما التطبيق يتقفل. صفوف النسخ
+ * الاحتياطي بتفتح شاشة النسخ الموجودة بدل ما تعمل نسخة تانية هنا.
  */
 @Composable
 fun SettingsScreen(
-    airplaneOnly: Boolean,
     showArabicNames: Boolean,
-    onAirplaneOnlyChange: (Boolean) -> Unit,
     onShowArabicNamesChange: (Boolean) -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit,
@@ -62,13 +61,6 @@ fun SettingsScreen(
                 checked = showArabicNames,
                 onCheckedChange = onShowArabicNamesChange,
                 testTag = "settings-arabic-names"
-            )
-            SettingSwitch(
-                title = "وضع الطيران",
-                subtitle = "يشتغل التطبيق من غير شبكة خالص",
-                checked = airplaneOnly,
-                onCheckedChange = onAirplaneOnlyChange,
-                testTag = "settings-airplane"
             )
         }
 
@@ -136,7 +128,11 @@ private fun SettingSwitch(
             Text(text = title, style = MaterialTheme.typography.bodyLarge)
             Text(text = subtitle, style = MaterialTheme.typography.bodySmall)
         }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = Modifier.testTag("$testTag-switch")
+        )
     }
 }
 

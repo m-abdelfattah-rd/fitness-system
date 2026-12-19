@@ -23,10 +23,14 @@ data class HijriYearOffset(
 
 @Serializable
 data class AppSettings(
-    val hijriYearOffsets: List<HijriYearOffset> = emptyList()
+    val hijriYearOffsets: List<HijriYearOffset> = emptyList(),
+    /** يعرض الاسم العربي في البحث. مقفول = الاسم الإنجليزي لو موجود، وإلا العربي. */
+    val showArabicNames: Boolean = true
 ) {
     fun offsetForYear(year: Int): Int =
         hijriYearOffsets.firstOrNull { it.hijriYear == year }?.offsetDays ?: 0
+
+    fun withShowArabicNames(value: Boolean): AppSettings = copy(showArabicNames = value)
 
     fun withHijriOffset(year: Int, offsetDays: Int): AppSettings {
         require(offsetDays in -2..2) { "Hijri offset must be between -2 and 2 days" }
@@ -72,6 +76,10 @@ class SettingsStore private constructor(
 
     suspend fun setHijriOffset(year: Int, offsetDays: Int) {
         store.updateData { it.withHijriOffset(year, offsetDays) }
+    }
+
+    suspend fun setShowArabicNames(value: Boolean) {
+        store.updateData { it.withShowArabicNames(value) }
     }
 
     companion object {
