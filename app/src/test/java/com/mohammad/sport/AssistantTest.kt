@@ -37,5 +37,3 @@ class AssistantTest {
             { throw RuntimeException("offline") }, "x"))
     }
 }
-
-// CI: إعادة تشغيل الفحص بعد ما نزلت ملفات النصوص (strings_assistant.xml) على main — instinct

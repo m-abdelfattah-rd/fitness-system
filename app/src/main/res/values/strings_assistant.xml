@@ -27,4 +27,5 @@
     <string name="assistant_workout">آخر تمرين: %1$s، من %2$s يوم.</string>
     <string name="assistant_summary">النهارده: %1$s من %2$s سعر حراري، بروتين %3$s جم، ميه %4$s مللي، آخر تمرين %5$s.</string>
     <string name="assistant_unknown">أقدر أجاوب عن سعراتك وماكرو وميه ووزنك وآخر تمرين من بياناتك المسجلة بس.</string>
+    <string name="assistant_calories_burned">اتحرق</string>
 </resources>
