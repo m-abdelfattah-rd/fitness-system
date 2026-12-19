@@ -1,4 +1,4 @@
-## ui-apply renders-before
+## ui-apply renders-after
 
 - tests outcome: success
 
@@ -27,7 +27,6 @@ Daemon will be stopped at the end of the build
 > Task :app:mergeDebugResources
 > Task :app:processDebugMainManifest
 > Task :app:packageDebugResources
-> Task :app:parseDebugLocalResources
 > Task :app:processDebugManifest
 > Task :app:processDebugManifestForPackage
 > Task :app:javaPreCompileDebug
@@ -37,6 +36,7 @@ Daemon will be stopped at the end of the build
 > Task :app:compileDebugShaders NO-SOURCE
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:mergeDebugAssets
+> Task :app:parseDebugLocalResources
 > Task :app:prepareRobolectricSdk UP-TO-DATE
 > Task :app:processDebugResources
 > Task :app:packageDebugUnitTestForUnitTest
@@ -49,16 +49,16 @@ w: [ksp] /home/runner/work/fitness-system/fitness-system/app/src/main/java/com/m
 w: file:///home/runner/work/fitness-system/fitness-system/app/src/main/java/com/mohammad/sport/ui/Screens.kt:174:49 'val Icons.Filled.List: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.List.
 
 > Task :app:compileDebugJavaWithJavac
-> Task :app:bundleDebugClassesToCompileJar
 > Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:processDebugJavaRes
+> Task :app:bundleDebugClassesToCompileJar
 > Task :app:kspDebugUnitTestKotlin
 > Task :app:compileDebugUnitTestKotlin
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
 > Task :app:testDebugUnitTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/tests-1797673920617.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/tests-1797674166899.json
 
-BUILD SUCCESSFUL in 1m 24s
+BUILD SUCCESSFUL in 1m 37s
 30 actionable tasks: 29 executed, 1 up-to-date
 ```
