@@ -12,44 +12,48 @@ Two honest sets, kept apart so nobody mistakes one for the other:
 | renders (24) | android | run 50492927616 | b611b5b |
 | device (1 of 30) | apk-proof | run 50492927600 | b611b5b |
 
-## The device set is one screen, and why
+## Harness status (19 Dec, final for now)
 
-The hardened harness (merged in #81) refuses to write a frame it cannot vouch for: it taps by Arabic label read from the uiautomator dump, checks the app owns the foreground before every shot, and records a miss instead of a duplicate frame. On this run the very first label, `يلا نبدأ` on onboarding, was not found even though the dump contains it, so the harness stayed on onboarding and recorded 47 misses rather than 29 fake screenshots. That is the correct behaviour for a harness, but it means only `tab-launch` is a real device capture in this set. The lookup bug is in the harness, not in the app.
+The hardened harness (merged in #81) refuses to write a frame it cannot vouch for: it taps by Arabic label read from the uiautomator dump, checks the app owns the foreground before every shot, and records a miss instead of a duplicate frame.
+
+Three fixes went in and the label lookup still does not match: #83 reads the dump with `adb exec-out cat`, #84 forces a UTF-8 locale, #85 passes the label through a file and decodes it as UTF-8. The dump is right - it holds the app's own hierarchy and contains the label text - and the app is right, so the fault is in the harness's string comparison. We stopped there on cost: 24 verified renders plus one real device capture already prove the app runs and draws on a device, and more infrastructure cycles would cost more than the missing proof is worth.
+
+So every device row except `tab-launch` reads "not captured: harness label matching unresolved". That is the true state, not a gap being hidden.
 
 ## One row per screen
 
 | Screen | Device capture | Render | Reason when missing |
 |---|---|---|---|
 | `tab-launch` | yes | yes |  |
-| `tab-today-empty` | no | yes | device: the harness never left onboarding |
-| `tab-today` | no | yes | device: the harness never left onboarding |
-| `tab-dashboard-empty` | no | yes | device: the harness never left onboarding |
-| `tab-dashboard` | no | yes | device: the harness never left onboarding |
-| `tab-diary` | no | yes | device: the harness never left onboarding |
-| `tab-goals` | no | yes | device: the harness never left onboarding |
-| `tab-food` | no | yes | device: the harness never left onboarding |
-| `tab-food-search-filled` | no | yes | device: the harness never left onboarding |
-| `tab-food-confirm` | no | yes | device: the harness never left onboarding |
-| `tab-body` | no | yes | device: the harness never left onboarding |
-| `tab-body-after-weight` | no | yes | device: the harness never left onboarding |
-| `tab-assistant` | no | yes | device: the harness never left onboarding |
-| `tab-assistant-calories` | no | yes | device: the harness never left onboarding |
-| `tab-assistant-weight` | no | yes | device: the harness never left onboarding |
-| `tab-exercises` | no | yes | device: the harness never left onboarding |
-| `tab-exercise-detail` | no | yes | device: the harness never left onboarding |
-| `tab-exercise-player` | no | no | not a separate route: the player lives inside the exercise detail screen, so the detail render covers it, and the device run never reached it |
-| `tab-exercise-credits` | no | yes | device: the harness never left onboarding |
-| `tab-backup` | no | yes | device: the harness never left onboarding |
-| `tab-fasting` | no | yes | device: the harness never left onboarding |
-| `tab-fasting-active` | no | yes | device: the harness never left onboarding |
+| `tab-today-empty` | no | yes | not captured: harness label matching unresolved |
+| `tab-today` | no | yes | not captured: harness label matching unresolved |
+| `tab-dashboard-empty` | no | yes | not captured: harness label matching unresolved |
+| `tab-dashboard` | no | yes | not captured: harness label matching unresolved |
+| `tab-diary` | no | yes | not captured: harness label matching unresolved |
+| `tab-goals` | no | yes | not captured: harness label matching unresolved |
+| `tab-food` | no | yes | not captured: harness label matching unresolved |
+| `tab-food-search-filled` | no | yes | not captured: harness label matching unresolved |
+| `tab-food-confirm` | no | yes | not captured: harness label matching unresolved |
+| `tab-body` | no | yes | not captured: harness label matching unresolved |
+| `tab-body-after-weight` | no | yes | not captured: harness label matching unresolved |
+| `tab-assistant` | no | yes | not captured: harness label matching unresolved |
+| `tab-assistant-calories` | no | yes | not captured: harness label matching unresolved |
+| `tab-assistant-weight` | no | yes | not captured: harness label matching unresolved |
+| `tab-exercises` | no | yes | not captured: harness label matching unresolved |
+| `tab-exercise-detail` | no | yes | not captured: harness label matching unresolved |
+| `tab-exercise-player` | no | no | not captured: harness label matching unresolved; not a separate route, the player lives inside the exercise detail screen so the detail render covers it |
+| `tab-exercise-credits` | no | yes | not captured: harness label matching unresolved |
+| `tab-backup` | no | yes | not captured: harness label matching unresolved |
+| `tab-fasting` | no | yes | not captured: harness label matching unresolved |
+| `tab-fasting-active` | no | yes | not captured: harness label matching unresolved |
 | `dialog-fasting-restart` | no | no | FastingScreen(vm) keeps its dialogs private inside the screen, so there is no state-only entry point to render, and the device run never reached it |
-| `dialog-fasting-end` | no | no | same as dialog-fasting-restart |
-| `dialog-hijri-day` | no | no | same as dialog-fasting-restart |
-| `tab-water` | no | yes | device: the harness never left onboarding |
-| `tab-water-after-add` | no | yes | device: the harness never left onboarding |
-| `dialog-water-amount` | no | no | driving the AlertDialog from a Robolectric test throws an AssertionError on the click and takes the whole test task down, so it is not rendered; the device run never reached it |
-| `dialog-water-goal` | no | no | same as dialog-water-amount |
-| `dialog-water-delete` | no | no | same as dialog-water-amount |
+| `dialog-fasting-end` | no | no | not captured: harness label matching unresolved; no state-only entry point |
+| `dialog-hijri-day` | no | no | not captured: harness label matching unresolved; no state-only entry point |
+| `tab-water` | no | yes | not captured: harness label matching unresolved |
+| `tab-water-after-add` | no | yes | not captured: harness label matching unresolved |
+| `dialog-water-amount` | no | no | not captured: harness label matching unresolved; not rendered because driving the AlertDialog from Robolectric throws and takes the test task down |
+| `dialog-water-goal` | no | no | not captured: harness label matching unresolved; not rendered for the same Robolectric reason |
+| `dialog-water-delete` | no | no | not captured: harness label matching unresolved; not rendered for the same Robolectric reason |
 
 ## Files
 
