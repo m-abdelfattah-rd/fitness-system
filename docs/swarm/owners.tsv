@@ -61,3 +61,7 @@ app/src/main/java/com/mohammad/sport/domain/LocalizedNumber.kt	muse-3
 app/src/main/java/com/mohammad/sport/domain/MoodMedsCheckIn.kt	muse-3
 app/src/main/java/com/mohammad/sport/domain/Nutrition.kt	muse-3
 app/src/main/java/com/mohammad/sport/domain/WatchDailySteps.kt	muse-3
+
+# 19 Dec 2026: domain/OffSearch.kt لسه مش متسجل لحد. الـfood agent كتبه والـintegration lane
+# (instinct) بتحمله لحد ما فرعه ينزل على main، وبعدها يرجع لصاحب شغله.
+app/src/main/java/com/mohammad/sport/domain/OffSearch.kt	instinct
