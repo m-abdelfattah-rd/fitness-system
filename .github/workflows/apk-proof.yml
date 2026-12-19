@@ -198,3 +198,5 @@ jobs:
           name: apk-proof-device
           path: app/build/apk-proof/**
           if-no-files-found: warn
+
+# 19 Dec 2026: تاب المساعد داخل قائمة التصوير عشان يفضل مغطى في كل رن (instinct).
