@@ -254,6 +254,15 @@ fun AddFoodContent(
         )
         val selected = state.selected
         if (selected == null) {
+            // الحالتين الفاضيتين دول كانوا في الشاشة القديمة FoodSearchScreen وبس؛
+            // الشاشة الحالية كانت بتسيب مكان النتايج فاضي من غير أي كلام.
+            if (state.candidates.isEmpty()) {
+                Text(
+                    text = if (state.query.isBlank()) "اكتب حاجة تبدأ بيها" else "مفيش نتايج للبحث ده",
+                    fontSize = 13.sp,
+                    modifier = Modifier.testTag("food-search-empty")
+                )
+            }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 items(state.candidates) { c ->
                     Card(Modifier.fillMaxWidth().testTag("food-candidate-${c.id}").clickable {
