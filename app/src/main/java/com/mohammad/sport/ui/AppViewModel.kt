@@ -273,6 +273,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     ): Long =
         repository.saveRecipe(recipe, steps, now)
     suspend fun recipe(id: Long): RecipeDetailsUi? = repository.recipe(id)
+    suspend fun recipes(): List<RecipeDetailsUi> = repository.recipes()
+
+    /** يسجل وجبة من وصفة محفوظة؛ اليوم بيتحدث زي أي وجبة تانية. */
+    suspend fun logRecipeMeal(id: Long, servings: Double, meal: String) {
+        val currentDay = LocalDate.now().toEpochDay()
+        repository.logRecipeMeal(
+            id = id,
+            servings = servings,
+            day = currentDay,
+            meal = meal,
+            loggedAt = System.currentTimeMillis(),
+            mealId = UUID.randomUUID().toString()
+        )
+        today.value = currentDay
+    }
+
     suspend fun deleteRecipe(id: Long) = repository.deleteRecipe(id)
     fun waterEntries(date: LocalDate): Flow<List<WaterEntryUi>> = repository.waterEntries(date)
     /** تسجيل تمرين من الشاشة: الشدة والمدة، والتاريخ من اليوم المختار. */
