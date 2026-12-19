@@ -18,7 +18,7 @@ Two failures have already cost this project real trust: a weight defaulted silen
 
 ## Traps
 
-**`?: <literal>` on a user input.** A fallback turns "I did not understand you" into a plausible wrong number. Present in the onboarding form today: `birthYear = state.birthYear.toIntOrNullAr() ?: 2003` and `heightCm = state.heightCm.toDoubleOrNullAr() ?: 175.0` (`ui/Screens.kt:331-332`). An empty form silently becomes a 2003 birth year and 175 cm, and every downstream calorie target inherits it.
+**`?: <literal>` on a user input.** A fallback turns "I did not understand you" into a plausible wrong number. Present in the onboarding form today: `birthYear = state.birthYear.toIntOrNullAr() ?: 2003` and `heightCm = state.heightCm.toDoubleOrNullAr() ?: 175.0` (`ui/Screens.kt:331-332`, the two lines inside `OnboardingScreen`'s `vm.saveProfile(...)` call). An empty form silently becomes a 2003 birth year and 175 cm, and every downstream calorie target inherits it.
 
 **The wrong parser on the right screen.** `ui/screens/LogWorkoutScreen.kt:47` calls plain `toDoubleOrNull()` on the workout-minutes field while the rest of the app uses `toDoubleOrNullAr()`. Typing ٤٥ returns null, `canSaveWorkout` returns false, and the button does nothing — no error, no highlight. Any new field must reuse the existing entry point, not re-implement parsing.
 
