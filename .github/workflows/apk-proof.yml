@@ -165,10 +165,16 @@ jobs:
           tap_text "مساعد" || adb shell input tap 750 1640
           sleep 4
           shot tab-assistant
-          # إجابة قواعدية من وزن مسجل (80 كجم) — الشاشة مش فاضية
+          # إجابة السعرات في حالة مفيش أكل مسجل — شريحة ظاهرة على الشاشة
+          tap_text "سعراتي النهارده؟" || true
+          sleep 3
+          shot tab-assistant-calories
+          # شريحة الوزن بره الشاشة في LazyRow، فبنسحب الشريط يمين الأول
+          adb shell input swipe 250 240 700 240 300 || true
+          sleep 2
           tap_text "وزني رايح فين؟" || true
           sleep 3
-          shot tab-assistant-answer
+          shot tab-assistant-weight
           tap_text "تمارين" || adb shell input tap 630 1640
           sleep 4
           shot tab-exercises
