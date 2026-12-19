@@ -60,6 +60,10 @@ jobs:
         run: |
           set -uo pipefail
           set +e
+          # The runner has no UTF-8 locale, so python decodes argv as ASCII and the Arabic
+          # labels arrive as surrogate escapes: every lookup missed while the dump was fine.
+          export PYTHONUTF8=1
+          export LC_ALL=C.UTF-8
           ev="$PWD/app/build/apk-proof"
           rm -rf "$ev"; mkdir -p "$ev"
           image="system-images;android-34;default;x86_64"
