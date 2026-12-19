@@ -3,6 +3,8 @@ name: apk-proof
 on:
   push:
     branches: [ main ]
+  # PR كمان: اللقطات بتتولد من الـPR من غير ما نحتاج push على main.
+  pull_request:
   workflow_dispatch:
 
 jobs:
