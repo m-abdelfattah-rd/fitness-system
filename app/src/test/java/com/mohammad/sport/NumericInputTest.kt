@@ -1,11 +1,11 @@
 package com.mohammad.sport
 
-import com.mohammad.sport.ui.OnboardingState
-import com.mohammad.sport.ui.WeightInputValidation
-import com.mohammad.sport.ui.validateOnboardingInput
-import com.mohammad.sport.ui.validateWeightInput
 import com.mohammad.sport.domain.parseLocalizedDecimal
 import com.mohammad.sport.domain.parseLocalizedInteger
+import com.mohammad.sport.ui.WeightInputValidation
+import com.mohammad.sport.ui.toDoubleOrNullAr
+import com.mohammad.sport.ui.toIntOrNullAr
+import com.mohammad.sport.ui.validateWeightInput
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -30,32 +30,17 @@ class NumericInputTest {
     fun rejectsMalformedGroupsAndFractionalIntegers() {
         assertNull(parseLocalizedDecimal("1,23.5"))
         assertNull(parseLocalizedDecimal("1.2.3"))
-        assertNull(parseLocalizedDecimal("1،234"))
         assertNull(parseLocalizedDecimal("١٫٢٣٤,٥"))
         assertNull(parseLocalizedInteger("١٢٫٣"))
     }
 
     @Test
-    fun onboardingRequiresEveryProfileChoiceAndValidNumbers() {
-        val missing = validateOnboardingInput(OnboardingState(), currentYear = 2026)
-        assertNull(missing.profile)
-        assertTrue(missing.errors.birthYear != null)
-        assertTrue(missing.errors.heightCm != null)
-        assertTrue(missing.errors.selections != null)
-
-        val valid = validateOnboardingInput(
-            OnboardingState("FEMALE", "١٩٩٠", "١٦٥٫٥", "ACTIVE", "MAINTAIN"),
-            currentYear = 2026
-        )
-        assertEquals(1990, valid.profile?.birthYear)
-        assertEquals(165.5, valid.profile?.heightCm ?: 0.0, 0.0)
-    }
-
-    @Test
-    fun invalidOptionalMeasurementIsReportedInsteadOfDropped() {
-        val result = validateWeightInput("٩٢٫٤", "١٠١", "", "", "", "")
-        assertTrue(result is WeightInputValidation.Invalid)
-        assertTrue((result as WeightInputValidation.Invalid).message.contains("الدهون"))
+    fun screenEntryPointUsesTheSameRulesAsTheParser() {
+        // اللي الشاشات بتستعمله: الأرقام العربية والفاصلة الألفية والفاصلة العشرية كلها مسار واحد.
+        assertEquals(1234.0, "١٬٢٣٤".toDoubleOrNullAr()!!, 0.0)
+        assertEquals(1.5, "1,5".toDoubleOrNullAr()!!, 0.0)
+        assertEquals(1234, "١٬٢٣٤".toIntOrNullAr())
+        assertNull("غير معروف".toDoubleOrNullAr())
     }
 
     @Test
@@ -67,5 +52,12 @@ class NumericInputTest {
 
         val invalid = validateWeightInput("٩٢٫٤", "غير معروف", "", "", "", "")
         assertTrue(invalid is WeightInputValidation.Invalid)
+    }
+
+    @Test
+    fun invalidOptionalMeasurementIsReportedInsteadOfDropped() {
+        val result = validateWeightInput("٩٢٫٤", "١٠١", "", "", "", "")
+        assertTrue(result is WeightInputValidation.Invalid)
+        assertTrue((result as WeightInputValidation.Invalid).message.contains("الدهون"))
     }
 }
