@@ -1,4 +1,4 @@
-## ui-apply renders-before
+## ui-apply renders-after
 
 - tests outcome: success
 
@@ -18,8 +18,8 @@ Daemon will be stopped at the end of the build
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :app:preBuild UP-TO-DATE
 > Task :app:preDebugBuild UP-TO-DATE
-> Task :app:generateDebugResValues
 > Task :app:checkDebugAarMetadata
+> Task :app:generateDebugResValues
 > Task :app:mapDebugSourceSetPaths
 > Task :app:generateDebugResources
 > Task :app:createDebugCompatibleScreenManifests
@@ -27,9 +27,9 @@ Daemon will be stopped at the end of the build
 > Task :app:mergeDebugResources
 > Task :app:processDebugMainManifest
 > Task :app:packageDebugResources
-> Task :app:parseDebugLocalResources
 > Task :app:processDebugManifest
 > Task :app:processDebugManifestForPackage
+> Task :app:parseDebugLocalResources
 > Task :app:javaPreCompileDebug
 > Task :app:preDebugUnitTestBuild UP-TO-DATE
 > Task :app:javaPreCompileDebugUnitTest
@@ -46,7 +46,7 @@ Daemon will be stopped at the end of the build
 w: [ksp] /home/runner/work/fitness-system/fitness-system/app/src/main/java/com/mohammad/sport/data/Phase2Entities.kt:186: protocol_id column references a foreign key but it is not part of an index. This may trigger full table scans whenever parent table is modified so you are highly advised to create an index that covers this column.
 
 > Task :app:compileDebugKotlin
-w: file:///home/runner/work/fitness-system/fitness-system/app/src/main/java/com/mohammad/sport/ui/Screens.kt:174:49 'val Icons.Filled.List: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.List.
+w: file:///home/runner/work/fitness-system/fitness-system/app/src/main/java/com/mohammad/sport/ui/Screens.kt:175:49 'val Icons.Filled.List: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.List.
 
 > Task :app:compileDebugJavaWithJavac
 > Task :app:bundleDebugClassesToRuntimeJar
@@ -57,8 +57,8 @@ w: file:///home/runner/work/fitness-system/fitness-system/app/src/main/java/com/
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:processDebugUnitTestJavaRes
 > Task :app:testDebugUnitTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/tests-1797674642151.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/tests-1797678911319.json
 
-BUILD SUCCESSFUL in 2m 4s
+BUILD SUCCESSFUL in 1m 36s
 30 actionable tasks: 29 executed, 1 up-to-date
 ```
