@@ -159,6 +159,17 @@ class ScreenshotTest {
     }
 
     @Test
+    fun todayNumbersCountBurned() {
+        compose.setContent {
+            SportTheme {
+                TodayContent(state = demoTodayState().copy(burnedKcal = 300), onDelete = {})
+            }
+        }
+        compose.onNodeWithText("الهدف 1950 سعرة · فاضل 1010").assertIsDisplayed()
+        compose.onNodeWithText("حرق التمرين +300 سعرة").assertIsDisplayed()
+    }
+
+    @Test
     fun backupTextHasNoTrailingLatinWord() {
         compose.setContent {
             SportTheme { BackupContent(state = BackupState(""), onExport = {}, onImport = {}) }

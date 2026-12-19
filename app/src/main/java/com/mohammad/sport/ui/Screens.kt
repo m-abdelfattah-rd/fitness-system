@@ -46,6 +46,7 @@ import java.util.UUID
 import com.mohammad.sport.ui.screens.DashboardScreen
 import com.mohammad.sport.ui.screens.DiaryScreen
 import com.mohammad.sport.ui.screens.GoalsScreen
+import com.mohammad.sport.ui.screens.LogWorkoutScreen
 
 @Composable
 fun ProfileGate(
@@ -84,6 +85,7 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
     val foods by vm.foods.collectAsStateWithLifecycle()
     val weights by vm.weights.collectAsStateWithLifecycle()
     val day by vm.todayEpochDay.collectAsStateWithLifecycle()
+    val burned by vm.burnedToday.collectAsStateWithLifecycle()
 
     val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return null
     val weight = weights.firstOrNull()?.weightKg ?: return null
@@ -109,6 +111,7 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
         dateLabel = LocalDate.ofEpochDay(day).toString(),
         consumedKcal = consumed.toInt(),
         targetKcal = target,
+        burnedKcal = burned.totalKcal.toInt(),
         proteinG = protein.toInt(),
         carbsG = carbs.toInt(),
         fatG = fat.toInt(),
@@ -270,7 +273,8 @@ private fun AppHome(vm: AppViewModel) {
                 }
                 "food" -> AddFoodScreen(vm)
                 "weight" -> WeightScreen(vm)
-                "exercises" -> ExerciseLibraryScreen()
+                "exercises" -> ExerciseLibraryScreen(onLogWorkout = { tab = "log-workout" })
+                "log-workout" -> LogWorkoutScreen(vm) { tab = "exercises" }
                 "water" -> WaterTrackerScreen(vm) { tab = "today" }
                 "fasting" -> FastingScreen(vm) { tab = "today" }
                 "assistant" -> {
@@ -343,6 +347,7 @@ fun TodayScreen(
     val usualCount by vm.usualMealCount.collectAsStateWithLifecycle()
     val usualBusy by vm.usualMealBusy.collectAsStateWithLifecycle()
     val usualNote by vm.usualMealNote.collectAsStateWithLifecycle()
+    val burned by vm.burnedToday.collectAsStateWithLifecycle()
 
     val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return
     val weight = weights.firstOrNull()?.weightKg ?: run { Text("سجّل وزنك الأول عشان نحسب هدفك بدقة"); return }
@@ -368,6 +373,7 @@ fun TodayScreen(
         dateLabel = LocalDate.ofEpochDay(day).toString(),
         consumedKcal = consumed.toInt(),
         targetKcal = target,
+        burnedKcal = burned.totalKcal.toInt(),
         proteinG = protein.toInt(),
         carbsG = carbs.toInt(),
         fatG = fat.toInt(),

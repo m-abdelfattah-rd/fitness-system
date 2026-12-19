@@ -13,6 +13,7 @@
     <string name="assistant_calories_no_target">أكلت %1$s سعر حراري النهارده، ولسه مفيش هدف محدد.</string>
     <string name="assistant_calories_left">أكلت %1$s من %2$s سعر حراري، فاضل %3$s.</string>
     <string name="assistant_calories_over">أكلت %1$s من %2$s سعر حراري، زيادة %3$s عن الهدف.</string>
+    <string name="assistant_calories_burned">منها %1$s سعرة حرق من التمرين.</string>
     <string name="assistant_incomplete">تنبيه: فيه وجبة سعراتها غير معروفة، فالإجمالي ناقص.</string>
     <string name="assistant_macros">بروتين %1$s من %2$s جم، كارب %3$s جم، دهون %4$s جم.</string>
     <string name="assistant_no_water">لسه ما سجلتش ميه النهارده.</string>
