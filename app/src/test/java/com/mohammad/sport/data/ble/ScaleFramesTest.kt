@@ -89,7 +89,7 @@ class ScaleFramesTest {
                 0xEA, 0x07, 0x0C, 0x14, 0x01, 0x02, 0x03,
                 0x07,
                 0x9C, 0x01,
-                0x30, 0x75,
+                0xD8, 0x17,
             )
         )
         assertNotNull(m)
@@ -97,18 +97,37 @@ class ScaleFramesTest {
         assertEquals(Instant.parse("2026-12-20T01:02:03Z"), m.timestamp)
         assertEquals(7, m.userId)
         assertEquals(41.2, m.musclePercent!!, 1e-9)
-        assertEquals(30.0, m.muscleMassKg!!, 1e-9)
+        // 0x17D8 = 6104 * 0.005 = 30.52 كجم
+        assertEquals(30.52, m.muscleMassKg!!, 1e-9)
         assertNull(m.impedanceOhm)
     }
 
     @Test
     fun bodyCompositionWeightAndHeightAreInTheLastTwoFields() {
-        // flags 0x0C00 = وزن + طول
+        // flags 0x0C00 = وزن + طول. الوزن 0.005 كجم، والطول 0.001 م
         val m = ScaleFrames.parseBodyComposition(
             frame(0x00, 0x0C, 0xEA, 0x00, 0xB0, 0x36, 0xD6, 0x06)
         )
         assertEquals(70.0, m!!.weightKg!!, 1e-9)
         assertEquals(1.750, m.heightM!!, 1e-9)
+    }
+
+    @Test
+    fun basalMetabolismIsKilojoulesNotKilocalories() {
+        // flags 0x0008 + metabolism 6500 = 6500 كيلوجول
+        val m = ScaleFrames.parseBodyComposition(frame(0x08, 0x00, 0xEA, 0x00, 0x64, 0x19))
+        assertEquals(6500, m!!.basalMetabolismKj)
+        assertNull(m.weightKg)
+    }
+
+    @Test
+    fun imperialBodyCompositionMassesAreHundredthsOfAPoundAndHeightIsTenthsOfAnInch() {
+        // flags 0x0C01 = imperial + وزن + طول. 15432 = 154.32 رطل، 690 = 69 بوصة
+        val m = ScaleFrames.parseBodyComposition(
+            frame(0x01, 0x0C, 0xEA, 0x00, 0x48, 0x3C, 0xB2, 0x02)
+        )
+        assertEquals(154.32 * 0.45359237, m!!.weightKg!!, 1e-9)
+        assertEquals(69 * 0.0254, m.heightM!!, 1e-9)
     }
 
     @Test
