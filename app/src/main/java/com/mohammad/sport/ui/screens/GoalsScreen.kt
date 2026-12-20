@@ -18,14 +18,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.mohammad.sport.ui.TodayState
 import java.util.Locale
@@ -103,21 +99,14 @@ fun GoalsScreen(
         }
         WeeklyCoachCard(state)
         Spacer(Modifier.height(4.dp))
+        // جملة عربية عادية: الاسم اللاتيني آخر حاجة فيها، معزول بين U+2066…U+2069
+        // عشان ما يتحركش. مفيش صيغة ولا علامات + هنا: الصيغة المخلوطة عربي/لاتيني
+        // جوه فقرة واحدة بتتقلب في أي اتجاه تتحط فيه (جرّبنا الاتجاهين).
         Text(
-            text = "الأرقام دي جاية من محرك السعرات:",
-            style = MaterialTheme.typography.bodySmall
+            text = "الأرقام دي جاية من محرك السعرات: معامل النشاط والهدف، بمعادلة \u2066Mifflin-St Jeor\u2069.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.testTag("goals-source-footnote")
         )
-        // الصيغة مش جملة عربية: بتترسم في اتجاهها الخاص (LTR) عشان تتقرأ من الشمال
-        // لليمين زي ما مكتوبة — العزل لوحده بيسيبها جزيرة جوه فقرة RTL فبتطلع في
-        // آخر الشمال و"الهدف." في آخر اليمين، وده مقلوب على قارئ عربي.
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text(
-                text = "Mifflin-St Jeor + معامل النشاط + الهدف.",
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.fillMaxWidth().testTag("goals-source-footnote"),
-                textAlign = TextAlign.Start
-            )
-        }
         Text(
             text = "الهدف بيعدّل نفسه باقتراح أسبوعي بحواجز ±200 سعرة.",
             style = MaterialTheme.typography.bodySmall

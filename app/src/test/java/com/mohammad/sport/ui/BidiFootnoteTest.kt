@@ -63,7 +63,7 @@ class BidiFootnoteTest {
     )
 
     @Test
-    fun goalsFormulaIsItsOwnLeftToRightRunAndDoesNotOrphanTheLastWord() {
+    fun goalsFootnoteIsPlainArabicWithTheModelNameLast() {
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 SportTheme { GoalsScreen(state = today()) }
@@ -74,29 +74,21 @@ class BidiFootnoteTest {
         val layout = laidOut("goals-source-footnote")
         val text = layout.layoutInput.text.text
 
-        // الصيغة مش جملة عربية: لازم تتقرأ من الشمال لليمين زي ما مكتوبة، فبدايتها
-        // اللاتينية على الشمال. العزل لوحده كان بيسيبها جزيرة في فقرة RTL فبتطلع مقلوبة.
+        // مفيش صيغة تترتب: جملة عربية عادية والاسم اللاتيني آخرها. فالتحقق هنا على النص
+        // نفسه، لأن مفيش ترتيب ثنائي الاتجاه محتاج يتقاس.
         assertEquals(
-            "the formula must resolve to its own LTR run, got \"$text\"",
-            LayoutDirection.Ltr,
+            "الأرقام دي جاية من محرك السعرات: معامل النشاط والهدف، بمعادلة \u2066Mifflin-St Jeor\u2069.",
+            text
+        )
+        assertTrue("the footnote must not carry a formula operator, got: $text", !text.contains("+"))
+        assertEquals(
+            "the footnote stays in the card's RTL paragraph, no LTR override, got: $text",
+            LayoutDirection.Rtl,
             layout.layoutInput.layoutDirection
         )
         assertTrue(
-            "the formula must begin with the Latin run, got: $text",
-            text.startsWith("Mifflin-St Jeor")
-        )
-        assertTrue(
-            "the formula must end with the Arabic target word, got: $text",
-            text.trimEnd().endsWith("الهدف.")
-        )
-
-        val lastLineStart = layout.getLineStart(layout.lineCount - 1)
-        val lastLineEnd = layout.getLineEnd(layout.lineCount - 1)
-        val lastLine = text.substring(lastLineStart, lastLineEnd).trim()
-        val words = lastLine.split(' ').filter { it.isNotBlank() }
-        assertTrue(
-            "the last line must carry at least two words, got \"$lastLine\" from \"$text\"",
-            words.size >= 2
+            "the model name must be the last element, isolated, got: $text",
+            text.trimEnd().endsWith("بمعادلة \u2066Mifflin-St Jeor\u2069.")
         )
     }
 
