@@ -38,6 +38,8 @@ import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.MealTimes
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.domain.FoodParser
+import com.mohammad.sport.domain.parseLocalizedDecimal
+import com.mohammad.sport.domain.parseLocalizedInteger
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -51,6 +53,7 @@ import com.mohammad.sport.ui.theme.sparkyTabColors
 import com.mohammad.sport.ui.screens.DashboardScreen
 import com.mohammad.sport.ui.screens.DiaryScreen
 import com.mohammad.sport.ui.screens.GoalsScreen
+import com.mohammad.sport.ui.screens.SettingsScreen
 
 @Composable
 fun ProfileGate(
@@ -234,10 +237,11 @@ fun AppNavBar(
                 )
                 NavigationBarItem(
                     colors = sparkyTabColors(),
-                    selected = selectedTab == "backup",
-                    onClick = { onSelect("backup") },
+                    selected = selectedTab == "settings",
+                    onClick = { onSelect("settings") },
+                    modifier = Modifier.testTag("settings-tab"),
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { NavLabel("نسخ") }
+                    label = { NavLabel("خيارات") }
                 )
     }
 }
@@ -299,6 +303,22 @@ private fun AppHome(vm: AppViewModel) {
                     val assistantSnapshot by vm.assistantSnapshot.collectAsStateWithLifecycle()
                     AssistantScreen(snapshot = assistantSnapshot)
                 }
+                "settings" -> {
+                    val settings by vm.appSettings.collectAsStateWithLifecycle()
+                    val ctx = LocalContext.current
+                    val appVersion = remember(ctx) {
+                        runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
+                            .getOrNull()
+                            ?: "—"
+                    }
+                    SettingsScreen(
+                        showArabicNames = settings.showArabicNames,
+                        onShowArabicNamesChange = vm::setShowArabicNames,
+                        onExportBackup = { tab = "backup" },
+                        onImportBackup = { tab = "backup" },
+                        appVersion = appVersion
+                    )
+                }
                 else -> BackupScreen(vm)
             }
         }
@@ -306,43 +326,62 @@ private fun AppHome(vm: AppViewModel) {
 }
 
 
-private fun String.toWesternDigits(): String = map { c ->
-    when (c) {
-        in '٠'..'٩' -> '0' + (c - '٠')
-        in '۰'..'۹' -> '0' + (c - '۰')
-        '٫' -> '.'
-        '٬' -> '\u0000'
-        else -> c
-    }
-}.joinToString("").replace("\u0000", "")
-
-private fun String.toDoubleOrNullAr(): Double? = toWesternDigits().replace(',', '.').toDoubleOrNull()
-
-/** قراءة وزن مكتوب بأرقام عربية أو إنجليزية؛ null معناها نص مش مقروء، مش صفر. */
-internal fun readGramsOrNull(text: String): Double? = text.toDoubleOrNullAr()
-private fun String.toIntOrNullAr(): Int? = toWesternDigits().toIntOrNull()
+/**
+ * المدخل الوحيد لقراءة رقم كتبه المستخدم في التطبيق كله. المنطق في domain/LocalizedNumber.kt:
+ * بيحوّل الأرقام العربية/الفارسية والفاصلة العربية، بيفهم الفاصلة العشرية (1,5 = 1.5)
+ * والفاصلة الألفية (1,234 = 1234)، وبيرجع null لو النص مش رقم. مفيش toDoubleOrNull خام في ui/.
+ */
+internal fun String.toDoubleOrNullAr(): Double? = parseLocalizedDecimal(this)
+internal fun String.toIntOrNullAr(): Int? = parseLocalizedInteger(this)
 
 private val OnboardingDraftSaver = listSaver<OnboardingState, String>(
     save = { listOf(it.sex, it.birthYear, it.heightCm, it.activity, it.goal) },
     restore = { OnboardingState(it[0], it[1], it[2], it[3], it[4]) }
 )
 
+/** بيانات الأونبوردينج بعد ما اتقريت — مفيش رقم هنا جه من `?:` . */
+data class OnboardingInput(
+    val sex: String,
+    val birthYear: Int,
+    val heightCm: Double,
+    val activity: String,
+    val goal: String
+)
+
+internal sealed interface OnboardingRead {
+    data class Ready(val input: OnboardingInput) : OnboardingRead
+    data class Invalid(val message: String) : OnboardingRead
+}
+
+/**
+ * عقد الفورم: القيمة اللي مش بتتقري بتمنع الحفظ وبتقول السبب. مفيش سنة ميلاد ولا طول
+ * افتراضي بيتكتب مكان اللي المستخدم سابه فاضي.
+ */
+internal fun readOnboarding(state: OnboardingState): OnboardingRead {
+    val birthYear = state.birthYear.trim().toIntOrNullAr()
+        ?: return OnboardingRead.Invalid("اكتب سنة الميلاد بأرقام، مثال: 2003")
+    val heightCm = state.heightCm.trim().toDoubleOrNullAr()
+        ?: return OnboardingRead.Invalid("اكتب الطول بالسنتيمتر بأرقام، مثال: 175")
+    return OnboardingRead.Ready(OnboardingInput(state.sex, birthYear, heightCm, state.activity, state.goal))
+}
+
 @Composable
 fun OnboardingScreen(vm: AppViewModel) {
-    OnboardingForm { state ->
+    OnboardingForm { input ->
         vm.saveProfile(
-            sex = state.sex,
-            birthYear = state.birthYear.toIntOrNullAr() ?: 2003,
-            heightCm = state.heightCm.toDoubleOrNullAr() ?: 175.0,
-            activity = state.activity,
-            goal = state.goal
+            sex = input.sex,
+            birthYear = input.birthYear,
+            heightCm = input.heightCm,
+            activity = input.activity,
+            goal = input.goal
         )
     }
 }
 
 @Composable
-fun OnboardingForm(onStart: (OnboardingState) -> Unit) {
+fun OnboardingForm(onStart: (OnboardingInput) -> Unit) {
     var state by rememberSaveable(stateSaver = OnboardingDraftSaver) { mutableStateOf(OnboardingState()) }
+    var error by remember { mutableStateOf<String?>(null) }
     OnboardingContent(
         state = state,
         onSex = { state = state.copy(sex = it) },
@@ -350,7 +389,16 @@ fun OnboardingForm(onStart: (OnboardingState) -> Unit) {
         onHeight = { state = state.copy(heightCm = it) },
         onActivity = { state = state.copy(activity = it) },
         onGoal = { state = state.copy(goal = it) },
-        onStart = { onStart(state) }
+        error = error,
+        onStart = {
+            when (val read = readOnboarding(state)) {
+                is OnboardingRead.Ready -> {
+                    error = null
+                    onStart(read.input)
+                }
+                is OnboardingRead.Invalid -> error = read.message
+            }
+        }
     )
 }
 
@@ -432,13 +480,15 @@ fun AddFoodScreen(vm: AppViewModel) {
     val foods by vm.foods.collectAsStateWithLifecycle()
     val dataset by vm.foodDataset.collectAsStateWithLifecycle()
     val error by vm.foodDatasetError.collectAsStateWithLifecycle()
+    val settings by vm.appSettings.collectAsStateWithLifecycle()
     val foodNames = remember(foods) { foods.associate { it.id to it.nameAr } }
     AddFoodForm(
         foods = foods,
         onSaveFood = vm::addMeal,
         datasetVersion = dataset?.version,
         needsReview = dataset?.needsReviewIds.orEmpty().map { foodNames[it] ?: it },
-        datasetError = error
+        datasetError = error,
+        showArabicNames = settings.showArabicNames
     )
 }
 
@@ -448,6 +498,7 @@ fun AddFoodForm(
     datasetVersion: String? = null,
     needsReview: List<String> = emptyList(),
     datasetError: String? = null,
+    showArabicNames: Boolean = true,
     suggestedMeal: () -> String = { MealTimes.suggest() },
     onSaveFood: (FoodEntity, Double, String) -> Unit
 ) {
@@ -465,11 +516,11 @@ fun AddFoodForm(
     val state = AddFoodState(
         query = query,
         candidates = candidates.map {
-            CandidateUi(it.food.id, it.food.nameAr, it.food.kcal100.toInt(), it.grams?.toInt(),
-                it.food.sourceLabel, it.food.kcal100, it.grams)
+            CandidateUi(it.food.id, foodDisplayName(it.food, showArabicNames), it.food.kcal100.toInt(),
+                it.grams?.toInt(), it.food.sourceLabel, it.food.kcal100, it.grams)
         },
         selected = if (sel == null) null else SelectedFoodUi(
-            name = sel.nameAr,
+            name = foodDisplayName(sel, showArabicNames),
             kcal100 = sel.kcal100.toInt(),
             gramsText = grams,
             meal = meal,
@@ -555,18 +606,20 @@ fun WeightScreen(vm: AppViewModel) {
         onBmr = { bmr = it },
         onPickImage = { picker.launch("image/*") },
         onSave = {
-            val w = weight.toDoubleOrNullAr()
-            if (!saving && w != null && w > 20) {
+            val parsed = validateWeightInput(weight, fat, muscle, water, bone, bmr)
+            if (parsed is WeightInputValidation.Invalid) note = parsed.message
+            if (!saving && parsed is WeightInputValidation.Valid) {
+                val values = parsed.values
                 val attachedImage = imageUri
                 val entry = WeightEntryEntity(
                     id = UUID.randomUUID().toString(),
                     dateEpochDay = LocalDate.now().toEpochDay(),
-                    weightKg = w,
-                    bodyFatPct = fat.toDoubleOrNullAr(),
-                    musclePct = muscle.toDoubleOrNullAr(),
-                    waterPct = water.toDoubleOrNullAr(),
-                    boneKg = bone.toDoubleOrNullAr(),
-                    bmrKcal = bmr.toIntOrNullAr(),
+                    weightKg = values.weightKg,
+                    bodyFatPct = values.bodyFatPct,
+                    musclePct = values.musclePct,
+                    waterPct = values.waterPct,
+                    boneKg = values.boneKg,
+                    bmrKcal = values.bmrKcal,
                     source = if (attachedImage != null) "HUAWEI_IMAGE" else "MANUAL",
                     reportImageUri = attachedImage
                 )
@@ -601,6 +654,45 @@ fun BackupScreen(vm: AppViewModel) {
     val scope = rememberCoroutineScope()
     var state by remember { mutableStateOf(BackupState()) }
     var pending by remember { mutableStateOf(false) }
+    var showHuawei by remember { mutableStateOf(false) }
+
+    if (showHuawei) {
+        HuaweiImportScreen(
+            onSaveConfirmed = { drafts ->
+                scope.launch {
+                    var saved = 0
+                    var notStored = 0
+                    for (draft in drafts) {
+                        val weight = draft.weightKg
+                        val day = runCatching { LocalDate.parse(draft.dateIso).toEpochDay() }.getOrNull()
+                        if (weight == null || day == null) {
+                            notStored++
+                        } else {
+                            vm.saveWeight(
+                                WeightEntryEntity(
+                                    id = UUID.randomUUID().toString(),
+                                    dateEpochDay = day,
+                                    weightKg = weight,
+                                    source = "HUAWEI_IMPORT"
+                                )
+                            )
+                            saved++
+                        }
+                    }
+                    state = BackupState(
+                        if (notStored == 0) {
+                            "اتحفظ وزن $saved قراءة من ملف Huawei."
+                        } else {
+                            "اتحفظ وزن $saved قراءة. $notStored قراءة فيها خطوات/نوم/نبض بس، وتخزينهم لسه مش في التطبيق."
+                        }
+                    )
+                    showHuawei = false
+                }
+            },
+            onBack = { showHuawei = false }
+        )
+        return
+    }
 
     val exporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
         if (uri == null) {
@@ -645,7 +737,8 @@ fun BackupScreen(vm: AppViewModel) {
             pending = true
             importer.launch(arrayOf("application/json", "*/*"))
         },
-        enabled = !pending
+        enabled = !pending,
+        onHuaweiImport = { showHuawei = true }
     )
 }
 // theme shell build against main db5287a
