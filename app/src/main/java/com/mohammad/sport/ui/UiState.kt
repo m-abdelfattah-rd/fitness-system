@@ -2,6 +2,10 @@ package com.mohammad.sport.ui
 
 import com.mohammad.sport.data.ProfileEntity
 
+/**
+ * الافتراضات دي قرار منتج (الأرقام اللي الفورم بيفتح بيها)، مش بديل لقيمة مش بتتقري:
+ * لو حد مسح الخانة، readOnboarding (ui/Screens.kt) بتمنع الحفظ وبتقول السبب.
+ */
 data class OnboardingState(
     val sex: String = "MALE",
     val birthYear: String = "2003",
