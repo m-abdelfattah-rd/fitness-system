@@ -327,7 +327,7 @@ fun AddFoodContent(
                     }
                     selected.sourceLabel?.let { Text("المصدر: \u2066$it\u2069", style = MaterialTheme.typography.labelSmall) }
                     if (selected.sourceNote?.contains("FAO", ignoreCase = true) == true || selected.sourceLabel?.contains("FAO", ignoreCase = true) == true) {
-                        Text("ترخيص FAO: استخدام غير تجاري", style = MaterialTheme.typography.labelSmall)
+                        Text("ترخيص \u2066FAO\u2069: استخدام غير تجاري", style = MaterialTheme.typography.labelSmall)
                     }
                     if (noteExpanded) selected.sourceNote?.let {
                         Text(it, style = MaterialTheme.typography.labelSmall, modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState()).testTag("food-source-note"))
