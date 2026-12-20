@@ -361,7 +361,7 @@ fun WaterTrackerContent(
                         isError = inputError != null,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
-                    Text("من ١٠ إلى ٢٬٠٠٠ مل، بخطوة ١٠ مل.", fontSize = 12.sp)
+                    Text("من 10 إلى 2000 مل، بخطوة 10 مل.", fontSize = 12.sp)
                     inputError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             },
@@ -369,7 +369,7 @@ fun WaterTrackerContent(
                 TextButton(onClick = {
                     val amount = parseWellnessInteger(customText)
                     if (amount == null || amount !in 10..2_000 || amount % 10 != 0) {
-                        inputError = "اكتب كمية من ١٠ إلى ٢٬٠٠٠ وبخطوة ١٠ مل."
+                        inputError = "اكتب كمية من 10 إلى 2000 وبخطوة 10 مل."
                     } else {
                         showCustom = false
                         add(amount, "custom")
@@ -393,7 +393,7 @@ fun WaterTrackerContent(
                         isError = inputError != null,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                     )
-                    Text("من ٥٠٠ إلى ٦٬٠٠٠ مل، بخطوة ٢٥٠ مل.", fontSize = 12.sp)
+                    Text("من 500 إلى 6000 مل، بخطوة 250 مل.", fontSize = 12.sp)
                     inputError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             },
@@ -401,7 +401,7 @@ fun WaterTrackerContent(
                 TextButton(onClick = {
                     val amount = parseWellnessInteger(goalText)
                     if (amount == null || amount !in 500..6_000 || amount % 250 != 0) {
-                        inputError = "اكتب هدفًا من ٥٠٠ إلى ٦٬٠٠٠ وبخطوة ٢٥٠ مل."
+                        inputError = "اكتب هدفًا من 500 إلى 6000 وبخطوة 250 مل."
                     } else {
                         showGoal = false
                         onSetGoal(amount)
