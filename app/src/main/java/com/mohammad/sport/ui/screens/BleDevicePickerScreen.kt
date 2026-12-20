@@ -129,7 +129,7 @@ fun BleDevicePickerScreen(onDone: () -> Unit = {}) {
     ) {
         Text("الميزان والساعة", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         Text(
-            "اختار ميزانك وساعتك مرة واحدة. التطبيق بيفضل متصل بيهم من غير ما تسجل دخول ولا إنترنت.",
+            "اختار ميزانك وساعتك مرة واحدة. الاختيار بيتحفظ على التليفون، والاتصال بيشتغل من غير حساب ولا إنترنت.",
             style = MaterialTheme.typography.bodyMedium,
         )
 
@@ -138,6 +138,14 @@ fun BleDevicePickerScreen(onDone: () -> Unit = {}) {
                 Text("قبل ما تختار الساعة", fontWeight = FontWeight.Bold)
                 Text("الساعة مش بتبعت النبض غير لما تشغّل HR Data Broadcasts من إعداداتها: الإعدادات ← الصحة ← معدل النبض ← بث البيانات. لو مش شغال، التطبيق هيبان متصل من غير نبض.")
                 Text("Huawei مش بتشارك الخطوات ولا النوم على البلوتوث، فالخطوات والنوم مش هيجوا من الساعة. اللي هيجي هو النبض بس.")
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("بعد ما تحفظ", fontWeight = FontWeight.Bold)
+                Text("التطبيق بيفضل متصل في الخلفية، وفيه إشعار ظاهر طول ما الاتصال شغال. الإشعار ده مش زينة: من غيره أندرويد بيقفل البلوتوث لما التطبيق يروح للخلفية.")
+                Text("أي وزن جديد يجي من الميزان بيتسجل لوحده في «الجسم» بمصدر BLE_SCALE، والقياس اللي بيتكرر مش بيتسجل تاني. النبض بيتعرض وقت الاتصال بس، ومش بيتسجل.")
             }
         }
 
@@ -156,7 +164,7 @@ fun BleDevicePickerScreen(onDone: () -> Unit = {}) {
 
         Text("الموازين", fontWeight = FontWeight.Bold)
         if (scales.isEmpty()) {
-            Text("لسه مفيش ميزان ظاهر. اتأكد إنه صاحي وقريب.", style = MaterialTheme.typography.bodySmall)
+            Text("لسه مفيش ميزان ظاهر. دوس على الميزان عشان يصحى، وخليه جنب التليفون، وبعدين دوس «دوّر على الأجهزة» تاني.", style = MaterialTheme.typography.bodySmall)
         }
         LazyColumn(Modifier.fillMaxWidth().height(160.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(scales, key = { it.address }) { device ->
@@ -172,7 +180,7 @@ fun BleDevicePickerScreen(onDone: () -> Unit = {}) {
 
         Text("الساعات", fontWeight = FontWeight.Bold)
         if (watches.isEmpty()) {
-            Text("لسه مفيش ساعة ظاهرة. اتأكد إن البلوتوث شغال وإن الساعة على المعصم.", style = MaterialTheme.typography.bodySmall)
+            Text("لسه مفيش ساعة ظاهرة. اتأكد إن البلوتوث شغال، وإن الساعة على إيدك ومش متوصلة بتطبيق تاني في نفس الوقت.", style = MaterialTheme.typography.bodySmall)
         }
         LazyColumn(Modifier.fillMaxWidth().height(160.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             items(watches, key = { it.address }) { device ->
