@@ -42,6 +42,42 @@ class DailyWellnessRepository(private val db: AppDb) {
     }
 
     /**
+     * قراية مستوردة (خطوات، نبض راحة، نوم) على يومها: بتتكتب في نفس صف اليوم،
+     * وبتدمج مع اللي موجود بدل ما تمسحه، والقيمة اللي مش في الاستيراد بتفضل زي ما هي.
+     * بترجع false لو مفيش قيمة تتحفظ أو التاريخ مش صالح.
+     */
+    suspend fun saveImportedReading(
+        dateIso: String,
+        steps: Int?,
+        restingHeartRate: Int?,
+        sleepMinutes: Int?,
+        updatedAt: Long = System.currentTimeMillis()
+    ): Boolean {
+        if (steps == null && restingHeartRate == null && sleepMinutes == null) return false
+        val date = runCatching { LocalDate.parse(dateIso) }.getOrNull() ?: return false
+        require(updatedAt >= 0L) { "updatedAt must not be negative" }
+        db.withTransaction {
+            val current = db.dailyWellnessDao().byDate(date.toString())
+            val base = current ?: DailyWellnessEntity(
+                id = "wellness-$date",
+                localDate = date.toString(),
+                source = IMPORT_SOURCE,
+                updatedAt = updatedAt
+            )
+            db.dailyWellnessDao().upsert(
+                base.copy(
+                    steps = steps ?: base.steps,
+                    restingHeartRate = restingHeartRate ?: base.restingHeartRate,
+                    sleepMinutes = sleepMinutes ?: base.sleepMinutes,
+                    source = IMPORT_SOURCE,
+                    updatedAt = updatedAt
+                )
+            )
+        }
+        return true
+    }
+
+    /**
      * تقويم الشهر لحد اليوم: لكل يوم، الأنشطة اللي اتسجلت فيه.
      * المشي مش موجود هنا لأن جدول القرايات مبيحملش دقايق مشي.
      */
@@ -82,6 +118,7 @@ class DailyWellnessRepository(private val db: AppDb) {
 
     companion object {
         const val MANUAL_SOURCE = "MANUAL"
+        const val IMPORT_SOURCE = "HUAWEI_IMPORT"
         const val MEAL_LABEL = "أكل"
         const val WATER_LABEL = "مياه"
         const val FAST_LABEL = "صيام"
