@@ -1,0 +1,63 @@
+name: evidence-publish
+
+# بينشر آرتيفاكت تشغيل موجود على برانش واحد متجدد، عشان الصور تبقى متاحة
+# برابط مباشر من غير توكن. التشغيل اللي بيطلّع الإثبات مش بيتغير خالص.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: "رقم التشغيل اللي فيه الآرتيفاكت"
+        required: true
+      artifact:
+        description: "اسم الآرتيفاكت"
+        required: true
+        default: "screen-tour"
+      branch:
+        description: "البرانش اللي هيستقبل الصور"
+        required: true
+        default: "evidence-latest"
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the artifact from that run
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: evidence
+
+      - name: Refuse an empty bundle
+        run: |
+          set -e
+          count=$(find evidence -name '*.png' | wc -l)
+          echo "PNG count: $count"
+          du -sh evidence || true
+          if [ "$count" -lt 1 ]; then
+            echo "::error::الآرتيفاكت مفيش فيه ولا صورة — مش بننشر حزمة فاضية"
+            exit 1
+          fi
+
+      - name: Push the evidence to the rolling branch
+        working-directory: evidence
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          set -e
+          git init -q
+          git checkout -q -b "$BRANCH"
+          git config user.name "evidence"
+          git config user.email "evidence@users.noreply.github.com"
+          printf 'run %s\nartifact %s\n' "${{ inputs.run_id }}" "${{ inputs.artifact }}" > SOURCE.txt
+          git add -A
+          git commit -q -m "evidence: run ${{ inputs.run_id }} (${{ inputs.artifact }})"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${REPO}.git" "$BRANCH"
+          echo "published to $BRANCH"
