@@ -28,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import com.mohammad.sport.data.AutoBackup
 import com.mohammad.sport.ui.theme.SportProgressBar
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -398,7 +399,8 @@ fun BackupContent(
     onExport: () -> Unit,
     onImport: () -> Unit,
     enabled: Boolean = true,
-    onHuaweiImport: () -> Unit = {}
+    onHuaweiImport: () -> Unit = {},
+    lastAutoBackupAt: Long? = null
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("النسخ الاحتياطي", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -408,6 +410,11 @@ fun BackupContent(
         OutlinedButton(onClick = onHuaweiImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
             Text("استيراد \u2066Huawei Health\u2069")
         }
+        Text(
+            text = AutoBackup.describeLastRun(lastAutoBackupAt),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.testTag("backup-last-auto")
+        )
         if (state.message.isNotBlank()) {
             val color = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             Text(state.message, style = MaterialTheme.typography.bodyMedium, color = color)
