@@ -47,6 +47,10 @@ interface MealDao {
     @Query("SELECT * FROM meal_entry WHERE dateEpochDay = :day ORDER BY loggedAt")
     fun flowForDay(day: Long): Flow<List<MealEntryEntity>>
 
+    /** الأيام اللي فيها أكل مسجل، عشان تقويم النشاط. */
+    @Query("SELECT DISTINCT dateEpochDay FROM meal_entry WHERE dateEpochDay BETWEEN :start AND :end")
+    suspend fun daysWithMeals(start: Long, end: Long): List<Long>
+
     @Query("SELECT * FROM meal_entry")
     suspend fun all(): List<MealEntryEntity>
 
@@ -180,6 +184,12 @@ interface WaterDao {
     @Query("SELECT * FROM water_entry WHERE local_date = :localDate ORDER BY ts, id")
     fun flowForDate(localDate: String): Flow<List<WaterEntryEntity>>
 
+    /** الأيام اللي فيها مياه مسجلة. */
+    @Query(
+        "SELECT DISTINCT local_date FROM water_entry WHERE local_date BETWEEN :start AND :end"
+    )
+    suspend fun datesWithEntries(start: String, end: String): List<String>
+
     @Query("SELECT * FROM water_entry WHERE local_date = :localDate ORDER BY ts, id")
     suspend fun entriesForDate(localDate: String): List<WaterEntryEntity>
 
@@ -213,6 +223,12 @@ interface FastSessionDao {
     @Query("SELECT * FROM fast_session WHERE status = 'active' LIMIT 1")
     suspend fun active(): FastSessionEntity?
 
+    /** الأيام اللي فيها صيام مسجل. */
+    @Query(
+        "SELECT DISTINCT local_date FROM fast_session WHERE local_date BETWEEN :start AND :end"
+    )
+    suspend fun datesWithSessions(start: String, end: String): List<String>
+
     @Query("SELECT * FROM fast_session WHERE local_date = :date ORDER BY started_at DESC, id DESC")
     suspend fun forDate(date: String): List<FastSessionEntity>
 
@@ -227,6 +243,13 @@ interface FastSessionDao {
 interface FastDayLogDao {
     @Query("SELECT * FROM fast_day_log WHERE hijri_date = :date")
     suspend fun get(date: String): FastDayLogEntity?
+
+    /** الأيام اللي فيها سجل صيام. */
+    @Query(
+        "SELECT DISTINCT gregorian_date FROM fast_day_log " +
+            "WHERE gregorian_date BETWEEN :start AND :end"
+    )
+    suspend fun datesWithLogs(start: String, end: String): List<String>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(log: FastDayLogEntity)

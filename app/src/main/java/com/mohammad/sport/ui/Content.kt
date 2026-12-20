@@ -106,6 +106,7 @@ fun TodayContent(
     onSaveUsual: (String) -> Unit = {},
     onDelete: (String) -> Unit,
     onRecipes: () -> Unit = {},
+    onProgress: () -> Unit = {},
     onWater: () -> Unit = {},
     onFasting: () -> Unit = {}
 ) {
@@ -157,6 +158,10 @@ fun TodayContent(
                             Text("وصفاتي")
                         }
                     }
+                    OutlinedButton(
+                        onClick = onProgress,
+                        modifier = Modifier.fillMaxWidth().testTag("open-progress")
+                    ) { Text("النوم والتقدم") }
                 }
             }
         }

@@ -50,4 +50,10 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM exercise_entries WHERE localDate = :localDate ORDER BY startedAt ASC")
     fun flowForDate(localDate: String): Flow<List<WorkoutEntity>>
+
+    /** الأيام اللي فيها تمرين مسجل. */
+    @Query(
+        "SELECT DISTINCT localDate FROM exercise_entries WHERE localDate BETWEEN :start AND :end"
+    )
+    suspend fun datesWithEntries(start: String, end: String): List<String>
 }

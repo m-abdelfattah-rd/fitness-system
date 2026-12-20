@@ -13,7 +13,9 @@ import com.mohammad.sport.data.Seed
 import com.mohammad.sport.data.AppSettings
 import com.mohammad.sport.data.SettingsStore
 import com.mohammad.sport.data.WeightEntryEntity
+import com.mohammad.sport.data.repo.ActivityDayUi
 import com.mohammad.sport.data.repo.AppRepository
+import com.mohammad.sport.data.entity.DailyWellnessEntity
 import com.mohammad.sport.data.repo.FastSessionUi
 import com.mohammad.sport.data.repo.FastProtocolUi
 import com.mohammad.sport.data.repo.FoodSearchUi
@@ -47,6 +49,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.Year
 import java.util.UUID
 
@@ -72,6 +75,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val usualMealNote = usualNote.asStateFlow()
 
     private val today = MutableStateFlow(LocalDate.now().toEpochDay())
+
+    /** اليوم المختار في شاشة التقدم، وقرايته، وتقويم الشهر. */
+    private val activityDate = MutableStateFlow(LocalDate.now())
+    val selectedActivityDate: StateFlow<LocalDate> = activityDate.asStateFlow()
+    val selectedDailyWellness: StateFlow<DailyWellnessEntity?> = activityDate
+        .flatMapLatest { repository.dailyWellness(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val activityDaysState = MutableStateFlow<List<ActivityDayUi>>(emptyList())
+    val activityDays: StateFlow<List<ActivityDayUi>> = activityDaysState.asStateFlow()
+    private val activityNoteState = MutableStateFlow<String?>(null)
+    val activityNote: StateFlow<String?> = activityNoteState.asStateFlow()
     val todayEpochDay: StateFlow<Long> = today.asStateFlow()
 
     val meals: StateFlow<List<MealEntryEntity>> = today
@@ -358,4 +372,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repository.startFast(protocolId, startedAt, expectedEnd, date)
     suspend fun finishFast(id: Long, endedAt: Long, reason: String? = null) =
         repository.finishFast(id, endedAt, reason)
+
+    /** اختيار يوم من تقويم الشهر الحالي بس، ومش في المستقبل. */
+    fun selectActivityDate(date: LocalDate) {
+        if (date <= LocalDate.now() && YearMonth.from(date) == YearMonth.from(LocalDate.now())) {
+            activityDate.value = date
+            activityNoteState.value = null
+        }
+    }
+
+    suspend fun recordSleep(date: LocalDate, minutes: Int) {
+        repository.recordSleep(date, minutes)
+        activityNoteState.value = "اتسجل وقت النوم لليوم المختار."
+        refreshActivityCalendar()
+    }
+
+    private fun refreshActivityCalendar() {
+        val today = LocalDate.now()
+        viewModelScope.launch {
+            try {
+                activityDaysState.value = repository.activityCalendar(YearMonth.from(today), today)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                activityNoteState.value = "تعذّر تحميل تقويم النشاط."
+            }
+        }
+    }
 }

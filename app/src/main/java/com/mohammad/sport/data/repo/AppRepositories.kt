@@ -25,6 +25,7 @@ import com.mohammad.sport.data.UsualMealStore
 import com.mohammad.sport.data.WaterEntryEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.WaterGoalEntity
+import com.mohammad.sport.data.entity.DailyWellnessEntity
 import com.mohammad.sport.data.entity.WorkoutEntity
 import com.mohammad.sport.domain.CalorieEngine
 import com.mohammad.sport.domain.ExerciseCalories
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.Instant
 import java.time.Year
+import java.time.YearMonth
 import java.time.ZoneId
 import java.util.UUID
 
@@ -48,6 +50,7 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     private val waterRepository = WaterRepository(db)
     private val fastingRepository = FastingRepository(db)
     private val workoutRepository = WorkoutRepository(db)
+    private val dailyWellnessRepository = DailyWellnessRepository(db)
     private val gymRepository = GymRepository(db)
 
     val profile: Flow<ProfileEntity?> = db.profileDao().flow()
@@ -215,6 +218,21 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
 
     suspend fun finishWorkout(sessionId: String, endedAt: Long) =
         gymRepository.finish(sessionId, endedAt)
+
+    /** قراية اليوم من جدول القرايات (خطوات، نبض راحة، نوم). */
+    fun dailyWellness(date: LocalDate): Flow<DailyWellnessEntity?> =
+        dailyWellnessRepository.forDate(date)
+
+    suspend fun recordSleep(
+        date: LocalDate,
+        minutes: Int,
+        updatedAt: Long = System.currentTimeMillis()
+    ) = dailyWellnessRepository.recordSleep(date, minutes, updatedAt)
+
+    suspend fun activityCalendar(
+        month: YearMonth,
+        through: LocalDate = LocalDate.now()
+    ): List<ActivityDayUi> = dailyWellnessRepository.activityCalendar(month, through)
 }
 
 data class FoodSearchUi(
