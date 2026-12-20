@@ -98,6 +98,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val weights: StateFlow<List<WeightEntryEntity>> =
         repository.weights.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** عدد الأيام اللي فيها أكل مسجل؛ بيغذي اقتراح محرك التغذية الأسبوعي. */
+    val loggedDays: StateFlow<Int> =
+        repository.loggedDays().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
     /** حرق التمرين للنهارده من الـrepository؛ صفر لو مفيش تمرين أو الوزن مش متسجل. */
     val burnedTodayKcal: StateFlow<Int> = today
         .flatMapLatest { repository.burnedToday(LocalDate.ofEpochDay(it)) }

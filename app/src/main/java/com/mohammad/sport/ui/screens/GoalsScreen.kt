@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mohammad.sport.ui.TodayState
+import java.util.Locale
+import kotlin.math.abs
 
 /**
  * GoalsScreen — بورته من SparkyFitnessMobile/src/screens/GoalsScreen.tsx
@@ -89,6 +91,7 @@ fun GoalsScreen(
                 modifier = Modifier.weight(1f)
             )
         }
+        WeeklyCoachCard(state)
         Spacer(Modifier.height(4.dp))
         Text(
             text = "الأرقام دي جاية من محرك السعرات: Mifflin-St Jeor + معامل النشاط + الهدف.",
@@ -98,6 +101,69 @@ fun GoalsScreen(
             text = "الهدف بيعدّل نفسه باقتراح أسبوعي بحواجز ±200 سعرة.",
             style = MaterialTheme.typography.bodySmall
         )
+    }
+}
+
+/**
+ * كارت اقتراح الأسبوع: بيحوّل [com.mohammad.sport.domain.Nutrition.weeklyAdjustmentKcal]
+ * من رقم في المحرك لسطر بيتقري. لو البيانات مش كفاية بيقول كده بصراحة بدل ما يعرض صفر
+ * كأنه اقتراح.
+ */
+@Composable
+private fun WeeklyCoachCard(state: TodayState) {
+    Card(
+        modifier = Modifier.fillMaxWidth().testTag("goals-weekly-coach"),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer
+        )
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Text(
+                text = "اقتراح الأسبوع",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = weeklyCoachMessage(
+                    adjustmentKcal = state.weeklyAdjustmentKcal,
+                    trendKgPerWeek = state.weightTrendKgPerWeek,
+                    loggedDays = state.loggedDays
+                ),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.testTag("goals-weekly-coach-text")
+            )
+        }
+    }
+}
+
+/** أقل عدد أيام فيها أكل مسجل قبل ما المحرك يقترح حاجة (نفس شرط [com.mohammad.sport.domain.Nutrition.weeklyAdjustmentKcal]). */
+internal const val COACH_MIN_LOGGED_DAYS = 10
+
+/**
+ * نص اقتراح الأسبوع. الأرقام كلها بغربية عن قصد (سياسة الأرقام في التطبيق)،
+ * والميل بيتقري لأقرب عُشر بالكيلوجرام في الأسبوع.
+ */
+internal fun weeklyCoachMessage(
+    adjustmentKcal: Int,
+    trendKgPerWeek: Double?,
+    loggedDays: Int
+): String {
+    if (trendKgPerWeek == null || loggedDays < COACH_MIN_LOGGED_DAYS) {
+        return "الاقتراح ده محتاج $COACH_MIN_LOGGED_DAYS يوم فيه أكل مسجل وقياس وزن على أسبوعين على الأقل. مسجل عندك $loggedDays يوم لحد دلوقتي."
+    }
+    if (abs(trendKgPerWeek) < 0.05) {
+        return "وزنك ثابت تقريبًا على مدى الأسبوع، فمفيش تعديل مقترح. كمّل على نفس الهدف."
+    }
+    val trend = String.format(Locale.US, "%.1f", abs(trendKgPerWeek))
+    val direction = if (trendKgPerWeek < 0) "نازل" else "طالع"
+    return when {
+        adjustmentKcal > 0 ->
+            "وزنك $direction $trend كجم في الأسبوع، فبنقترح نزود $adjustmentKcal سعرة في اليوم."
+        adjustmentKcal < 0 ->
+            "وزنك $direction $trend كجم في الأسبوع، فبنقترح نقلل ${-adjustmentKcal} سعرة في اليوم."
+        else ->
+            "وزنك $direction $trend كجم في الأسبوع، ومحرك التغذية مش مقترح تعديل على الهدف."
     }
 }
 

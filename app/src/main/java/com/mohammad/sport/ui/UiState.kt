@@ -42,7 +42,13 @@ data class TodayState(
     val usualMealNote: String? = null,
     val usualMealOptions: List<Pair<String, String>> = emptyList(),
     /** اللي اتحرق بالتمرين النهارده؛ صفر يعني مفيش تمرين مسجل أو الوزن مش متسجل. */
-    val burnedKcal: Int = 0
+    val burnedKcal: Int = 0,
+    /** اقتراح محرك التغذية الأسبوعي بسعرات/يوم؛ صفر يعني مفيش اقتراح (بيانات مش كفاية أو الوزن ثابت). */
+    val weeklyAdjustmentKcal: Int = 0,
+    /** ميل الوزن أسبوعيًا اللي الاقتراح اتحسب منه؛ null يعني مفيش قياسات كفاية. */
+    val weightTrendKgPerWeek: Double? = null,
+    /** عدد الأيام اللي فيها أكل مسجل — شرط المحرك إنه يبقى 10 على الأقل. */
+    val loggedDays: Int = 0
 )
 
 data class CandidateUi(

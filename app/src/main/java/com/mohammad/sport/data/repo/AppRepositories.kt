@@ -60,6 +60,9 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
 
     fun mealsForDay(day: Long): Flow<List<MealEntryEntity>> = db.mealDao().flowForDay(day)
 
+    /** عدد الأيام اللي فيها أكل مسجل، بيتحرك لوحده لما يتسجل أو يتمسح أكل. */
+    fun loggedDays(): Flow<Int> = db.mealDao().flowLoggedDays()
+
     internal suspend fun installFoodDataset(legacy: List<FoodEntity>, catalog: FoodCatalog) {
         FoodDatasetUpgrade.install(db, legacy, catalog)
     }

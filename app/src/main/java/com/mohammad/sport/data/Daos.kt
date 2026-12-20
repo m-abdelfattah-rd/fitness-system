@@ -54,6 +54,10 @@ interface MealDao {
     @Query("SELECT * FROM meal_entry")
     suspend fun all(): List<MealEntryEntity>
 
+    /** عدد الأيام اللي فيها أكل مسجل — المدخل لشرط العشرة أيام في اقتراح محرك التغذية. */
+    @Query("SELECT COUNT(DISTINCT dateEpochDay) FROM meal_entry")
+    fun flowLoggedDays(): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(e: MealEntryEntity)
 
