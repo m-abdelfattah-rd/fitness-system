@@ -3,18 +3,18 @@ name: screen-tour
 # جولة الشاشات: بتبني الـAPK وتشغّل ScreenTourTest على محاكي أندرويد 34، وبتطلّع
 # صورة لكل شاشة + تقرير PASS/UNREACHABLE/FAIL من جوّه التطبيق.
 # الوركفلو منفصل عن android.yml عشان مايتعارضش مع أي شغل تاني على الملف الأساسي.
+# بيشتغل على main بعد كل ميرج (عشان يمسك شاشة بتتكسر بعد الدمج)، وعلى كل PR، وباليد.
 on:
   push:
     branches:
-      - 'screen-tour**'
+      - main
+  pull_request:
   workflow_dispatch:
 
 jobs:
   tour:
     runs-on: ubuntu-latest
     timeout-minutes: 60
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -156,26 +156,3 @@ jobs:
             app/build/screen-tour-evidence/**
             app/build/outputs/androidTest-results/connected/**/*.xml
           if-no-files-found: warn
-
-      # الأدلة (صور + تقرير) بتتنشر على برانش مؤقت باسم مش بيطابق مشغّل الوركفلو،
-      # عشان تتقرأ من برّه بالرابط المباشر من غير توكن. مش جزء من الـPR.
-      - name: Publish evidence to a fetchable branch
-        if: always()
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -uo pipefail
-          evidence="$PWD/app/build/screen-tour-evidence"
-          if [ ! -d "$evidence" ] || [ -z "$(ls -A "$evidence" 2>/dev/null)" ]; then
-            echo "no evidence to publish"
-            exit 0
-          fi
-          branch="evidence-tour-${{ github.run_id }}"
-          cd "$evidence"
-          git init -q
-          git checkout -q -b "$branch"
-          git add -A
-          git -c user.name="screen-tour" -c user.email="screen-tour@users.noreply.github.com" \
-            commit -q -m "screen tour evidence for run ${{ github.run_id }}"
-          git push -q "https://x-access-token:${TOKEN}@github.com/${{ github.repository }}.git" "$branch"
-          echo "published to branch $branch"
