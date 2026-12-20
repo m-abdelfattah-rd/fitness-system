@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import com.mohammad.sport.data.ble.BleDeviceStore
 import com.mohammad.sport.data.ble.BleScaleRepository
 import com.mohammad.sport.data.ble.BleSessionService
+import com.mohammad.sport.data.ble.scaleProblemInArabic
+import com.mohammad.sport.data.ble.BleSessionState
 import com.mohammad.sport.data.ble.HrBleRepository
 import kotlinx.coroutines.launch
 
@@ -79,7 +82,7 @@ fun BleDevicePickerScreen(onDone: () -> Unit = {}) {
             onState = { state ->
                 if (state is BleScaleRepository.ScaleState.Failed) {
                     scanning = false
-                    note = describeScaleFailure(state.reason)
+                    note = scaleProblemInArabic(state.reason)
                 }
             },
         )
@@ -159,13 +162,48 @@ fun BleDevicePickerScreen(onDone: () -> Unit = {}) {
                 }
             }
 
+            OutlinedButton(
+                onClick = { BleSessionService.readScaleHistory(context) },
+                modifier = Modifier.fillMaxWidth().testTag("ble-history-button"),
+            ) {
+                Text("اقرأ القياسات المخزنة في الميزان")
+            }
+            Text(
+                "القراءة دي محتاجة الميزان صاحي (حد واقف عليه)، بس مش محتاجة قياس يكتمل: بيلغي استنى الوزن ويسحب الذاكرة على طول.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+
             note?.let { message ->
                 Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ble-note"))
             }
 
+            // فشل الاتصال بالميزان (مصافحة أو قياس) مش بيروح لشاشة تانية، وكان
+            // بيتخزن في الحالة من غير ما حد يعرضه. هنا بيتعرض بالعربي، وبسبب
+            // محدد، بدل ما الشاشة تبان ساكتة والمستخدم يفتكر إن الاتصال شغال.
+            val sessionState by BleSessionService.state.collectAsState()
+            sessionState.scaleProblem?.let { problem ->
+                Text(
+                    "الميزان: ${scaleProblemInArabic(problem)}",
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("ble-scale-problem"),
+                )
+            }
+            // آخر قياس وصل من الميزان، ومعاه النبض اللي الميزان بيقيسه بنفسه وقت
+            // الوزن، عشان الأرقام دي تبقى ظاهرة لحد ما تتسجل في «الجسم».
+            lastScaleReadingLine(sessionState)?.let { line ->
+                Text(line, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("ble-last-reading"))
+            }
+            sessionState.historyReadCount?.let { count ->
+                Text(
+                    if (count == 0) "ذاكرة الميزان: مفيش قياسات متخزنة." else "ذاكرة الميزان: $count قياس اتقروا.",
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("ble-history-result"),
+                )
+            }
+
             Text("الموازين", fontWeight = FontWeight.Bold)
             if (scales.isEmpty()) {
-                Text("لسه مفيش ميزان ظاهر. دوس على الميزان عشان يصحى، وخليه جنب التليفون، وبعدين دوس «دوّر على الأجهزة» تاني.", style = MaterialTheme.typography.bodySmall)
+                Text("لسه مفيش ميزان ظاهر. ميزان هواوي مش بيبان في البحث غير وهو شغال: قف عليه حافي (من غير شراب ومن غير جزمة) وخليه جنب التليفون، وبعدين دوس «دوّر على الأجهزة» تاني. لو واقف عليه والبحث لسه فاضي، اقفل البلوتوث وافتحه وابعت البحث تاني.", style = MaterialTheme.typography.bodySmall)
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 scales.forEach { device ->
@@ -232,12 +270,19 @@ private fun DeviceRow(title: String, subtitle: String, selected: Boolean, tag: S
     }
 }
 
-private fun describeScaleFailure(reason: BleScaleRepository.Failure): String = when (reason) {
-    BleScaleRepository.Failure.MISSING_PERMISSION -> "محتاج إذن البلوتوث عشان يدوّر على الميزان."
-    BleScaleRepository.Failure.BLUETOOTH_OFF -> "البلوتوث مقفول. افتحه وجرب تاني."
-    BleScaleRepository.Failure.UNSUPPORTED -> "التليفون مش قادر يبدأ بحث بلوتوث."
-    BleScaleRepository.Failure.CONNECT_FAILED -> "الاتصال بالميزان فشل. قرّب منه وجرب تاني."
-    BleScaleRepository.Failure.DISCOVERY_FAILED -> "الميزان اتصل بس مفيش خدمات ظاهرة."
+/** آخر قياس من الميزان في سطر واحد، أو null لو لسه مفيش قياس. */
+private fun lastScaleReadingLine(state: BleSessionState): String? {
+    val weight = state.lastWeightKg ?: return null
+    val parts = mutableListOf("وزن ${formatOneDecimal(weight)} كجم")
+    state.lastBodyFatPercent?.let { parts.add("دهون ${formatOneDecimal(it)}%") }
+    state.lastScaleHeartRateBpm?.let { parts.add("نبض $it") }
+    return "آخر قياس من الميزان: " + parts.joinToString("، ")
+}
+
+/** رقم واحد بعد العلامة، بأرقام لاتينية زي باقي التطبيق. */
+private fun formatOneDecimal(value: Double): String {
+    val rounded = kotlin.math.round(value * 10.0).toLong()
+    return "${rounded / 10}.${rounded % 10}"
 }
 
 private fun describeHrFailure(reason: HrBleRepository.Failure): String = when (reason) {
