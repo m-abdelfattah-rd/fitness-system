@@ -1,9 +1,9 @@
-# Copilot instructions, fitness-system
+# Copilot instructions — fitness-system
 
 ## What this is
 An offline-first Android fitness app for one person's phone (Huawei nova 9 SE, EMUI 13 / Android 12, no Google Play Services). Kotlin + Jetpack Compose, package `com.mohammad.sport`, Arabic-first UI, every feature works with the phone offline: food database, calorie engine, weight log, exercise videos, long-term analysis, optional on-device LLM.
 
-## Stack, non-negotiable
+## Stack — non-negotiable
 - Kotlin + Jetpack Compose (Material3), single activity, `minSdk 26`, `compileSdk`/`targetSdk` 34, JDK 17, Gradle 8.9. Read `app/build.gradle.kts`; do not bump SDK levels, the Compose BOM, or Gradle as a side effect of another change.
 - Room 2.6.1 through KSP is the only structured store. A schema change needs a real `Migration` and a migration test. Never use `fallbackToDestructiveMigration`.
 - DataStore (Preferences) for settings and flags. No SharedPreferences.
@@ -24,13 +24,13 @@ An offline-first Android fitness app for one person's phone (Huawei nova 9 SE, E
 - Every claim needs evidence: the CI run number, test counts, a file path, or a screenshot. "Done" without one of those is rejected.
 - A change the user can see also updates the affected `team/` report or adds a `team/log.md` line.
 
-## Skill library, read before you write
+## Skill library — read before you write
 
 Two libraries, same rule: read the matching skill before writing code in its area.
 
-**1. `.github/skills/`, the main library (146 Android skills).** Copilot loads these files automatically. Open [`.github/skills/INDEX.md`](skills/INDEX.md) first: it lists every skill by area (`ui`, `data`, `testing`, `build-release`, `performance`, `accessibility`, `process`, `other`) with the line that says when to read it. Then read `.github/skills/<category>/<name>/SKILL.md` before writing code in that area. Skills marked ⛔ depend on Firebase, Google Play Services, ML Kit or Play Billing: never use them in this project.
+**1. `.github/skills/` — the main library (146 Android skills).** Copilot loads these files automatically. Open [`.github/skills/INDEX.md`](skills/INDEX.md) first: it lists every skill by area (`ui`, `data`, `testing`, `build-release`, `performance`, `accessibility`, `process`, `other`) with the line that says when to read it. Then read `.github/skills/<category>/<name>/SKILL.md` before writing code in that area. Skills marked ⛔ depend on Firebase, Google Play Services, ML Kit or Play Billing: never use them in this project.
 
-**2. `team/skills/`, the earlier collection.** Full documents at `team/skills/<name>/SKILL.md`.
+**2. `team/skills/` — the earlier collection.** Full documents at `team/skills/<name>/SKILL.md`.
 
 | Area | Start with |
 |---|---|
