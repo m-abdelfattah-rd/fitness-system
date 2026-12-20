@@ -284,10 +284,10 @@ internal class ExerciseVideoView(context: Context) : VideoView(context) {
 
 private data class FoodCredit(val name: String, val terms: String, val url: String)
 private val bundledFoodCredits = listOf(
-    FoodCredit("USDA FoodData Central SR Legacy", "بيانات USDA: CC0 1.0.", "https://fdc.nal.usda.gov/download-datasets/"),
-    FoodCredit("Open Food Facts", "قاعدة البيانات: ODbL 1.0. البيانات الفردية: DbCL 1.0.", "https://world.openfoodfacts.org/terms-of-use"),
-    FoodCredit("FAO / USDA Near East Tables", "شروط FAO: استخدام شخصي غير تجاري.", "https://www.fao.org/contact-us/terms/en/"),
-    FoodCredit("UK CoFID 2021", "Open Government Licence (OGL).", "https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid")
+    FoodCredit("USDA FoodData Central SR Legacy", "بيانات \u2066USDA: CC0 1.0\u2069.", "https://fdc.nal.usda.gov/download-datasets/"),
+    FoodCredit("Open Food Facts", "قاعدة البيانات: \u2066ODbL 1.0\u2069. البيانات الفردية: \u2066DbCL 1.0\u2069.", "https://world.openfoodfacts.org/terms-of-use"),
+    FoodCredit("\u2066FAO / USDA Near East Tables\u2069", "شروط \u2066FAO\u2069: استخدام شخصي غير تجاري.", "https://www.fao.org/contact-us/terms/en/"),
+    FoodCredit("\u2066UK CoFID 2021\u2069", "\u2066Open Government Licence (OGL).\u2069", "https://www.gov.uk/government/publications/composition-of-foods-integrated-dataset-cofid")
 )
 
 @Composable
