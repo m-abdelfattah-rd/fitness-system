@@ -18,6 +18,8 @@ import com.mohammad.sport.data.repo.FastSessionUi
 import com.mohammad.sport.data.repo.FastProtocolUi
 import com.mohammad.sport.data.repo.FoodSearchUi
 import com.mohammad.sport.data.repo.RecipeDetailsUi
+import com.mohammad.sport.data.repo.LogServingReason
+import com.mohammad.sport.data.repo.LogServingResult
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
 import com.mohammad.sport.domain.AssistantSnapshot
@@ -273,6 +275,23 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     ): Long =
         repository.saveRecipe(recipe, steps, now)
     suspend fun recipe(id: Long): RecipeDetailsUi? = repository.recipe(id)
+    suspend fun recipes(): List<RecipeDetailsUi> = repository.recipes()
+
+    /** يسجل وجبة من وصفة محفوظة؛ اليوم بيتحدث زي أي وجبة تانية. */
+    suspend fun logRecipeMeal(id: Long, servings: Double, meal: String): LogServingResult {
+        val currentDay = LocalDate.now().toEpochDay()
+        val result = repository.logRecipeMeal(
+            id = id,
+            servings = servings,
+            day = currentDay,
+            meal = meal,
+            loggedAt = System.currentTimeMillis(),
+            mealId = UUID.randomUUID().toString()
+        )
+        if (result is LogServingResult.Logged) today.value = currentDay
+        return result
+    }
+
     suspend fun deleteRecipe(id: Long) = repository.deleteRecipe(id)
     fun waterEntries(date: LocalDate): Flow<List<WaterEntryUi>> = repository.waterEntries(date)
     /** تسجيل تمرين من الشاشة: الشدة والمدة، والتاريخ من اليوم المختار. */

@@ -127,7 +127,16 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
         now: Long = System.currentTimeMillis()
     ): Long =
         recipeRepository.save(recipe, steps, now)
+    suspend fun recipes(): List<RecipeDetailsUi> = recipeRepository.all()
     suspend fun recipe(id: Long): RecipeDetailsUi? = recipeRepository.get(id)
+    suspend fun logRecipeMeal(
+        id: Long,
+        servings: Double,
+        day: Long,
+        meal: String,
+        loggedAt: Long,
+        mealId: String
+    ) = recipeRepository.logServing(id, servings, day, meal, loggedAt, mealId)
     suspend fun deleteRecipe(id: Long) = recipeRepository.delete(id)
     fun waterEntries(date: LocalDate): Flow<List<WaterEntryUi>> = waterRepository.entriesForDate(date)
     suspend fun logWater(amountMl: Int, timestamp: Long, source: String = "quick"): Long =
@@ -307,6 +316,20 @@ data class RecipeDetailsUi(
     val steps: List<String>
 )
 
+/** نتيجة تسجيل حصة من وصفة. الشاشة بتعرض السبب، ومفيش استثناء بيطلع لها من هنا. */
+sealed interface LogServingResult {
+    data class Logged(val mealId: String) : LogServingResult
+    data class Rejected(val reason: LogServingReason) : LogServingResult
+}
+
+/** أسباب رفض تسجيل الحصة — كل واحد له رسالة في الشاشة. */
+enum class LogServingReason {
+    INVALID_INPUT,
+    RECIPE_NOT_FOUND,
+    WEIGHT_UNKNOWN,
+    NUTRITION_UNKNOWN
+}
+
 class RecipeRepository(private val db: AppDb) {
     suspend fun save(
         recipe: Recipe,
@@ -381,6 +404,85 @@ class RecipeRepository(private val db: AppDb) {
             },
             steps = db.recipeDao().steps(id).map { it.text }
         )
+    }
+
+    suspend fun all(): List<RecipeDetailsUi> =
+        db.recipeDao().all().mapNotNull { get(it.id) }
+
+    /**
+     * يسجل حصة من وصفة كوجبة: بياخد لقطة من قيم الوصفة وقت التسجيل، وبيحسب الجرامات
+     * من وزن الحصة. الحصة لازم تكون أكبر من صفر، ووزن الوصفة لازم يكون معروف.
+     */
+    suspend fun logServing(
+        id: Long,
+        servings: Double,
+        day: Long,
+        meal: String,
+        loggedAt: Long,
+        mealId: String
+    ): LogServingResult = db.withTransaction {
+        if (!servings.isFinite() || servings <= 0.0 || loggedAt < 0L ||
+            mealId.isBlank() || meal.isBlank()
+        ) {
+            return@withTransaction LogServingResult.Rejected(LogServingReason.INVALID_INPUT)
+        }
+        val recipe = db.recipeDao().get(id)
+            ?: return@withTransaction LogServingResult.Rejected(LogServingReason.RECIPE_NOT_FOUND)
+        val totalWeight = recipe.totalWeightG
+        if (totalWeight == null || !totalWeight.isFinite() || totalWeight <= 0.0 ||
+            !recipe.servings.isFinite() || recipe.servings <= 0.0
+        ) {
+            return@withTransaction LogServingResult.Rejected(LogServingReason.WEIGHT_UNKNOWN)
+        }
+        val gramsPerServing = totalWeight / recipe.servings
+        if (!gramsPerServing.isFinite() || gramsPerServing <= 0.0) {
+            return@withTransaction LogServingResult.Rejected(LogServingReason.WEIGHT_UNKNOWN)
+        }
+        val kcalPerServing = recipe.kcalPerServing
+        val proteinPerServing = recipe.proteinPerServing
+        val carbsPerServing = recipe.carbsPerServing
+        val fatPerServing = recipe.fatPerServing
+        if (kcalPerServing == null || proteinPerServing == null ||
+            carbsPerServing == null || fatPerServing == null
+        ) {
+            return@withTransaction LogServingResult.Rejected(LogServingReason.NUTRITION_UNKNOWN)
+        }
+        val snapshotId = "recipe-snapshot:$id"
+        db.foodDao().insertIfAbsent(
+            listOf(
+                FoodEntity(
+                    id = snapshotId,
+                    nameAr = recipe.name,
+                    kcal100 = kcalPerServing / gramsPerServing * 100.0,
+                    protein100 = proteinPerServing / gramsPerServing * 100.0,
+                    carbs100 = carbsPerServing / gramsPerServing * 100.0,
+                    fat100 = fatPerServing / gramsPerServing * 100.0,
+                    source = "RECIPE_SNAPSHOT",
+                    kind = "recipe_snapshot",
+                    sourceLabel = "وصفة محفوظة"
+                )
+            )
+        )
+        val grams = gramsPerServing * servings
+        db.mealDao().insert(
+            MealEntryEntity(
+                id = mealId,
+                dateEpochDay = day,
+                meal = meal,
+                foodId = snapshotId,
+                grams = grams,
+                loggedAt = loggedAt,
+                nutritionFoodId = snapshotId,
+                sourceType = "RECIPE",
+                sourceId = id.toString(),
+                quantityG = grams,
+                kcal = kcalPerServing * servings,
+                proteinG = proteinPerServing * servings,
+                carbsG = carbsPerServing * servings,
+                fatG = fatPerServing * servings
+            )
+        )
+        LogServingResult.Logged(mealId)
     }
 
     suspend fun delete(id: Long) = db.recipeDao().delete(id)
