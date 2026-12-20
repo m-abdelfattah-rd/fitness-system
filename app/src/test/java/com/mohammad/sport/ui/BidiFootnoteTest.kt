@@ -90,6 +90,48 @@ class BidiFootnoteTest {
     }
 
     @Test
+    fun arabicCitationKeepsTheArabicDirection() {
+        compose.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                SportTheme {
+                    AddFoodContent(
+                        state = AddFoodState(
+                            query = "خبز",
+                            candidates = listOf(
+                                CandidateUi(
+                                    id = "local:bread",
+                                    name = "خبز بلدي",
+                                    kcal100 = 244,
+                                    sourceLabel = "قاعدة الأكل الأولى"
+                                )
+                            ),
+                            selected = null
+                        ),
+                        onQuery = {},
+                        onPick = {},
+                        onGrams = {},
+                        onMeal = {},
+                        onSave = {},
+                        onBack = {}
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+
+        val layout = laidOut("food-candidate-source-local:bread")
+        assertEquals(
+            "an Arabic source label must stay RTL: forcing LTR left-aligns it inside an RTL card",
+            LayoutDirection.Rtl,
+            layout.layoutInput.layoutDirection
+        )
+        assertTrue(
+            "an Arabic label is isolated with U+2067…U+2069",
+            layout.layoutInput.text.text.startsWith("\u2067") && layout.layoutInput.text.text.endsWith("\u2069")
+        )
+    }
+
+    @Test
     fun candidateCitationLaysOutAsItsOwnLeftToRightRun() {
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
