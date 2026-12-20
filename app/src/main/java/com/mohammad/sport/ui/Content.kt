@@ -105,6 +105,7 @@ fun TodayContent(
     onAddUsual: () -> Unit = {},
     onSaveUsual: (String) -> Unit = {},
     onDelete: (String) -> Unit,
+    onRecipes: () -> Unit = {},
     onWater: () -> Unit = {},
     onFasting: () -> Unit = {}
 ) {
@@ -151,6 +152,9 @@ fun TodayContent(
                         }
                         OutlinedButton(onClick = onFasting, modifier = Modifier.weight(1f).testTag("open-fasting")) {
                             Text("الصيام")
+                        }
+                        OutlinedButton(onClick = onRecipes, modifier = Modifier.weight(1f).testTag("open-recipes")) {
+                            Text("وصفاتي")
                         }
                     }
                 }
