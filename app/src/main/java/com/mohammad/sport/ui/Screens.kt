@@ -297,8 +297,12 @@ private fun AppHome(vm: AppViewModel) {
                 "food" -> AddFoodScreen(vm)
                 "weight" -> WeightScreen(vm, onOpenDevices = { tab = "ble-devices" })
                 "ble-devices" -> BleDevicePickerScreen(onDone = { tab = "weight" })
-                "exercises" -> ExerciseLibraryScreen(onLogWorkout = { tab = "log-workout" })
+                "exercises" -> ExerciseLibraryScreen(
+                    onLogWorkout = { tab = "log-workout" },
+                    onOpenGym = { tab = "gym" }
+                )
                 "log-workout" -> LogWorkoutScreen(vm) { tab = "exercises" }
+                "gym" -> GymWorkoutScreen(vm) { tab = "exercises" }
                 "recipes" -> RecipesScreen(vm) { tab = "today" }
                 "water" -> WaterTrackerScreen(vm) { tab = "today" }
                 "fasting" -> FastingScreen(vm) { tab = "today" }
