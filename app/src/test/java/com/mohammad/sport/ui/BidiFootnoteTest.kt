@@ -63,7 +63,7 @@ class BidiFootnoteTest {
     )
 
     @Test
-    fun goalsFootnoteIsolatesTheModelNameAndDoesNotOrphanTheLastWord() {
+    fun goalsFormulaIsItsOwnLeftToRightRunAndDoesNotOrphanTheLastWord() {
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                 SportTheme { GoalsScreen(state = today()) }
@@ -74,9 +74,20 @@ class BidiFootnoteTest {
         val layout = laidOut("goals-source-footnote")
         val text = layout.layoutInput.text.text
 
+        // الصيغة مش جملة عربية: لازم تتقرأ من الشمال لليمين زي ما مكتوبة، فبدايتها
+        // اللاتينية على الشمال. العزل لوحده كان بيسيبها جزيرة في فقرة RTL فبتطلع مقلوبة.
+        assertEquals(
+            "the formula must resolve to its own LTR run, got \"$text\"",
+            LayoutDirection.Ltr,
+            layout.layoutInput.layoutDirection
+        )
         assertTrue(
-            "the model name must be wrapped in U+2066…U+2069, got: $text",
-            text.contains("\u2066Mifflin-St Jeor\u2069")
+            "the formula must begin with the Latin run, got: $text",
+            text.startsWith("Mifflin-St Jeor")
+        )
+        assertTrue(
+            "the formula must end with the Arabic target word, got: $text",
+            text.trimEnd().endsWith("الهدف.")
         )
 
         val lastLineStart = layout.getLineStart(layout.lineCount - 1)
