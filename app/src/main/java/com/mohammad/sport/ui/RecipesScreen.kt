@@ -359,8 +359,7 @@ fun RecipeManagerContent(
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(recipe.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "الحصة: ${recipe.kcalPerServing?.toInt()?.toArabicIndic() ?: "غير متاح"} سعرة · " +
-                            "${recipe.proteinPerServing?.toInt()?.toArabicIndic() ?: "غير متاح"} جم بروتين",
+                        servingLine(recipe.kcalPerServing, recipe.proteinPerServing),
                         fontSize = 13.sp
                     )
                     Text("المكونات: ${recipe.ingredients.joinToString("، ") { it.name }}", fontSize = 12.sp)
@@ -394,6 +393,12 @@ fun RecipeManagerContent(
     }
 }
 
-private fun Int.toArabicIndic(): String = toString().map { char ->
-    if (char in '0'..'9') ('٠'.code + (char.code - '0'.code)).toChar() else char
-}.joinToString("")
+/**
+ * سطر الحصة في قايمة الوصفات. أرقام غربية زي كل شاشات التطبيق — كان بيطبع مشرقي
+ * هنا وبس، والحصة اللي مش محسوبة بتتكتب "غير متاح" مش صفر.
+ */
+internal fun servingLine(kcalPerServing: Double?, proteinPerServing: Double?): String {
+    val kcal = kcalPerServing?.toInt()?.toString() ?: "غير متاح"
+    val protein = proteinPerServing?.toInt()?.toString() ?: "غير متاح"
+    return "الحصة: $kcal سعرة · $protein جم بروتين"
+}
