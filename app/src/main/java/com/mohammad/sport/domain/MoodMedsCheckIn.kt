@@ -55,8 +55,10 @@ data class DailyCheckIn(
 object CheckInRules {
     /** Accepts Latin/Arabic-Indic digits; returns null instead of guessing. */
     /** مقياس الحالة من ١ لـ٥: نفس قارئ الأرقام المستخدم في باقي التطبيق، وبعدين المدى. */
-    fun parseScale(raw: String?): Int? =
-        parseLocalizedInteger(raw ?: return null)?.takeIf { it in 1..5 }
+    fun parseScale(raw: String?): Int? {
+        val text = raw ?: return null
+        return parseLocalizedInteger(text)?.takeIf { it in 1..5 }
+    }
 
     fun cleanTags(raw: Collection<String>): Set<String> = raw
         .map { it.trim().replace(Regex("\\s+"), " ") }
