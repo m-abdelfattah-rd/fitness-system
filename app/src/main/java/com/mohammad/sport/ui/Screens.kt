@@ -690,14 +690,18 @@ fun BackupScreen(vm: AppViewModel) {
         HuaweiImportScreen(
             onSaveConfirmed = { drafts ->
                 scope.launch {
-                    var saved = 0
-                    var notStored = 0
+                    var weightsSaved = 0
+                    var daysSaved = 0
+                    var unmappable = 0
                     for (draft in drafts) {
-                        val weight = draft.weightKg
                         val day = runCatching { LocalDate.parse(draft.dateIso).toEpochDay() }.getOrNull()
-                        if (weight == null || day == null) {
-                            notStored++
-                        } else {
+                        if (day == null) {
+                            // من غير تاريخ صالح مفيش حاجة تتحط على يوم، فالقراية دي بس هي اللي بتتساب.
+                            unmappable++
+                            continue
+                        }
+                        val weight = draft.weightKg
+                        if (weight != null) {
                             vm.saveWeight(
                                 WeightEntryEntity(
                                     id = UUID.randomUUID().toString(),
@@ -706,14 +710,27 @@ fun BackupScreen(vm: AppViewModel) {
                                     source = "HUAWEI_IMPORT"
                                 )
                             )
-                            saved++
+                            weightsSaved++
                         }
+                        val savedDay = vm.saveImportedWellness(
+                            dateIso = draft.dateIso,
+                            steps = draft.steps,
+                            restingHeartRate = draft.restingHeartRate,
+                            sleepMinutes = draft.sleepMinutes
+                        )
+                        if (savedDay) daysSaved++
                     }
+                    val parts = buildList {
+                        if (weightsSaved > 0) add("وزن $weightsSaved قراءة")
+                        if (daysSaved > 0) add("خطوات/نوم/نبض لـ $daysSaved يوم")
+                    }
+                    val saved = parts.joinToString(" و ")
                     state = BackupState(
-                        if (notStored == 0) {
-                            "اتحفظ وزن $saved قراءة من ملف Huawei."
-                        } else {
-                            "اتحفظ وزن $saved قراءة. $notStored قراءة فيها خطوات/نوم/نبض بس، وتخزينهم لسه مش في التطبيق."
+                        when {
+                            parts.isEmpty() ->
+                                "مفيش حاجة اتحفظت من الملف: كل القرايات من غير تاريخ صالح."
+                            unmappable == 0 -> "اتحفظ من ملف Huawei: $saved."
+                            else -> "اتحفظ من ملف Huawei: $saved. $unmappable قراءة من غير تاريخ صالح اتسابت."
                         }
                     )
                     showHuawei = false
