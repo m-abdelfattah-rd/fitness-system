@@ -167,6 +167,19 @@ class ScreenTourTest {
             awaitTag("exercise-list", 20_000)
         }
 
+        // ---------- 10b. سجل الجيم بالمجموعات ----------
+        screen("gym_session") {
+            awaitTag("exercise-list", 25_000)
+            composeRule.onNodeWithTag("exercise-gym-button").performScrollTo().performClick()
+            awaitTag("gym-start", 25_000)
+            composeRule.onNodeWithText("سجل الجيم").assertIsDisplayed()
+            composeRule.onNodeWithTag("gym-session-name").assertExists()
+            composeRule.onNodeWithTag("gym-start").assertExists()
+            shot("gym-session")
+            composeRule.onNodeWithText("رجوع للتمارين").performClick()
+            awaitTag("exercise-list", 20_000)
+        }
+
         // ---------- 11. الماء ----------
         screen("water") {
             clickTab("اليوم")
@@ -237,16 +250,6 @@ class ScreenTourTest {
             awaitText("النسخ الاحتياطي", 20_000)
         }
 
-        // ---------- 18. جلسة الجيم: الشاشة موجودة في الكود بس مفيش طريق ليها ----------
-        // ActiveWorkoutScreen.kt فيه composable كامل، ومفيش أي فرع في AppHome بيروح له.
-        // الاختبار ده بيثبت الغياب (مش بيفترضه): لو حد وصّلها بكرة، الشرط ده بيفشل
-        // والاختبار بيقول إنها بقت موصولة.
-        unreachable("gym_session", "active-workout-screen") {
-            "الشاشة موجودة في ui/screens/ActiveWorkoutScreen.kt (composable + testTag active-workout-screen) " +
-                "بس AppHome في ui/Screens.kt مفيهوش أي مسار ليها، ومفيش زرار في أي شاشة بيفتحها: " +
-                "مش ظاهرة على أي تاب من التسعة."
-        }
-
         val report = writeReport()
         val failed = results.filterValues { it.startsWith("FAIL") }
         assertTrue(
@@ -266,36 +269,6 @@ class ScreenTourTest {
         } catch (t: Throwable) {
             results[name] = "FAIL ${t.javaClass.simpleName}: ${t.message}"
             note("FAIL $name -> ${t.javaClass.simpleName}: ${t.message}")
-        }
-    }
-
-    private fun unreachable(name: String, tag: String, reason: () -> String) {
-        try {
-            // مش بنفترض الغياب: بنلف على كل التابات التسعة وندوّر على الـtag في كل واحدة.
-            val seenOn = mutableListOf<String>()
-            sweepTabs { tabLabel ->
-                if (composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()) seenOn.add(tabLabel)
-            }
-            assertTrue(
-                "الشاشة '$name' بقت موصولة (لقي $tag في: $seenOn) — حدّث الجولة بدل ما تسجلها غير موصولة",
-                seenOn.isEmpty()
-            )
-            results[name] = "UNREACHABLE ${reason()}"
-            File(artifacts(), "$name-unreachable.txt").writeText(reason())
-            note("UNREACHABLE $name")
-        } catch (t: Throwable) {
-            results[name] = "FAIL ${t.javaClass.simpleName}: ${t.message}"
-            note("FAIL $name -> ${t.javaClass.simpleName}: ${t.message}")
-        }
-    }
-
-    /** بيلف على التابات التسعة كلها وبيشغّل الفحص في كل واحدة. */
-    private fun sweepTabs(check: (String) -> Unit) {
-        for ((label, tag) in TABS) {
-            if (tag != null) composeRule.onNodeWithTag(tag).performClick() else clickTab(label)
-            composeRule.waitForIdle()
-            Thread.sleep(150)
-            check(label)
         }
     }
 
@@ -395,30 +368,3 @@ class ScreenTourTest {
 }
 
 private const val TAG = "SPORT_SCREEN_TOUR"
-
-/** التابات التسعة زي ما هي في AppNavBar: (التسمية، الـtestTag أو null). */
-private val TABS = listOf(
-    "اليوم" to null,
-    "لوحة" to "dashboard-tab",
-    "يوميات" to "diary-tab",
-    "أهداف" to "goals-tab",
-    "أكل" to null,
-    "الجسم" to null,
-    "تمارين" to "exercise-tab",
-    "مساعد" to "assistant-tab",
-    "خيارات" to "settings-tab"
-)
-
-private fun sha256(file: File): String {
-    if (!file.exists()) return "missing:${file.path}"
-    val digest = MessageDigest.getInstance("SHA-256")
-    file.inputStream().use { stream ->
-        val buffer = ByteArray(1 shl 16)
-        while (true) {
-            val read = stream.read(buffer)
-            if (read <= 0) break
-            digest.update(buffer, 0, read)
-        }
-    }
-    return digest.digest().joinToString("") { "%02x".format(it) }
-}
