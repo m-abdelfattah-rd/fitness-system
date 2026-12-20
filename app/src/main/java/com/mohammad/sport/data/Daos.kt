@@ -32,13 +32,6 @@ interface FoodDao {
     @Query("SELECT COUNT(*) FROM food")
     suspend fun count(): Int
 
-    /**
-     * تصحيح قيم صنف. بيغيّر الصف المحلي بس؛ كتالوج الأصول المشترك ما بيتلمسش،
-     * وFoodDatasetUpgrade بيسيب الصف اللي بصمته اتغيّرت بدل ما يكتب فوقه.
-     */
-    @Query("UPDATE food SET kcal100 = :kcal100, protein100 = :protein100, carbs100 = :carbs100, fat100 = :fat100 WHERE id = :id")
-    suspend fun updateNutrition(id: String, kcal100: Double, protein100: Double, carbs100: Double, fat100: Double): Int
-
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<FoodEntity>)
 
@@ -54,8 +47,16 @@ interface MealDao {
     @Query("SELECT * FROM meal_entry WHERE dateEpochDay = :day ORDER BY loggedAt")
     fun flowForDay(day: Long): Flow<List<MealEntryEntity>>
 
+    /** الأيام اللي فيها أكل مسجل، عشان تقويم النشاط. */
+    @Query("SELECT DISTINCT dateEpochDay FROM meal_entry WHERE dateEpochDay BETWEEN :start AND :end")
+    suspend fun daysWithMeals(start: Long, end: Long): List<Long>
+
     @Query("SELECT * FROM meal_entry")
     suspend fun all(): List<MealEntryEntity>
+
+    /** عدد الأيام اللي فيها أكل مسجل — المدخل لشرط العشرة أيام في اقتراح محرك التغذية. */
+    @Query("SELECT COUNT(DISTINCT dateEpochDay) FROM meal_entry")
+    fun flowLoggedDays(): Flow<Int>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(e: MealEntryEntity)
@@ -65,6 +66,10 @@ interface MealDao {
 
     @Query("UPDATE meal_entry SET nutritionFoodId = :archive WHERE nutritionFoodId = :foodId OR (nutritionFoodId IS NULL AND foodId = :foodId)")
     suspend fun pinNutrition(foodId: String, archive: String): Int
+
+    /** تعديل سطر مسجل: الجرامات والوجبة بس؛ القيم الغذائية المثبتة ما تتلمسش. */
+    @Query("UPDATE meal_entry SET grams = :grams, meal = :meal WHERE id = :id")
+    suspend fun updateGramsAndMeal(id: String, grams: Double, meal: String): Int
 
     @Query("DELETE FROM meal_entry WHERE id = :id")
     suspend fun delete(id: String)
@@ -183,6 +188,12 @@ interface WaterDao {
     @Query("SELECT * FROM water_entry WHERE local_date = :localDate ORDER BY ts, id")
     fun flowForDate(localDate: String): Flow<List<WaterEntryEntity>>
 
+    /** الأيام اللي فيها مياه مسجلة. */
+    @Query(
+        "SELECT DISTINCT local_date FROM water_entry WHERE local_date BETWEEN :start AND :end"
+    )
+    suspend fun datesWithEntries(start: String, end: String): List<String>
+
     @Query("SELECT * FROM water_entry WHERE local_date = :localDate ORDER BY ts, id")
     suspend fun entriesForDate(localDate: String): List<WaterEntryEntity>
 
@@ -216,6 +227,12 @@ interface FastSessionDao {
     @Query("SELECT * FROM fast_session WHERE status = 'active' LIMIT 1")
     suspend fun active(): FastSessionEntity?
 
+    /** الأيام اللي فيها صيام مسجل. */
+    @Query(
+        "SELECT DISTINCT local_date FROM fast_session WHERE local_date BETWEEN :start AND :end"
+    )
+    suspend fun datesWithSessions(start: String, end: String): List<String>
+
     @Query("SELECT * FROM fast_session WHERE local_date = :date ORDER BY started_at DESC, id DESC")
     suspend fun forDate(date: String): List<FastSessionEntity>
 
@@ -230,6 +247,13 @@ interface FastSessionDao {
 interface FastDayLogDao {
     @Query("SELECT * FROM fast_day_log WHERE hijri_date = :date")
     suspend fun get(date: String): FastDayLogEntity?
+
+    /** الأيام اللي فيها سجل صيام. */
+    @Query(
+        "SELECT DISTINCT gregorian_date FROM fast_day_log " +
+            "WHERE gregorian_date BETWEEN :start AND :end"
+    )
+    suspend fun datesWithLogs(start: String, end: String): List<String>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(log: FastDayLogEntity)
