@@ -82,6 +82,29 @@ class DailyWellnessMigrationTest {
                 assertTrue(cursor.moveToFirst())
                 assertTrue("القراية اللي مش موجودة تفضل NULL", cursor.isNull(0))
             }
+
+            // جلسة جيم ومجموعة فيها: الجدولين بيتعملوا في نفس الترقية، والقيم بترجع زي ما اتكتبت.
+            sqlite.execSQL(
+                "INSERT INTO gym_sessions (id, name, startedAt, endedAt, status) " +
+                    "VALUES ('s1', 'دفع وظهر', 1000, NULL, 'active')"
+            )
+            sqlite.execSQL(
+                "INSERT INTO gym_session_sets " +
+                    "(id, sessionId, exerciseName, setNumber, reps, weightKg, loggedAt) " +
+                    "VALUES ('set1', 's1', 'بنش برس', 1, 8, 60.5, 1200)"
+            )
+            sqlite.query(
+                "SELECT s.name, s.status, t.exerciseName, t.reps, t.weightKg " +
+                    "FROM gym_sessions s JOIN gym_session_sets t ON t.sessionId = s.id " +
+                    "WHERE s.id = 's1'"
+            ).use { cursor ->
+                assertTrue("الجلسة والمجموعة اتقروا بعد الترقية", cursor.moveToFirst())
+                assertEquals("دفع وظهر", cursor.getString(0))
+                assertEquals("active", cursor.getString(1))
+                assertEquals("بنش برس", cursor.getString(2))
+                assertEquals(8, cursor.getInt(3))
+                assertEquals(60.5, cursor.getDouble(4), 0.001)
+            }
         } finally {
             db.close()
             context.deleteDatabase(TEST_DB)
