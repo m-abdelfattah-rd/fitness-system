@@ -212,14 +212,14 @@ object ScaleEnrolment {
  */
 object HagridModels {
 
+    /**
+     * بس عيلة Scale 3. باقي موازين Hagrid (HONOR Scale 2، LUP-B19، DOBBY-B19،
+     * HAG-B19، Scale 2 Pro) ليها نفس شكل الرسالة بس تخطيط تكوين جسم مختلف،
+     * فتحويلها للمسار ده كان هيخليها تفشل مكان ما كانت شغالة.
+     */
     private val FAMILY = listOf(
         "HAGRID",
         "HUAWEI SCALE 3",
-        "HUAWEI SCALE 2 PRO",
-        "HONOR SCALE 2",
-        "HAG-B19",
-        "LUP-B19",
-        "DOBBY-B19",
     )
 
     fun isHagrid(name: String?): Boolean {
