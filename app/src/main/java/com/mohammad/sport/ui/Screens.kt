@@ -261,6 +261,7 @@ private fun AppHome(vm: AppViewModel) {
             when (tab) {
                 "today" -> TodayScreen(
                     vm,
+                    onRecipes = { tab = "recipes" },
                     onWater = { tab = "water" },
                     onFasting = { tab = "fasting" }
                 )
@@ -296,6 +297,7 @@ private fun AppHome(vm: AppViewModel) {
                 "weight" -> WeightScreen(vm)
                 "exercises" -> ExerciseLibraryScreen(onLogWorkout = { tab = "log-workout" })
                 "log-workout" -> LogWorkoutScreen(vm) { tab = "exercises" }
+                "recipes" -> RecipesScreen(vm) { tab = "today" }
                 "water" -> WaterTrackerScreen(vm) { tab = "today" }
                 "fasting" -> FastingScreen(vm) { tab = "today" }
                 "assistant" -> {
@@ -404,6 +406,7 @@ fun OnboardingForm(onStart: (OnboardingInput) -> Unit) {
 @Composable
 fun TodayScreen(
     vm: AppViewModel,
+    onRecipes: () -> Unit = {},
     onWater: () -> Unit = {},
     onFasting: () -> Unit = {}
 ) {
@@ -468,6 +471,7 @@ fun TodayScreen(
         onAddUsual = vm::addUsualMeal,
         onSaveUsual = { vm.rememberUsualMeal(day, it) },
         onDelete = vm::deleteMeal,
+        onRecipes = onRecipes,
         onWater = onWater,
         onFasting = onFasting
     )
