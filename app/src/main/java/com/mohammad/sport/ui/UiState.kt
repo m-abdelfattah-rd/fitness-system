@@ -70,8 +70,24 @@ data class SelectedFoodUi(
     val valueKind: String? = null,
     val sourceLabel: String? = null,
     val sourceNote: String? = null,
-    val exactKcal100: Double = kcal100.toDouble()
+    val exactKcal100: Double = kcal100.toDouble(),
+    /** الماكروز لكل 100 جم، عشان محرر تصحيح القيم يفتح على القيم الحالية مش على صفر. */
+    val protein100: Double = 0.0,
+    val carbs100: Double = 0.0,
+    val fat100: Double = 0.0
 )
+
+data class FoodNutritionInput(
+    val kcal100: Double,
+    val protein100: Double,
+    val carbs100: Double,
+    val fat100: Double
+)
+
+sealed interface FoodNutritionValidation {
+    data class Valid(val values: FoodNutritionInput) : FoodNutritionValidation
+    data class Invalid(val message: String) : FoodNutritionValidation
+}
 
 data class AddFoodState(
     val query: String,

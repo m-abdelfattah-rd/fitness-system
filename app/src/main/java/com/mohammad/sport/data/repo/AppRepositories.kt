@@ -97,6 +97,29 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
         require(grams.isFinite() && grams > 0.0) { "grams must be a finite positive number" }
         return db.mealDao().updateGramsAndMeal(id, grams, meal) == 1
     }
+
+    /**
+     * "عدّل القيم، ونسختي تفضل": بيكتب قيم المستخدم على صف الصنف المحلي.
+     * الكتالوج المشترك في الأصول ما بيتلمسش، والوجبات المسجلة بتحتفظ بلقطة
+     * القيم القديمة (nutritionFoodId)، فالماضي ما بيتغيّرش.
+     */
+    suspend fun updateFoodNutrition(
+        id: String,
+        kcal100: Double,
+        protein100: Double,
+        carbs100: Double,
+        fat100: Double
+    ): Boolean {
+        require(kcal100.isFinite() && kcal100 > 0.0 && kcal100 <= 900.0) {
+            "kcal per 100 g must be between 0 and 900"
+        }
+        for (macro in listOf(protein100, carbs100, fat100)) {
+            require(macro.isFinite() && macro >= 0.0 && macro <= 100.0) {
+                "each macro must be between 0 and 100 g per 100 g"
+            }
+        }
+        return db.foodDao().updateNutrition(id, kcal100, protein100, carbs100, fat100) == 1
+    }
     suspend fun saveWeight(entry: WeightEntryEntity) = db.weightDao().insert(entry)
     suspend fun usualMealCount(): Int = usualMeals.count()
     suspend fun rememberUsualMeal(day: Long, meal: String): Int = usualMeals.saveFrom(day, meal)

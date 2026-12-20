@@ -32,6 +32,13 @@ interface FoodDao {
     @Query("SELECT COUNT(*) FROM food")
     suspend fun count(): Int
 
+    /**
+     * تصحيح قيم صنف. بيغيّر الصف المحلي بس؛ كتالوج الأصول المشترك ما بيتلمسش،
+     * وFoodDatasetUpgrade بيسيب الصف اللي بصمته اتغيّرت بدل ما يكتب فوقه.
+     */
+    @Query("UPDATE food SET kcal100 = :kcal100, protein100 = :protein100, carbs100 = :carbs100, fat100 = :fat100 WHERE id = :id")
+    suspend fun updateNutrition(id: String, kcal100: Double, protein100: Double, carbs100: Double, fat100: Double): Int
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(items: List<FoodEntity>)
 
