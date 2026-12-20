@@ -7,6 +7,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.PrimaryKey
 import androidx.room.Query
+import kotlinx.coroutines.flow.Flow
 
 /**
  * يوم واحد من قرايات الساعة أو من استيراد Huawei: خطوات، نبض راحة، ودقايق نوم.
@@ -32,6 +33,14 @@ interface DailyWellnessDao {
 
     @Query("SELECT * FROM daily_wellness WHERE localDate = :date LIMIT 1")
     suspend fun byDate(date: String): DailyWellnessEntity?
+
+    /** قراية اليوم كـFlow، عشان الشاشة تتحدث لوحدها. */
+    @Query("SELECT * FROM daily_wellness WHERE localDate = :date LIMIT 1")
+    fun flowForDate(date: String): Flow<DailyWellnessEntity?>
+
+    /** قرايات مدى من التواريخ، لبناء تقويم الشهر مرة واحدة. */
+    @Query("SELECT * FROM daily_wellness WHERE localDate BETWEEN :start AND :end")
+    suspend fun forRange(start: String, end: String): List<DailyWellnessEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entry: DailyWellnessEntity)
