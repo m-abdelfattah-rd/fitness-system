@@ -249,6 +249,15 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     fun dailyWellness(date: LocalDate): Flow<DailyWellnessEntity?> =
         dailyWellnessRepository.forDate(date)
 
+    /** قراية مستوردة من Huawei: خطوات/نبض/نوم على يومها، بنفس صف daily_wellness. */
+    suspend fun saveImportedWellness(
+        dateIso: String,
+        steps: Int?,
+        restingHeartRate: Int?,
+        sleepMinutes: Int?,
+        updatedAt: Long = System.currentTimeMillis()
+    ): Boolean = dailyWellnessRepository.saveImportedReading(dateIso, steps, restingHeartRate, sleepMinutes, updatedAt)
+
     suspend fun recordSleep(
         date: LocalDate,
         minutes: Int,
