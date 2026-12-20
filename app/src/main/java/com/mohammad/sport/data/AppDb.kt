@@ -47,7 +47,9 @@ const val APP_DB_SCHEMA_VERSION = 5
         com.mohammad.sport.data.entity.FastingEntity::class,
         com.mohammad.sport.data.entity.FastingPrefsEntity::class,
         com.mohammad.sport.data.entity.GoalsEntity::class,
-        com.mohammad.sport.data.entity.DailyWellnessEntity::class
+        com.mohammad.sport.data.entity.DailyWellnessEntity::class,
+        com.mohammad.sport.data.entity.GymSessionEntity::class,
+        com.mohammad.sport.data.entity.GymSessionSetEntity::class
     ],
     version = APP_DB_SCHEMA_VERSION,
     exportSchema = true
@@ -582,6 +584,29 @@ abstract class AppDb : RoomDatabase() {
                 db.execSQL(
                     "CREATE UNIQUE INDEX IF NOT EXISTS `index_daily_wellness_localDate` " +
                         "ON `daily_wellness` (`localDate`)"
+                )
+                // جلسات الجيم: جدولين جداد في نفس الترقية بدل ترقية تانية بعد كام ساعة.
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `gym_sessions` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `startedAt` INTEGER NOT NULL,
+                        `endedAt` INTEGER,
+                        `status` TEXT NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `gym_session_sets` (
+                        `id` TEXT NOT NULL,
+                        `sessionId` TEXT NOT NULL,
+                        `exerciseName` TEXT NOT NULL,
+                        `setNumber` INTEGER NOT NULL,
+                        `reps` INTEGER NOT NULL,
+                        `weightKg` REAL NOT NULL,
+                        `loggedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )"""
                 )
             }
         }
