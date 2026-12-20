@@ -26,6 +26,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,7 +55,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun ExerciseLibraryScreen(onLogWorkout: () -> Unit = {}) {
+internal fun ExerciseLibraryScreen(
+    onLogWorkout: () -> Unit = {},
+    onOpenGym: () -> Unit = {}
+) {
     val context = LocalContext.current.applicationContext
     val load by produceState<Result<OfflineExerciseCatalog>?>(null, context) {
         value = withContext(Dispatchers.IO) {
@@ -75,7 +79,7 @@ internal fun ExerciseLibraryScreen(onLogWorkout: () -> Unit = {}) {
         result.isFailure -> Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
             Text("مش قادر أفتح مكتبة التمارين المرفقة.", color = MaterialTheme.colorScheme.error)
         }
-        else -> ExerciseLibraryContent(result.getOrThrow(), onLogWorkout)
+        else -> ExerciseLibraryContent(result.getOrThrow(), onLogWorkout, onOpenGym)
     }
 }
 
@@ -84,7 +88,11 @@ internal fun visibleExerciseCategories(categories: Map<String, String>, filter: 
     if (filter == null) categories.toList() else categories.toList().filter { it.first == filter }
 
 @Composable
-internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog, onLogWorkout: () -> Unit = {}) {
+internal fun ExerciseLibraryContent(
+    catalog: OfflineExerciseCatalog,
+    onLogWorkout: () -> Unit = {},
+    onOpenGym: () -> Unit = {}
+) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var showCredits by rememberSaveable { mutableStateOf(false) }
     // فلتر مجموعة العضلات: null يعني الكل. الشاشة القديمة كانت فيها الشرايط دي،
@@ -110,6 +118,9 @@ internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog, onLogWorkou
                 }
                 Button(onClick = onLogWorkout, modifier = Modifier.testTag("exercise-log-button")) {
                     Text("سجّل تمرين")
+                }
+                OutlinedButton(onClick = onOpenGym, modifier = Modifier.testTag("exercise-gym-button")) {
+                    Text("سجل الجيم بالمجموعات")
                 }
             }
             item(key = "group-filter") {
