@@ -19,7 +19,9 @@ data class MealRowUi(
     val name: String,
     val grams: Int,
     val mealLabel: String,
-    val kcal: Int
+    val kcal: Int,
+    /** مفتاح الوجبة زي ما هو في قاعدة البيانات (BREAKFAST/LUNCH/DINNER/SNACK)، للتعديل مش للعرض. */
+    val mealKey: String = ""
 )
 
 data class TodayState(
@@ -40,7 +42,13 @@ data class TodayState(
     val usualMealNote: String? = null,
     val usualMealOptions: List<Pair<String, String>> = emptyList(),
     /** اللي اتحرق بالتمرين النهارده؛ صفر يعني مفيش تمرين مسجل أو الوزن مش متسجل. */
-    val burnedKcal: Int = 0
+    val burnedKcal: Int = 0,
+    /** اقتراح محرك التغذية الأسبوعي بسعرات/يوم؛ صفر يعني مفيش اقتراح (بيانات مش كفاية أو الوزن ثابت). */
+    val weeklyAdjustmentKcal: Int = 0,
+    /** ميل الوزن أسبوعيًا اللي الاقتراح اتحسب منه؛ null يعني مفيش قياسات كفاية. */
+    val weightTrendKgPerWeek: Double? = null,
+    /** عدد الأيام اللي فيها أكل مسجل — شرط المحرك إنه يبقى 10 على الأقل. */
+    val loggedDays: Int = 0
 )
 
 data class CandidateUi(
@@ -62,24 +70,8 @@ data class SelectedFoodUi(
     val valueKind: String? = null,
     val sourceLabel: String? = null,
     val sourceNote: String? = null,
-    val exactKcal100: Double = kcal100.toDouble(),
-    /** الماكروز لكل 100 جم، عشان محرر تصحيح القيم يفتح على القيم الحالية مش على صفر. */
-    val protein100: Double = 0.0,
-    val carbs100: Double = 0.0,
-    val fat100: Double = 0.0
+    val exactKcal100: Double = kcal100.toDouble()
 )
-
-data class FoodNutritionInput(
-    val kcal100: Double,
-    val protein100: Double,
-    val carbs100: Double,
-    val fat100: Double
-)
-
-sealed interface FoodNutritionValidation {
-    data class Valid(val values: FoodNutritionInput) : FoodNutritionValidation
-    data class Invalid(val message: String) : FoodNutritionValidation
-}
 
 data class AddFoodState(
     val query: String,
