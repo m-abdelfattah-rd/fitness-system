@@ -329,6 +329,12 @@ class HagridWireTest {
         assertTrue(HagridModels.isHagrid("HUAWEI Scale 3 Pro-977"))
         assertTrue(HagridModels.isHagrid("HUAWEI Scale 3-abc"))
         assertFalse(HagridModels.isHagrid("MI Scale 2"))
+        // موازين Hagrid التانية ليها تخطيط تكوين جسم مختلف: لازم تفضل على
+        // المسار القياسي بدل ما تتحوّل لمسار Scale 3 وتفشل.
+        assertFalse(HagridModels.isHagrid("HONOR Scale 2"))
+        assertFalse(HagridModels.isHagrid("HUAWEI Scale 2 Pro"))
+        assertFalse(HagridModels.isHagrid("LUP-B19"))
+        assertFalse(HagridModels.isHagrid("DOBBY-B19"))
         assertFalse(HagridModels.isHagrid(null))
         assertFalse(HagridModels.isHagrid(""))
     }
