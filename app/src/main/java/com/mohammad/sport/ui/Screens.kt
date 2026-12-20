@@ -39,6 +39,7 @@ import com.mohammad.sport.data.MealTimes
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.AutoBackup
 import com.mohammad.sport.domain.FoodParser
+import com.mohammad.sport.domain.Nutrition
 import com.mohammad.sport.domain.parseLocalizedDecimal
 import com.mohammad.sport.domain.parseLocalizedInteger
 import kotlinx.coroutines.CancellationException
@@ -95,6 +96,7 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
     val weights by vm.weights.collectAsStateWithLifecycle()
     val day by vm.todayEpochDay.collectAsStateWithLifecycle()
     val burned by vm.burnedTodayKcal.collectAsStateWithLifecycle()
+    val loggedDays by vm.loggedDays.collectAsStateWithLifecycle()
 
     val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return null
     val weight = weights.firstOrNull()?.weightKg ?: return null
@@ -115,6 +117,10 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
         carbs += f.carbs100 * factor
         fat += f.fat100 * factor
     }
+
+    // اقتراح محرك التغذية الأسبوعي: ميل الوزن من القياسات + عدد الأيام المسجلة.
+    val trend = Nutrition.weightTrendKgPerWeek(weights.map { it.dateEpochDay to it.weightKg })
+    val adjustment = Nutrition.weeklyAdjustmentKcal(trend, loggedDays)
 
     return TodayState(
         dateLabel = LocalDate.ofEpochDay(day).toString(),
@@ -138,7 +144,10 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
                 mealKey = e.meal
             )
         },
-        currentWeightKg = weight
+        currentWeightKg = weight,
+        weeklyAdjustmentKcal = adjustment,
+        weightTrendKgPerWeek = trend,
+        loggedDays = loggedDays
     )
 }
 
@@ -265,6 +274,7 @@ private fun AppHome(vm: AppViewModel) {
                 "today" -> TodayScreen(
                     vm,
                     onRecipes = { tab = "recipes" },
+                    onProgress = { tab = "progress" },
                     onWater = { tab = "water" },
                     onFasting = { tab = "fasting" }
                 )
@@ -306,6 +316,7 @@ private fun AppHome(vm: AppViewModel) {
                 "log-workout" -> LogWorkoutScreen(vm) { tab = "exercises" }
                 "gym" -> GymWorkoutScreen(vm) { tab = "exercises" }
                 "recipes" -> RecipesScreen(vm) { tab = "today" }
+                "progress" -> ProgressScreen(vm)
                 "water" -> WaterTrackerScreen(vm) { tab = "today" }
                 "fasting" -> FastingScreen(vm) { tab = "today" }
                 "assistant" -> {
@@ -415,6 +426,7 @@ fun OnboardingForm(onStart: (OnboardingInput) -> Unit) {
 fun TodayScreen(
     vm: AppViewModel,
     onRecipes: () -> Unit = {},
+    onProgress: () -> Unit = {},
     onWater: () -> Unit = {},
     onFasting: () -> Unit = {}
 ) {
@@ -481,6 +493,7 @@ fun TodayScreen(
         onSaveUsual = { vm.rememberUsualMeal(day, it) },
         onDelete = vm::deleteMeal,
         onRecipes = onRecipes,
+        onProgress = onProgress,
         onWater = onWater,
         onFasting = onFasting
     )
@@ -602,8 +615,7 @@ fun WeightScreen(vm: AppViewModel, onOpenDevices: () -> Unit = {}) {
         bmr = bmr,
         note = note,
         history = weights.take(10).map { w ->
-            LocalDate.ofEpochDay(w.dateEpochDay).toString() + " · " + w.weightKg + " كجم · دهون " +
-                (w.bodyFatPct ?: "-") + "% · " + w.source
+            weightHistoryLine(w.dateEpochDay, w.weightKg, w.bodyFatPct, w.source)
         }
     )
 
