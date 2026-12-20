@@ -78,6 +78,8 @@ abstract class AppDb : RoomDatabase() {
     abstract fun swarmFoodEntryDao(): com.mohammad.sport.data.entity.FoodEntryDao
     abstract fun workoutDao(): com.mohammad.sport.data.entity.WorkoutDao
     abstract fun dailyWellnessDao(): com.mohammad.sport.data.entity.DailyWellnessDao
+    abstract fun gymSessionDao(): com.mohammad.sport.data.entity.GymSessionDao
+    abstract fun gymSessionSetDao(): com.mohammad.sport.data.entity.GymSessionSetDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
