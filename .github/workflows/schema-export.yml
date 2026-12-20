@@ -1,0 +1,91 @@
+name: schema-export
+
+# أداة مرة واحدة: بتولّد مخطط Room من الكود وترفعه على برانش schema-export،
+# عشان 5.json يبقى متاح بالرابط المباشر من غير توكن. مش بتتعدّل ولا بتتشغّل لوحدها:
+# workflow_dispatch بس. الكتابة على الريبو محصورة في الجوب التاني لوحده.
+on:
+  workflow_dispatch:
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        run: |
+          set -e
+          SDK="$HOME/android-sdk"
+          export ANDROID_USER_HOME="$RUNNER_TEMP/schema-android"
+          mkdir -p "$ANDROID_USER_HOME"
+          printf 'ANDROID_USER_HOME=%s\n' "$ANDROID_USER_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$SDK/cmdline-tools"
+          cd "$SDK/cmdline-tools"
+          curl --fail --show-error --silent --location --retry 3 --retry-all-errors -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q cmdtools.zip
+          mv cmdline-tools latest 2>/dev/null || true
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          test -s "$SDK/platforms/android-34/android.jar"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      # KSP بيكتب مخطط Room في app/schemas حسب room.schemaLocation في build.gradle.kts.
+      # لو الـtask مانتجش 5.json، بنبني الـAPK كامل كخطة تانية قبل ما نقرر إن مفيش ملف.
+      - name: Generate the Room schema
+        run: |
+          set -euo pipefail
+          gradle :app:kspDebugKotlin --no-daemon --stacktrace
+          if [ ! -s app/schemas/com.mohammad.sport.data.AppDb/5.json ]; then
+            echo "kspDebugKotlin did not write 5.json, building the debug APK"
+            gradle :app:assembleDebug --no-daemon --stacktrace
+          fi
+          ls -l app/schemas/com.mohammad.sport.data.AppDb/
+          test -s app/schemas/com.mohammad.sport.data.AppDb/5.json
+          sha256sum app/schemas/com.mohammad.sport.data.AppDb/*.json
+
+      - name: Upload the schema folder
+        uses: actions/upload-artifact@v4
+        with:
+          name: room-schemas-export
+          path: app/schemas/**
+          if-no-files-found: error
+
+  publish:
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: room-schemas-export
+          path: schemas
+
+      - name: Commit the schemas to the schema-export branch
+        run: |
+          set -euo pipefail
+          ls -l schemas/com.mohammad.sport.data.AppDb/
+          cd schemas
+          git init -q
+          git checkout -q -b schema-export
+          git add -A
+          git -c user.name="schema-export" -c user.email="schema-export@users.noreply.github.com" \
+            commit -q -m "chore(schema): exported Room schema from run ${{ github.run_id }}"
+          git push -q --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" schema-export
+          echo "pushed to branch schema-export"
