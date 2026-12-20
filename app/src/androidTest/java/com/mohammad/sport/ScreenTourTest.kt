@@ -3,6 +3,8 @@ package com.mohammad.sport
 import android.graphics.Bitmap
 import android.os.Build
 import android.util.Log
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -220,12 +222,58 @@ class ScreenTourTest {
             shot("settings")
         }
 
+        // ---------- 15b. سويتش الأسماء العربية: بنقيس إن القائمة نفسها بتتغير ----------
+        // مفتاح بيتحفظ في DataStore مش دليل: الدليل إن البحث في «أكل» بيرجع الاسم التاني.
+        screen("settings_arabic_names_switch") {
+            composeRule.onNodeWithTag("settings-arabic-names-switch").assertIsDisplayed()
+            awaitToggle("settings-arabic-names-switch", on = true)
+            composeRule.onNodeWithTag("settings-arabic-names-switch").performClick()
+            awaitToggle("settings-arabic-names-switch", on = false)
+
+            // الاسم الإنجليزي المفروض يظهر في البحث لما السويتش مقفول.
+            clickTab("أكل")
+            awaitTag("food-query")
+            composeRule.onNodeWithTag("food-query").performTextInput("طعمية")
+            awaitTag("food-candidate-eg:taameya-fried", 20_000)
+            composeRule.onNodeWithText("Egyptian fava bean taameya, deep-fried").assertExists()
+            composeRule.onNodeWithText("طعمية مصرية مقلية (فول)").assertDoesNotExist()
+            shot("add-food-english-names")
+
+            // ونرجّعه تاني ونتأكد إن العربي رجع.
+            composeRule.onNodeWithTag("settings-tab").performClick()
+            awaitTag("settings-screen")
+            awaitToggle("settings-arabic-names-switch", on = false)
+            composeRule.onNodeWithTag("settings-arabic-names-switch").performClick()
+            awaitToggle("settings-arabic-names-switch", on = true)
+
+            clickTab("أكل")
+            awaitTag("food-query")
+            composeRule.onNodeWithTag("food-query").performTextInput("طعمية")
+            awaitTag("food-candidate-eg:taameya-fried", 20_000)
+            composeRule.onNodeWithText("طعمية مصرية مقلية (فول)").assertExists()
+            composeRule.onNodeWithText("Egyptian fava bean taameya, deep-fried").assertDoesNotExist()
+            shot("add-food-arabic-names")
+
+            composeRule.onNodeWithTag("settings-tab").performClick()
+            awaitTag("settings-screen")
+        }
+
         // ---------- 16. النسخ الاحتياطي (من الإعدادات زي المستخدم) ----------
         screen("backup") {
             composeRule.onNodeWithTag("settings-export").performScrollTo().performClick()
             awaitText("النسخ الاحتياطي")
             composeRule.onNodeWithText("تصدير نسخة").assertIsDisplayed()
             shot("backup")
+        }
+
+        // ---------- 16b. صف الاستيراد في الإعدادات ----------
+        screen("settings_import_opens_backup") {
+            composeRule.onNodeWithTag("settings-tab").performClick()
+            awaitTag("settings-screen")
+            composeRule.onNodeWithTag("settings-import").performScrollTo().performClick()
+            awaitText("النسخ الاحتياطي")
+            composeRule.onNodeWithText("استيراد نسخة").assertIsDisplayed()
+            shot("settings-import-backup")
         }
 
         // ---------- 17. استيراد Huawei Health (من النسخ الاحتياطي) ----------
@@ -279,6 +327,15 @@ class ScreenTourTest {
 
     private fun awaitTag(tag: String, timeoutMs: Long = 25_000) {
         composeRule.waitUntil(timeoutMs) { exists(tag) }
+    }
+
+    /** بيستنى لحد ما السويتش يبقى على الحالة المطلوبة (الكتابة في DataStore مش فورية). */
+    private fun awaitToggle(tag: String, on: Boolean, timeoutMs: Long = 10_000) {
+        composeRule.waitUntil(timeoutMs) {
+            val node = composeRule.onAllNodesWithTag(tag).fetchSemanticsNodes().firstOrNull() ?: return@waitUntil false
+            val state = node.config.getOrNull(SemanticsProperties.ToggleableState)
+            if (on) state == ToggleableState.On else state == ToggleableState.Off
+        }
     }
 
     /** اليوم اتعرض فعلًا: العنوان جوه المحتوى + تسمية التاب. */
