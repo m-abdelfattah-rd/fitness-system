@@ -19,7 +19,9 @@ data class MealRowUi(
     val name: String,
     val grams: Int,
     val mealLabel: String,
-    val kcal: Int
+    val kcal: Int,
+    /** مفتاح الوجبة زي ما هو في قاعدة البيانات (BREAKFAST/LUNCH/DINNER/SNACK)، للتعديل مش للعرض. */
+    val mealKey: String = ""
 )
 
 data class TodayState(
