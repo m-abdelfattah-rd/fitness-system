@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- الشبكة: البحث في الأكل (Open Food Facts) وكوبري الموديل على اللابتوب (لسه مش مبني).
+         كل اتصال لازم يمر من domain/NetworkGate.kt و data/HttpUrlTransport.kt، وNetworkPolicyTest
+         بيفشل لو ملف تاني فتح اتصال. القرار في #125. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- ساعة اليد: نبض القلب على خدمة GATT القياسية 0x180D. المستخدم بيشغّل بث النبض من الساعة. -->

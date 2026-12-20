@@ -6,6 +6,7 @@ Short version:
 - Kotlin + Compose, offline-first: no network is required for core features (videos, logging, totals). No Google Play Services, no Firebase, no ML Kit. The `INTERNET` permission **is** declared in the manifest and is reserved for the laptop LLM bridge (not built yet); what may use the network, and how that list stays closed, is decided in #125.
 - Room (KSP) for data, DataStore for settings, framework `VideoView` for exercise videos (never Media3), LiteRT-LM for on-device LLM, Glance for widgets, Roborazzi for screenshots.
 - Arabic first, RTL correct, Eastern-Arabic digits accepted, no silent defaults.
+- Network: `INTERNET` is declared for two callers only, the Open Food Facts search and the laptop LLM bridge (not built yet). Every outbound call goes through `data/HttpUrlTransport.kt` after `domain/NetworkGate.kt` allows it, and `NetworkPolicyTest` fails the build if any other file opens a connection. Adding a caller means changing that test on purpose and naming the caller here. Decision: #125.
 - Never push to `main`: branch, pull request, CI green on the merge result, then merge.
 - Every claim carries evidence: CI run number, test counts, file path, or screenshot.
 - Forbidden: money, ads, subscriptions, mandatory accounts, copied GPL/AGPL code.
