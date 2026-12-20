@@ -1,6 +1,8 @@
 package com.mohammad.sport.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,11 +44,15 @@ fun GoalsScreen(
     modifier: Modifier = Modifier
 ) {
     Column(
+        // الشاشة دي مش بتسكرول من قبل، وكانت بتطلع أطول من المساحة المتاحة بعد ما
+        // الفوتر بقى سطرين، فآخر سطر بيتقطع عند شريط التنقل. السكرول بيضمن إن كل حاجة
+        // توصل، والمسافات الأضيق (8 بدل 12) بتخلي الفوتر كامل يبان من غير سكرول.
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp)
             .testTag("goals-screen"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text(
             text = "أهداف اليوم",
