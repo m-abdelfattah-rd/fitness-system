@@ -94,8 +94,12 @@ fun GoalsScreen(
         WeeklyCoachCard(state)
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "الأرقام دي جاية من محرك السعرات: Mifflin-St Jeor + معامل النشاط + الهدف.",
-            style = MaterialTheme.typography.bodySmall
+            // Bidi: "Mifflin-St Jeor" لاتيني جوه جملة عربية، فبيتحط بين U+2066…U+2069
+            // عشان ترتيب علامات + اللي حواليه يفضل صح. والسطر بيتقسم عند النقطتين
+            // بقصد، عشان ما يطلعش سطر تاني فيه كلمة واحدة لوحدها زي "الهدف.".
+            text = "الأرقام دي جاية من محرك السعرات:\n\u2066Mifflin-St Jeor\u2069 + معامل النشاط + الهدف.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.testTag("goals-source-footnote")
         )
         Text(
             text = "الهدف بيعدّل نفسه باقتراح أسبوعي بحواجز ±200 سعرة.",
