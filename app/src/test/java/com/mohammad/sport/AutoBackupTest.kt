@@ -24,7 +24,7 @@ import java.time.ZoneId
  * بآخر ثمانية، والسطر في شاشة النسخ بيقول الحقيقة بأرقام غربية.
  */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [34])
 class AutoBackupTest {
 
     private val context: Context = ApplicationProvider.getApplicationContext()
