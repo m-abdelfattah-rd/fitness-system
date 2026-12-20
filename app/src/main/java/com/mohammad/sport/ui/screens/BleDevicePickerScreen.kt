@@ -9,16 +9,15 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -123,78 +122,81 @@ fun BleDevicePickerScreen(onDone: () -> Unit = {}) {
 
     LaunchedEffect(Unit) { requestPermissionsThenScan() }
 
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text("الميزان والساعة", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(
-            "اختار ميزانك وساعتك مرة واحدة. الاختيار بيتحفظ على التليفون، والاتصال بيشتغل من غير حساب ولا إنترنت.",
-            style = MaterialTheme.typography.bodyMedium,
-        )
+    Column(Modifier.fillMaxSize()) {
+        // المحتوى بيتزحلق، وزرار الحفظ ثابت تحت عشان ما يطلعش بره الشاشة على تليفون صغير.
+        Column(
+            modifier = Modifier.fillMaxWidth().weight(1f).padding(16.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("الميزان والساعة", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(
+                "اختار ميزانك وساعتك مرة واحدة. الاختيار بيتحفظ على التليفون، والاتصال بيشتغل من غير حساب ولا إنترنت.",
+                style = MaterialTheme.typography.bodyMedium,
+            )
 
-        Card(colors = CardDefaults.cardColors()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("قبل ما تختار الساعة", fontWeight = FontWeight.Bold)
-                Text("الساعة مش بتبعت النبض غير لما تشغّل HR Data Broadcasts من إعداداتها: الإعدادات ← الصحة ← معدل النبض ← بث البيانات. لو مش شغال، التطبيق هيبان متصل من غير نبض.")
-                Text("Huawei مش بتشارك الخطوات ولا النوم على البلوتوث، فالخطوات والنوم مش هيجوا من الساعة. اللي هيجي هو النبض بس.")
+            Card(colors = CardDefaults.cardColors()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("قبل ما تختار الساعة", fontWeight = FontWeight.Bold)
+                    Text("الساعة مش بتبعت النبض غير لما تشغّل HR Data Broadcasts من إعداداتها: الإعدادات ← الصحة ← معدل النبض ← بث البيانات. لو مش شغال، التطبيق هيبان متصل من غير نبض.")
+                    Text("Huawei مش بتشارك الخطوات ولا النوم على البلوتوث، فالخطوات والنوم مش هيجوا من الساعة. اللي هيجي هو النبض بس.")
+                }
+            }
+
+            Card(colors = CardDefaults.cardColors()) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("بعد ما تحفظ", fontWeight = FontWeight.Bold)
+                    Text("التطبيق بيفضل متصل في الخلفية، وفيه إشعار ظاهر طول ما الاتصال شغال. الإشعار ده مش زينة: من غيره أندرويد بيقفل البلوتوث لما التطبيق يروح للخلفية.")
+                    Text("أي وزن جديد يجي من الميزان بيتسجل لوحده في «الجسم» بمصدر BLE_SCALE، والقياس اللي بيتكرر مش بيتسجل تاني. النبض بيتعرض وقت الاتصال بس، ومش بيتسجل.")
+                }
+            }
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { requestPermissionsThenScan() }, modifier = Modifier.testTag("ble-scan-button")) {
+                    Text(if (scanning) "بيدور تاني" else "دوّر على الأجهزة")
+                }
+                OutlinedButton(onClick = { BleSessionService.stop(context) }, modifier = Modifier.testTag("ble-stop-button")) {
+                    Text("اقفل الاتصال")
+                }
+            }
+
+            note?.let { message ->
+                Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ble-note"))
+            }
+
+            Text("الموازين", fontWeight = FontWeight.Bold)
+            if (scales.isEmpty()) {
+                Text("لسه مفيش ميزان ظاهر. دوس على الميزان عشان يصحى، وخليه جنب التليفون، وبعدين دوس «دوّر على الأجهزة» تاني.", style = MaterialTheme.typography.bodySmall)
+            }
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                scales.forEach { device ->
+                    DeviceRow(
+                        title = device.name ?: "ميزان بدون اسم",
+                        subtitle = device.address,
+                        selected = chosenScale?.address == device.address,
+                        tag = "ble-scale-${device.address}",
+                        onClick = { chosenScale = device },
+                    )
+                }
+            }
+
+            Text("الساعات", fontWeight = FontWeight.Bold)
+            if (watches.isEmpty()) {
+                Text("لسه مفيش ساعة ظاهرة. اتأكد إن البلوتوث شغال، وإن الساعة على إيدك ومش متوصلة بتطبيق تاني في نفس الوقت.", style = MaterialTheme.typography.bodySmall)
+            }
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                watches.forEach { device ->
+                    DeviceRow(
+                        title = device.name ?: "ساعة بدون اسم",
+                        subtitle = device.address,
+                        selected = chosenWatch?.address == device.address,
+                        tag = "ble-watch-${device.address}",
+                        onClick = { chosenWatch = device },
+                    )
+                }
             }
         }
 
-        Card(colors = CardDefaults.cardColors()) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("بعد ما تحفظ", fontWeight = FontWeight.Bold)
-                Text("التطبيق بيفضل متصل في الخلفية، وفيه إشعار ظاهر طول ما الاتصال شغال. الإشعار ده مش زينة: من غيره أندرويد بيقفل البلوتوث لما التطبيق يروح للخلفية.")
-                Text("أي وزن جديد يجي من الميزان بيتسجل لوحده في «الجسم» بمصدر BLE_SCALE، والقياس اللي بيتكرر مش بيتسجل تاني. النبض بيتعرض وقت الاتصال بس، ومش بيتسجل.")
-            }
-        }
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { requestPermissionsThenScan() }, modifier = Modifier.testTag("ble-scan-button")) {
-                Text(if (scanning) "بيدور تاني" else "دوّر على الأجهزة")
-            }
-            OutlinedButton(onClick = { BleSessionService.stop(context) }, modifier = Modifier.testTag("ble-stop-button")) {
-                Text("اقفل الاتصال")
-            }
-        }
-
-        note?.let { message ->
-            Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ble-note"))
-        }
-
-        Text("الموازين", fontWeight = FontWeight.Bold)
-        if (scales.isEmpty()) {
-            Text("لسه مفيش ميزان ظاهر. دوس على الميزان عشان يصحى، وخليه جنب التليفون، وبعدين دوس «دوّر على الأجهزة» تاني.", style = MaterialTheme.typography.bodySmall)
-        }
-        LazyColumn(Modifier.fillMaxWidth().height(160.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(scales, key = { it.address }) { device ->
-                DeviceRow(
-                    title = device.name ?: "ميزان بدون اسم",
-                    subtitle = device.address,
-                    selected = chosenScale?.address == device.address,
-                    tag = "ble-scale-${device.address}",
-                    onClick = { chosenScale = device },
-                )
-            }
-        }
-
-        Text("الساعات", fontWeight = FontWeight.Bold)
-        if (watches.isEmpty()) {
-            Text("لسه مفيش ساعة ظاهرة. اتأكد إن البلوتوث شغال، وإن الساعة على إيدك ومش متوصلة بتطبيق تاني في نفس الوقت.", style = MaterialTheme.typography.bodySmall)
-        }
-        LazyColumn(Modifier.fillMaxWidth().height(160.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            items(watches, key = { it.address }) { device ->
-                DeviceRow(
-                    title = device.name ?: "ساعة بدون اسم",
-                    subtitle = device.address,
-                    selected = chosenWatch?.address == device.address,
-                    tag = "ble-watch-${device.address}",
-                    onClick = { chosenWatch = device },
-                )
-            }
-        }
-
-        Spacer(Modifier.height(4.dp))
+        HorizontalDivider()
         Button(
             enabled = chosenScale != null || chosenWatch != null,
             onClick = {
@@ -207,7 +209,7 @@ fun BleDevicePickerScreen(onDone: () -> Unit = {}) {
                     onDone()
                 }
             },
-            modifier = Modifier.fillMaxWidth().testTag("ble-save-button"),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp).testTag("ble-save-button"),
         ) {
             Text("احفظ وابدأ الاتصال")
         }
