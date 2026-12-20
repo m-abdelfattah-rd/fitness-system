@@ -38,6 +38,7 @@ import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.MealTimes
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.domain.FoodParser
+import com.mohammad.sport.domain.Nutrition
 import com.mohammad.sport.domain.parseLocalizedDecimal
 import com.mohammad.sport.domain.parseLocalizedInteger
 import kotlinx.coroutines.CancellationException
@@ -94,6 +95,7 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
     val weights by vm.weights.collectAsStateWithLifecycle()
     val day by vm.todayEpochDay.collectAsStateWithLifecycle()
     val burned by vm.burnedTodayKcal.collectAsStateWithLifecycle()
+    val loggedDays by vm.loggedDays.collectAsStateWithLifecycle()
 
     val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return null
     val weight = weights.firstOrNull()?.weightKg ?: return null
@@ -114,6 +116,10 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
         carbs += f.carbs100 * factor
         fat += f.fat100 * factor
     }
+
+    // اقتراح محرك التغذية الأسبوعي: ميل الوزن من القياسات + عدد الأيام المسجلة.
+    val trend = Nutrition.weightTrendKgPerWeek(weights.map { it.dateEpochDay to it.weightKg })
+    val adjustment = Nutrition.weeklyAdjustmentKcal(trend, loggedDays)
 
     return TodayState(
         dateLabel = LocalDate.ofEpochDay(day).toString(),
@@ -137,7 +143,10 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
                 mealKey = e.meal
             )
         },
-        currentWeightKg = weight
+        currentWeightKg = weight,
+        weeklyAdjustmentKcal = adjustment,
+        weightTrendKgPerWeek = trend,
+        loggedDays = loggedDays
     )
 }
 
