@@ -23,6 +23,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -168,6 +169,18 @@ fun BleDevicePickerScreen(onDone: () -> Unit = {}) {
 
             note?.let { message ->
                 Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ble-note"))
+            }
+
+            // فشل الاتصال بالميزان (مصافحة أو قياس) مش بيروح لشاشة تانية، وكان
+            // بيتخزن في الحالة من غير ما حد يعرضه. هنا بيتعرض بالعربي، وبسبب
+            // محدد، بدل ما الشاشة تبان ساكتة والمستخدم يفتكر إن الاتصال شغال.
+            val sessionState by BleSessionService.state.collectAsState()
+            sessionState.scaleProblem?.let { problem ->
+                Text(
+                    "الميزان: ${describeScaleFailure(problem)}",
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("ble-scale-problem"),
+                )
             }
 
             Text("الموازين", fontWeight = FontWeight.Bold)
