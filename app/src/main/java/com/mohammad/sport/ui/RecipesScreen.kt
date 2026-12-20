@@ -359,8 +359,8 @@ fun RecipeManagerContent(
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(recipe.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "الحصة: ${recipe.kcalPerServing?.toInt()?.toArabicIndic() ?: "غير متاح"} سعرة · " +
-                            "${recipe.proteinPerServing?.toInt()?.toArabicIndic() ?: "غير متاح"} جم بروتين",
+                        "الحصة: ${recipe.kcalPerServing?.toInt() ?: "غير متاح"} سعرة · " +
+                            "${recipe.proteinPerServing?.toInt() ?: "غير متاح"} جم بروتين",
                         fontSize = 13.sp
                     )
                     Text("المكونات: ${recipe.ingredients.joinToString("، ") { it.name }}", fontSize = 12.sp)
@@ -394,6 +394,3 @@ fun RecipeManagerContent(
     }
 }
 
-private fun Int.toArabicIndic(): String = toString().map { char ->
-    if (char in '0'..'9') ('٠'.code + (char.code - '0'.code)).toChar() else char
-}.joinToString("")
