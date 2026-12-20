@@ -13,7 +13,9 @@ import com.mohammad.sport.data.Seed
 import com.mohammad.sport.data.AppSettings
 import com.mohammad.sport.data.SettingsStore
 import com.mohammad.sport.data.WeightEntryEntity
+import com.mohammad.sport.data.repo.ActivityDayUi
 import com.mohammad.sport.data.repo.AppRepository
+import com.mohammad.sport.data.entity.DailyWellnessEntity
 import com.mohammad.sport.data.repo.FastSessionUi
 import com.mohammad.sport.data.repo.FastProtocolUi
 import com.mohammad.sport.data.repo.FoodSearchUi
@@ -47,6 +49,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.Year
 import java.util.UUID
 
@@ -72,6 +75,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     val usualMealNote = usualNote.asStateFlow()
 
     private val today = MutableStateFlow(LocalDate.now().toEpochDay())
+
+    /** اليوم المختار في شاشة التقدم، وقرايته، وتقويم الشهر. */
+    private val activityDate = MutableStateFlow(LocalDate.now())
+    val selectedActivityDate: StateFlow<LocalDate> = activityDate.asStateFlow()
+    val selectedDailyWellness: StateFlow<DailyWellnessEntity?> = activityDate
+        .flatMapLatest { repository.dailyWellness(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    private val activityDaysState = MutableStateFlow<List<ActivityDayUi>>(emptyList())
+    val activityDays: StateFlow<List<ActivityDayUi>> = activityDaysState.asStateFlow()
+    private val activityNoteState = MutableStateFlow<String?>(null)
+    val activityNote: StateFlow<String?> = activityNoteState.asStateFlow()
     val todayEpochDay: StateFlow<Long> = today.asStateFlow()
 
     val meals: StateFlow<List<MealEntryEntity>> = today
@@ -83,6 +97,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     val weights: StateFlow<List<WeightEntryEntity>> =
         repository.weights.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** عدد الأيام اللي فيها أكل مسجل؛ بيغذي اقتراح محرك التغذية الأسبوعي. */
+    val loggedDays: StateFlow<Int> =
+        repository.loggedDays().stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     /** حرق التمرين للنهارده من الـrepository؛ صفر لو مفيش تمرين أو الوزن مش متسجل. */
     val burnedTodayKcal: StateFlow<Int> = today
@@ -174,17 +192,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repository.deleteMeal(id) }
     }
 
-    /** تصحيح قيم صنف من الكتالوج: بيتكتب على صف الصنف، والكتالوج المشترك ما بيتلمسش. */
-    fun updateFoodNutrition(id: String, values: FoodNutritionInput) {
-        viewModelScope.launch {
-            repository.updateFoodNutrition(
-                id = id,
-                kcal100 = values.kcal100,
-                protein100 = values.protein100,
-                carbs100 = values.carbs100,
-                fat100 = values.fat100
-            )
-        }
+    /** تعديل سطر مسجل من اليوميات: وزن جديد و/أو وجبة تانية. */
+    fun updateMeal(id: String, grams: Double, meal: String) {
+        viewModelScope.launch { repository.updateMeal(id, grams, meal) }
     }
 
     suspend fun saveWeight(entry: WeightEntryEntity) {
@@ -366,4 +376,31 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         repository.startFast(protocolId, startedAt, expectedEnd, date)
     suspend fun finishFast(id: Long, endedAt: Long, reason: String? = null) =
         repository.finishFast(id, endedAt, reason)
+
+    /** اختيار يوم من تقويم الشهر الحالي بس، ومش في المستقبل. */
+    fun selectActivityDate(date: LocalDate) {
+        if (date <= LocalDate.now() && YearMonth.from(date) == YearMonth.from(LocalDate.now())) {
+            activityDate.value = date
+            activityNoteState.value = null
+        }
+    }
+
+    suspend fun recordSleep(date: LocalDate, minutes: Int) {
+        repository.recordSleep(date, minutes)
+        activityNoteState.value = "اتسجل وقت النوم لليوم المختار."
+        refreshActivityCalendar()
+    }
+
+    private fun refreshActivityCalendar() {
+        val today = LocalDate.now()
+        viewModelScope.launch {
+            try {
+                activityDaysState.value = repository.activityCalendar(YearMonth.from(today), today)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                activityNoteState.value = "تعذّر تحميل تقويم النشاط."
+            }
+        }
+    }
 }
