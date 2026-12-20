@@ -35,7 +35,7 @@ import com.mohammad.sport.ui.ChoiceRow
 import com.mohammad.sport.ui.MEAL_OPTIONS
 import com.mohammad.sport.ui.MealRowUi
 import com.mohammad.sport.ui.TodayState
-import com.mohammad.sport.ui.readGramsOrNull
+import com.mohammad.sport.ui.toDoubleOrNullAr
 
 /**
  * DiaryScreen — بورته من SparkyFitnessMobile/src/screens/DiaryScreen.tsx
@@ -206,7 +206,7 @@ private fun MealRowEditor(
     }
     var gramsText by remember(row.id) { mutableStateOf(row.grams.toString()) }
     var mealKey by remember(row.id) { mutableStateOf(startMeal) }
-    val grams = readGramsOrNull(gramsText)
+    val grams = gramsText.toDoubleOrNullAr()
     val valid = grams != null && grams > 0.0
     Column(
         modifier = Modifier.fillMaxWidth().testTag("diary-edit-${row.id}"),
