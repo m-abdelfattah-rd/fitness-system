@@ -368,3 +368,17 @@ class ScreenTourTest {
 }
 
 private const val TAG = "SPORT_SCREEN_TOUR"
+
+private fun sha256(file: File): String {
+    if (!file.exists()) return "missing:${file.path}"
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { stream ->
+        val buffer = ByteArray(1 shl 16)
+        while (true) {
+            val read = stream.read(buffer)
+            if (read <= 0) break
+            digest.update(buffer, 0, read)
+        }
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+}
