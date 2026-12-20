@@ -107,6 +107,7 @@ fun TodayContent(
     onSaveUsual: (String) -> Unit = {},
     onDelete: (String) -> Unit,
     onRecipes: () -> Unit = {},
+    onProgress: () -> Unit = {},
     onWater: () -> Unit = {},
     onFasting: () -> Unit = {}
 ) {
@@ -158,6 +159,10 @@ fun TodayContent(
                             Text("وصفاتي")
                         }
                     }
+                    OutlinedButton(
+                        onClick = onProgress,
+                        modifier = Modifier.fillMaxWidth().testTag("open-progress")
+                    ) { Text("النوم والتقدم") }
                 }
             }
         }
@@ -306,7 +311,7 @@ fun AddFoodContent(
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(c.name, fontWeight = FontWeight.Medium)
-                                Text(foodNumber(c.exactKcal100) + " سعرة / 100 جم", style = MaterialTheme.typography.bodySmall)
+                                Text(foodNumber(c.exactKcal100) + " سعرة لكل 100 جم", style = MaterialTheme.typography.bodySmall)
                                 c.sourceLabel?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
                             }
                             Text(c.exactGrams?.let { foodNumber(it) + " جم" } ?: "الوزن غير محدد", style = MaterialTheme.typography.bodySmall)
@@ -318,7 +323,7 @@ fun AddFoodContent(
             Card(Modifier.fillMaxWidth().weight(1f, fill = false).testTag("food-confirm-surface")) {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(selected.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(foodNumber(selected.exactKcal100) + " سعرة / 100 جم", style = MaterialTheme.typography.bodySmall)
+                    Text(foodNumber(selected.exactKcal100) + " سعرة لكل 100 جم", style = MaterialTheme.typography.bodySmall)
                     selected.valueKind?.let { kind ->
                         AssistChip(
                             onClick = { noteExpanded = !noteExpanded },
@@ -326,9 +331,9 @@ fun AddFoodContent(
                             modifier = Modifier.testTag("food-value-type")
                         )
                     }
-                    selected.sourceLabel?.let { Text("المصدر: $it", style = MaterialTheme.typography.labelSmall) }
+                    selected.sourceLabel?.let { Text("المصدر: \u2066$it\u2069", style = MaterialTheme.typography.labelSmall) }
                     if (selected.sourceNote?.contains("FAO", ignoreCase = true) == true || selected.sourceLabel?.contains("FAO", ignoreCase = true) == true) {
-                        Text("ترخيص FAO: استخدام غير تجاري", style = MaterialTheme.typography.labelSmall)
+                        Text("ترخيص \u2066FAO\u2069: استخدام غير تجاري", style = MaterialTheme.typography.labelSmall)
                     }
                     if (noteExpanded) selected.sourceNote?.let {
                         Text(it, style = MaterialTheme.typography.labelSmall, modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState()).testTag("food-source-note"))
@@ -369,13 +374,13 @@ fun WeightContent(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Text("الجسم والوزن", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("الوزن من الميزان، وباقي الأرقام من تقرير Huawei Health. كل رقم بيتأكد قبل الحفظ.", style = MaterialTheme.typography.bodySmall)
+        Text("الوزن من الميزان، وباقي الأرقام من تقرير \u2066Huawei Health\u2069. كل رقم بيتأكد قبل الحفظ.", style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(state.weight, onWeight, label = { Text("الوزن كجم") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.fat, onFat, label = { Text("نسبة الدهون %") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.muscle, onMuscle, label = { Text("العضلات %") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.water, onWater, label = { Text("المياه %") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.fat, onFat, label = { Text("نسبة الدهون (٪)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.muscle, onMuscle, label = { Text("العضلات (٪)") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.water, onWater, label = { Text("المياه (٪)") }, modifier = Modifier.fillMaxWidth())
         OutlinedTextField(state.bone, onBone, label = { Text("العظم كجم") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.bmr, onBmr, label = { Text("BMR من التقرير") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.bmr, onBmr, label = { Text("\u2066BMR\u2069 من التقرير") }, modifier = Modifier.fillMaxWidth())
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onPickImage) { Text("صورة تقرير هواوي") }
             Button(onClick = onSave) { Text("تأكيد وحفظ") }
@@ -403,7 +408,7 @@ fun BackupContent(
         Button(onClick = onExport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("تصدير نسخة") }
         Button(onClick = onImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("استيراد نسخة") }
         OutlinedButton(onClick = onHuaweiImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
-            Text("استيراد Huawei Health")
+            Text("استيراد \u2066Huawei Health\u2069")
         }
         Text(
             text = AutoBackup.describeLastRun(lastAutoBackupAt),
