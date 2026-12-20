@@ -23,8 +23,10 @@ data class DayAchievements(
 object Creatine {
     /** User sets their own dose explicitly; returns null for invalid input instead of inventing one. */
     /** جرعة الكرياتين: نفس قارئ الأرقام المستخدم في باقي التطبيق، وبعدين حد الجرعة. */
-    fun validateGrams(raw: String?): Double? =
-        parseLocalizedDecimal(raw ?: return null)?.takeIf { it > 0.0 && it <= 30.0 }
+    fun validateGrams(raw: String?): Double? {
+        val text = raw ?: return null
+        return parseLocalizedDecimal(text)?.takeIf { it > 0.0 && it <= 30.0 }
+    }
 
     fun currentStreak(days: Map<LocalDate, DayAchievements>, today: LocalDate): Int {
         var streak = 0
