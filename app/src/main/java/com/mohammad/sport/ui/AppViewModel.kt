@@ -210,6 +210,22 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** حفظ صنف يدوي جديد، والمعرّف الراجع بيحدده في نفس الشاشة لتسجيل الوجبة. */
+    fun createManualFood(input: ManualFoodInput, onCreated: (String) -> Unit) {
+        viewModelScope.launch {
+            val food = repository.createManualFood(
+                nameAr = input.nameAr,
+                kcal100 = input.values.kcal100,
+                protein100 = input.values.protein100,
+                carbs100 = input.values.carbs100,
+                fat100 = input.values.fat100,
+                defaultPortionGrams = input.defaultPortionGrams,
+                portionLabel = input.portionLabel
+            )
+            onCreated(food.id)
+        }
+    }
+
     suspend fun saveWeight(entry: WeightEntryEntity) {
         repository.saveWeight(entry)
     }

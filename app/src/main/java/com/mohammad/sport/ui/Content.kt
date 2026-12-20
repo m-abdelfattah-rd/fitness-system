@@ -267,10 +267,12 @@ fun AddFoodContent(
     onMeal: (String) -> Unit,
     onSave: () -> Unit,
     onBack: () -> Unit,
-    onSaveValues: (FoodNutritionInput) -> Unit = {}
+    onSaveValues: (FoodNutritionInput) -> Unit = {},
+    onCreateManual: (ManualFoodInput) -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
     var reviewExpanded by remember { mutableStateOf(false) }
+    var creatingManual by remember { mutableStateOf(false) }
     var noteExpanded by remember(state.selected?.name, state.selected?.sourceLabel) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text("إضافة أكل", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -294,6 +296,22 @@ fun AddFoodContent(
             modifier = Modifier.fillMaxWidth().testTag("food-query")
         )
         val selected = state.selected
+        if (selected == null && !creatingManual) {
+            OutlinedButton(
+                onClick = { creatingManual = true },
+                modifier = Modifier.fillMaxWidth().testTag("food-new-manual")
+            ) { Text("صنف جديد") }
+        }
+        if (selected == null && creatingManual) {
+            ManualFoodForm(
+                initialName = state.query,
+                onCancel = { creatingManual = false },
+                onSave = { input ->
+                    creatingManual = false
+                    onCreateManual(input)
+                }
+            )
+        }
         if (selected == null) {
             LazyColumn(
                 modifier = Modifier.testTag("food-search-surface"),
@@ -455,6 +473,56 @@ private fun FoodValuesEditor(
             ) {
                 Text("احفظ التصحيح")
             }
+            TextButton(onClick = onCancel) { Text("إلغاء") }
+        }
+    }
+}
+
+/** فورم صنف جديد: اسم وقيم لكل 100 جم وحصة اختيارية، والحفظ مقفول وسبب الرفض مكتوب. */
+@Composable
+private fun ManualFoodForm(
+    initialName: String,
+    onCancel: () -> Unit,
+    onSave: (ManualFoodInput) -> Unit
+) {
+    var name by remember { mutableStateOf(initialName) }
+    var kcal by remember { mutableStateOf("") }
+    var protein by remember { mutableStateOf("") }
+    var carbs by remember { mutableStateOf("") }
+    var fat by remember { mutableStateOf("") }
+    var portionGrams by remember { mutableStateOf("") }
+    var portionLabel by remember { mutableStateOf("") }
+    val validation = validateManualFood(name, kcal, protein, carbs, fat, portionGrams, portionLabel)
+    Column(
+        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("manual-food-form"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text("صنف جديد", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        OutlinedTextField(name, { name = it }, label = { Text("اسم الصنف") },
+            modifier = Modifier.fillMaxWidth().testTag("manual-food-name"))
+        Text("القيم لكل 100 جم", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+        OutlinedTextField(kcal, { kcal = it }, label = { Text("سعرات") },
+            modifier = Modifier.fillMaxWidth().testTag("manual-food-kcal"))
+        OutlinedTextField(protein, { protein = it }, label = { Text("بروتين (جم)") },
+            modifier = Modifier.fillMaxWidth().testTag("manual-food-protein"))
+        OutlinedTextField(carbs, { carbs = it }, label = { Text("كارب (جم)") },
+            modifier = Modifier.fillMaxWidth().testTag("manual-food-carbs"))
+        OutlinedTextField(fat, { fat = it }, label = { Text("دهون (جم)") },
+            modifier = Modifier.fillMaxWidth().testTag("manual-food-fat"))
+        OutlinedTextField(portionGrams, { portionGrams = it }, label = { Text("وزن الحصة بالجرام (اختياري)") },
+            modifier = Modifier.fillMaxWidth().testTag("manual-food-portion-grams"))
+        OutlinedTextField(portionLabel, { portionLabel = it }, label = { Text("اسم الحصة (اختياري)") },
+            modifier = Modifier.fillMaxWidth().testTag("manual-food-portion-label"))
+        if (validation is ManualFoodValidation.Invalid) {
+            Text(validation.message, color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("manual-food-error"))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { (validation as? ManualFoodValidation.Valid)?.let { onSave(it.input) } },
+                enabled = validation is ManualFoodValidation.Valid,
+                modifier = Modifier.testTag("manual-food-save")
+            ) { Text("احفظ الصنف") }
             TextButton(onClick = onCancel) { Text("إلغاء") }
         }
     }
