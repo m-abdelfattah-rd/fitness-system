@@ -505,8 +505,8 @@ fun AddFoodForm(
     datasetError: String? = null,
     showArabicNames: Boolean = true,
     suggestedMeal: () -> String = { MealTimes.suggest() },
-    onSaveFood: (FoodEntity, Double, String) -> Unit,
-    onSaveNutrition: (String, FoodNutritionInput) -> Unit = { _, _ -> }
+    onSaveNutrition: (String, FoodNutritionInput) -> Unit = { _, _ -> },
+    onSaveFood: (FoodEntity, Double, String) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedFoodId by rememberSaveable { mutableStateOf<String?>(null) }
