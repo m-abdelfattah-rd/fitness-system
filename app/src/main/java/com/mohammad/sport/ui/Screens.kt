@@ -729,8 +729,8 @@ fun BackupScreen(vm: AppViewModel) {
                         when {
                             parts.isEmpty() ->
                                 "مفيش حاجة اتحفظت من الملف: كل القرايات من غير تاريخ صالح."
-                            unmappable == 0 -> "اتحفظ من ملف Huawei: $saved."
-                            else -> "اتحفظ من ملف Huawei: $saved. $unmappable قراءة من غير تاريخ صالح اتسابت."
+                            unmappable == 0 -> "اتحفظ من ملف \u2066Huawei\u2069: $saved."
+                            else -> "اتحفظ من ملف \u2066Huawei\u2069: $saved. $unmappable قراءة من غير تاريخ صالح اتسابت."
                         }
                     )
                     showHuawei = false
