@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.repo.RecipeDetailsUi
+import com.mohammad.sport.data.repo.LogServingReason
+import com.mohammad.sport.data.repo.LogServingResult
 import com.mohammad.sport.domain.Recipe
 import com.mohammad.sport.domain.RecipeIngredient
 import com.mohammad.sport.domain.RecipeNutritionPer100g
@@ -181,9 +183,25 @@ fun RecipesScreen(vm: AppViewModel, onBack: () -> Unit) {
                     error = "اكتب عدد الحصص اللي هتسجلها."
                 else -> scope.launch {
                     try {
-                        vm.logRecipeMeal(id, servingsValue, mealType)
-                        message = "الوصفة اتسجلت في يومك من بيانات المكونات المحفوظة."
-                        error = null
+                        when (val result = vm.logRecipeMeal(id, servingsValue, mealType)) {
+                            is LogServingResult.Logged -> {
+                                message = "الوصفة اتسجلت في يومك من بيانات المكونات المحفوظة."
+                                error = null
+                            }
+                            is LogServingResult.Rejected -> {
+                                message = null
+                                error = when (result.reason) {
+                                    LogServingReason.RECIPE_NOT_FOUND ->
+                                        "الوصفة مش موجودة. حدّث القائمة وجرب تاني."
+                                    LogServingReason.WEIGHT_UNKNOWN ->
+                                        "وزن الوصفة مش معروف، فمش هنقدر نحسب الحصة."
+                                    LogServingReason.NUTRITION_UNKNOWN ->
+                                        "قيم الوصفة ناقصة، فمش هنقدر نسجلها."
+                                    LogServingReason.INVALID_INPUT ->
+                                        "اكتب عدد الحصص اللي هتسجلها."
+                                }
+                            }
+                        }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
