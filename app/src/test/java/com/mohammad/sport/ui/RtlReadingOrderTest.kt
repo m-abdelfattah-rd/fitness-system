@@ -131,3 +131,4 @@ class RtlReadingOrderTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/render-93-set-line.png")
     }
 }
+// CI retrigger: emulator device-proof flake on run 50676484581 (unit tests green).
