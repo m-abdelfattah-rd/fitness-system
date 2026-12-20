@@ -525,7 +525,7 @@ fun AddFoodForm(
     datasetError: String? = null,
     showArabicNames: Boolean = true,
     suggestedMeal: () -> String = { MealTimes.suggest() },
-    onSaveNutrition: (String, FoodNutritionInput) -> Unit = { _, _ -> },
+    onSaveNutrition: (String, FoodNutritionInput, (String?) -> Unit) -> Unit = { _, _, _ -> },
     onSaveFood: (FoodEntity, Double, String) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -587,7 +587,15 @@ fun AddFoodForm(
             }
         },
         onBack = { selectedFoodId = null },
-        onSaveValues = { values -> selectedFoodId?.let { onSaveNutrition(it, values) } }
+        onSaveValues = { values ->
+            selectedFoodId?.let { id ->
+                // التصحيح ممكن يعمل نسخة USER_COPY بمعرّف جديد (#202):
+                // حدّث الاختيار عليها عشان الوجبة تتسجل بالقيم المصححة.
+                onSaveNutrition(id, values) { newId ->
+                    if (newId != null) selectedFoodId = newId
+                }
+            }
+        }
     )
 }
 

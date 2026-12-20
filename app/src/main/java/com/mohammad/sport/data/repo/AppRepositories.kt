@@ -106,6 +106,9 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
      * بالأصل (copyOfId)، والأصل يفضل زي ما هو بالحرف. تعديل النسخة نفسها أو
      * صنف يدوي بيحدّث الصف نفسه. الوجبات المسجلة بتحتفظ بلقطة قيمها
      * (nutritionFoodId)، فالماضي ما بيتغيّرش.
+     * بيرجع معرّف الصف اللي المفروض يُستخدم بعد التصحيح (النسخة أو نفس
+     * المعرّف لليدوي/النسخة)، أو null لو الصنف مش موجود — عشان الفورم
+     * يسجّل الوجبة بالقيم المصححة مش بالأصل القديم.
      */
     suspend fun updateFoodNutrition(
         id: String,
@@ -113,7 +116,7 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
         protein100: Double,
         carbs100: Double,
         fat100: Double
-    ): Boolean {
+    ): String? {
         require(kcal100.isFinite() && kcal100 > 0.0 && kcal100 <= 900.0) {
             "kcal per 100 g must be between 0 and 900"
         }
@@ -132,10 +135,10 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
                     kcal100 = kcal100, protein100 = protein100,
                     carbs100 = carbs100, fat100 = fat100
                 )))
-                return true
+                return existing.id
             }
-            val mapped = barcodeRepository.find(id.removePrefix("off:")) ?: return false
-            if (mapped.id != id) return false
+            val mapped = barcodeRepository.find(id.removePrefix("off:")) ?: return null
+            if (mapped.id != id) return null
             val copy = FoodEntity(
                 id = "user-copy:$id",
                 nameAr = mapped.nameAr,
@@ -152,10 +155,10 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
                 copyOfId = id
             )
             dao.insertAll(listOf(copy))
-            return true
+            return copy.id
         }
         if (row.source == USER_COPY_SOURCE || row.source == "MANUAL") {
-            return dao.updateNutrition(id, kcal100, protein100, carbs100, fat100) == 1
+            return if (dao.updateNutrition(id, kcal100, protein100, carbs100, fat100) == 1) id else null
         }
         // كتالوج/مصدر خارجي: ممنوع تعديل الأصل؛ نسخة واحدة ثابتة المعرّف لكل أصل.
         val existing = dao.userCopyOf(id)
@@ -171,7 +174,7 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
             fat100 = fat100
         )
         dao.insertAll(listOf(copy))
-        return true
+        return copy.id
     }
     suspend fun saveWeight(entry: WeightEntryEntity) = db.weightDao().insert(entry)
     suspend fun usualMealCount(): Int = usualMeals.count()

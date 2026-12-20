@@ -71,9 +71,9 @@ class UserCopy202Test {
         val original = catalogFood()
         db.foodDao().insertAll(listOf(original))
 
-        assertTrue(repository.updateFoodNutrition(original.id, 180.0, 12.0, 18.0, 4.0))
+        assertEquals("user-copy:${original.id}", repository.updateFoodNutrition(original.id, 180.0, 12.0, 18.0, 4.0))
         // تعديل تاني لنفس الأصل يحدّث نفس النسخة، مش يعمل نسخة تانية.
-        assertTrue(repository.updateFoodNutrition(original.id, 175.0, 12.0, 18.0, 4.0))
+        assertEquals("user-copy:${original.id}", repository.updateFoodNutrition(original.id, 175.0, 12.0, 18.0, 4.0))
 
         assertEquals("الأصل زي ما هو بالحرف", original, db.foodDao().getById(original.id))
         val copies = db.foodDao().all().filter { it.source == USER_COPY_SOURCE }
@@ -92,7 +92,7 @@ class UserCopy202Test {
     fun datasetUpgradeAndRoomMigrationKeepTheUserCopy() = runBlocking {
         val original = catalogFood()
         FoodDatasetUpgrade.install(db, emptyList(), FoodCatalog("v1", listOf(original)))
-        assertTrue(repository.updateFoodNutrition(original.id, 180.0, 12.0, 18.0, 4.0))
+        assertEquals("user-copy:${original.id}", repository.updateFoodNutrition(original.id, 180.0, 12.0, 18.0, 4.0))
         val copyBefore = db.foodDao().userCopyOf(original.id)
         assertNotNull(copyBefore)
 
@@ -146,7 +146,7 @@ class UserCopy202Test {
         assertEquals(231.5, barcodes.find("12345670")?.kcal100 ?: 0.0, 0.0)
 
         // تعديل قيم الباركود: نسخة مربوطة بـoff:<barcode> وصف OFF الأصلي ما بيتلمسش.
-        assertTrue(repository.updateFoodNutrition("off:12345670", 200.0, 5.0, 19.0, 11.0))
+        assertEquals("user-copy:off:12345670", repository.updateFoodNutrition("off:12345670", 200.0, 5.0, 19.0, 11.0))
         assertEquals(231.5, db.offProductDao().get("12345670")?.kcal100g ?: 0.0, 0.0)
         assertNull(db.foodDao().getById("off:12345670"))
 
@@ -166,7 +166,7 @@ class UserCopy202Test {
     fun mealLoggedWithUserCopyKeepsItsValuesAfterLaterEdits() = runBlocking {
         val original = catalogFood()
         db.foodDao().insertAll(listOf(original))
-        assertTrue(repository.updateFoodNutrition(original.id, 180.0, 12.0, 18.0, 4.0))
+        assertEquals("user-copy:${original.id}", repository.updateFoodNutrition(original.id, 180.0, 12.0, 18.0, 4.0))
         val copy = db.foodDao().userCopyOf(original.id)!!
 
         repository.addMeal(
@@ -177,10 +177,30 @@ class UserCopy202Test {
         assertEquals(180.0, before.kcal, 0.001)
 
         // تعديل النسخة بعد التسجيل ما يحرّكش مجموع اليوم المسجل.
-        assertTrue(repository.updateFoodNutrition(copy.id, 90.0, 6.0, 9.0, 2.0))
+        assertEquals(copy.id, repository.updateFoodNutrition(copy.id, 90.0, 6.0, 9.0, 2.0))
         val after = repository.dayNutrition(20000L).first()
         assertEquals(before.kcal, after.kcal, 0.001)
         assertEquals(180.0, after.kcal, 0.001)
+        Unit
+    }
+
+    @Test
+    fun correctedCatalogValuesReachTheLoggedMeal() = runBlocking {
+        val original = catalogFood(kcal = 200.0)
+        db.foodDao().insertAll(listOf(original))
+
+        // زي الفورم بالظبط: صحّح، خد المعرّف الراجع، سجّل بيه 100 جم.
+        val useId = repository.updateFoodNutrition(original.id, 180.0, 12.0, 18.0, 4.0)
+        assertNotNull(useId)
+        val foodToLog = db.foodDao().getById(useId!!)!!
+        repository.addMeal(
+            day = 20001L, meal = "lunch", food = foodToLog, grams = 100.0,
+            loggedAt = 1L, id = "meal-corrected-1"
+        )
+        assertEquals(180.0, repository.dayNutrition(20001L).first().kcal, 0.001)
+        // الأصل لسه بقيمه، وصنف مش موجود يرجّع null.
+        assertEquals(200.0, db.foodDao().getById(original.id)?.kcal100 ?: 0.0, 0.0)
+        assertNull(repository.updateFoodNutrition("off:00000000", 100.0, 1.0, 2.0, 3.0))
         Unit
     }
 }
