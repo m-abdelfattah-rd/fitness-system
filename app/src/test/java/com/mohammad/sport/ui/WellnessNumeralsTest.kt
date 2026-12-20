@@ -22,7 +22,7 @@ class WellnessNumeralsTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun water(entries: List<WaterEntryUi>, goalMl: Int?) {
+    private fun water(entries: List<WaterEntryUi>, goalMl: Int?, computedGoal: Boolean = false) {
         val day = LocalDate.of(2026, 12, 20)
         compose.setContent {
             SportTheme {
@@ -31,7 +31,7 @@ class WellnessNumeralsTest {
                     today = day,
                     entries = entries,
                     goalMl = goalMl,
-                    isComputedGoal = false,
+                    isComputedGoal = computedGoal,
                     error = null,
                     showHistory = false,
                     historyPeriod = "week",
@@ -59,7 +59,7 @@ class WellnessNumeralsTest {
 
     @Test
     fun theComputedGoalNoteUsesTheSameDigits() {
-        water(emptyList(), 2800)
+        water(emptyList(), 2800, computedGoal = true)
         compose.onNodeWithText("2800 مل (35 مل/كجم)", substring = true).assertExists()
     }
 }
