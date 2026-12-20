@@ -221,26 +221,26 @@ fun WaterTrackerContent(
     ) {
         TextButton(onClick = onBack) { Text("رجوع لليوم") }
         Text("الماء", style = MaterialTheme.typography.headlineSmall)
-        Text(date.format(DateTimeFormatter.ofPattern("yyyy/MM/dd", Locale("ar", "EG"))), fontSize = 13.sp)
+        Text(date.format(DateTimeFormatter.ofPattern("yyyy/MM/dd", Locale.US)), fontSize = 13.sp)
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (goalMl != null) {
-                    Text("${formatArabicInteger(total)} مل من ${formatArabicInteger(goalMl)} مل",
+                    Text("${formatInteger(total)} مل من ${formatInteger(goalMl)} مل",
                         style = MaterialTheme.typography.titleLarge)
                     LinearProgressIndicator(
                         progress = { if (goalMl > 0) (total.toFloat() / goalMl).coerceIn(0f, 1f) else 0f },
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        if (total >= goalMl) "أكملت هدف اليوم" else "فاضل ${formatArabicInteger((goalMl - total).coerceAtLeast(0))} مل",
+                        if (total >= goalMl) "أكملت هدف اليوم" else "فاضل ${formatInteger((goalMl - total).coerceAtLeast(0))} مل",
                         fontSize = 13.sp
                     )
                     if (isComputedGoal) {
-                        Text("هدف محسوب من وزنك: ${formatArabicInteger(goalMl)} مل (٣٥ مل/كجم) — مش محفوظ لحد ما تأكده", fontSize = 12.sp)
+                        Text("هدف محسوب من وزنك: ${formatInteger(goalMl)} مل (35 مل/كجم) — مش محفوظ لحد ما تأكده", fontSize = 12.sp)
                         Button(onClick = { onSetGoal(goalMl) }, enabled = canAdd) { Text("تأكيد الهدف") }
                     }
                 } else {
-                    Text("${formatArabicInteger(total)} مل", style = MaterialTheme.typography.titleLarge)
+                    Text("${formatInteger(total)} مل", style = MaterialTheme.typography.titleLarge)
                     Text("مفيش هدف محدد. سجّل وزنك أو حدّد هدفك بنفسك.", fontSize = 13.sp)
                 }
                 OutlinedButton(onClick = {
@@ -254,10 +254,10 @@ fun WaterTrackerContent(
         if (canAdd) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(onClick = { add(250, "quick") }, modifier = Modifier.weight(1f).testTag("water-add-250")) {
-                    Text("+٢٥٠ مل")
+                    Text("+250 مل")
                 }
-                Button(onClick = { add(500, "quick") }, modifier = Modifier.weight(1f)) { Text("+٥٠٠ مل") }
-                Button(onClick = { add(1_000, "quick") }, modifier = Modifier.weight(1f)) { Text("+١ لتر") }
+                Button(onClick = { add(500, "quick") }, modifier = Modifier.weight(1f)) { Text("+500 مل") }
+                Button(onClick = { add(1_000, "quick") }, modifier = Modifier.weight(1f)) { Text("+1 لتر") }
             }
             OutlinedButton(onClick = { customText = ""; inputError = null; showCustom = true },
                 modifier = Modifier.fillMaxWidth()) { Text("كمية أخرى") }
@@ -271,7 +271,7 @@ fun WaterTrackerContent(
                     Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text("تمت الإضافة: ${formatArabicInteger(undoAmount)} مل", modifier = Modifier.weight(1f))
+                    Text("تمت الإضافة: ${formatInteger(undoAmount)} مل", modifier = Modifier.weight(1f))
                     TextButton(onClick = {
                         val id = undoId
                         undoId = null
@@ -303,7 +303,7 @@ fun WaterTrackerContent(
             }
             history.forEach { (day, amount) ->
                 TextButton(onClick = { onSelectDate(day) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("${day.format(DateTimeFormatter.ofPattern("yyyy/MM/dd", Locale("ar", "EG")))} · ${formatArabicInteger(amount)} مل")
+                    Text("${day.format(DateTimeFormatter.ofPattern("yyyy/MM/dd", Locale.US))} · ${formatInteger(amount)} مل")
                 }
             }
         } else {
@@ -313,9 +313,9 @@ fun WaterTrackerContent(
             } else {
                 recent.forEach { entry ->
                     TextButton(onClick = { deleteEntry = entry }, modifier = Modifier.fillMaxWidth()) { Text(
-                        "${formatArabicInteger(entry.amountMl)} مل · " +
+                        "${formatInteger(entry.amountMl)} مل · " +
                             Instant.ofEpochMilli(entry.timestamp).atZone(ZoneId.systemDefault())
-                                .format(DateTimeFormatter.ofPattern("HH:mm", Locale("ar", "EG")))
+                                .format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
                     ) }
                 }
             }
@@ -328,7 +328,7 @@ fun WaterTrackerContent(
         AlertDialog(
             onDismissRequest = { deleteEntry = null },
             title = { Text("حذف عملية الماء؟") },
-            text = { Text("سيتم حذف ${formatArabicInteger(entry.amountMl)} مل من السجل المحدد.") },
+            text = { Text("سيتم حذف ${formatInteger(entry.amountMl)} مل من السجل المحدد.") },
             confirmButton = {
                 TextButton(onClick = {
                     deleteEntry = null
@@ -567,7 +567,7 @@ fun FastingScreen(vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
-        Text("تقويم الصيام · ${HijriDay.MONTHS_AR[month - 1]} ${formatArabicInteger(monthYear)} هـ",
+        Text("تقويم الصيام · ${HijriDay.MONTHS_AR[month - 1]} ${formatInteger(monthYear)} هـ",
             style = MaterialTheme.typography.titleMedium)
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = { monthYear = previousMonth.first; month = previousMonth.second }) { Text("السابق") }
@@ -734,8 +734,8 @@ private fun HijriCalendarGrid(
                                 modifier = Modifier.fillMaxSize().padding(0.dp)
                             ) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(formatArabicInteger(day.hijri.day), fontSize = 13.sp)
-                                    Text(day.gregorian.format(DateTimeFormatter.ofPattern("dd/MM", Locale("ar", "EG"))),
+                                    Text(formatInteger(day.hijri.day), fontSize = 13.sp)
+                                    Text(day.gregorian.format(DateTimeFormatter.ofPattern("dd/MM", Locale.US)),
                                         fontSize = 8.sp)
                                     Text(
                                         when {
@@ -788,22 +788,26 @@ private fun parseWellnessInteger(input: String): Int? {
     return groups.joinToString("").toIntOrNull()
 }
 
-private fun formatArabicInteger(value: Int): String =
-    java.text.NumberFormat.getIntegerInstance(Locale("ar", "EG")).format(value)
+/**
+ * أرقام غربية في كل شاشات الواحة، زي لوحة اليوم واليوميات والأهداف.
+ * كانت الأرقام هنا مشرقية والتمرين وسجل اليوم غربيين، فرقم واحد كان بيتقري
+ * بشكلين على تابين متجاورين (عيب #93 بند 4).
+ */
+private fun formatInteger(value: Int): String = value.toString()
 
 private fun formatOffset(value: Int): String =
     when {
-        value > 0 -> "+${formatArabicInteger(value)}"
-        else -> formatArabicInteger(value)
+        value > 0 -> "+${formatInteger(value)}"
+        else -> formatInteger(value)
     }
 
 private fun formatTime(timestamp: Long): String =
     Instant.ofEpochMilli(timestamp).atZone(ZoneId.systemDefault())
-        .format(DateTimeFormatter.ofPattern("HH:mm", Locale("ar", "EG")))
+        .format(DateTimeFormatter.ofPattern("HH:mm", Locale.US))
 
 private fun formatDuration(milliseconds: Long): String {
     val totalMinutes = milliseconds / 60_000L
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
-    return "${formatArabicInteger(hours.toInt())} ساعة و${formatArabicInteger(minutes.toInt())} دقيقة"
+    return "${formatInteger(hours.toInt())} ساعة و${formatInteger(minutes.toInt())} دقيقة"
 }
