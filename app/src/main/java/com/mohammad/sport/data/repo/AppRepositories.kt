@@ -48,6 +48,7 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     private val waterRepository = WaterRepository(db)
     private val fastingRepository = FastingRepository(db)
     private val workoutRepository = WorkoutRepository(db)
+    private val gymRepository = GymRepository(db)
 
     val profile: Flow<ProfileEntity?> = db.profileDao().flow()
     val foods: Flow<List<FoodEntity>> = db.foodDao().flowAll()
@@ -177,6 +178,25 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
         date: LocalDate,
         now: Long
     ): String = workoutRepository.log(exerciseId, catalogCategory, level, durationMinutes, date, now)
+
+    // جلسة جيم: واحدة شغالة في نفس الوقت، ومجموعاتها مربوطة بيها.
+    suspend fun activeWorkout(): WorkoutSessionDetailsUi? = gymRepository.active()
+
+    suspend fun workoutHistory(): List<WorkoutSessionDetailsUi> = gymRepository.history()
+
+    suspend fun startWorkout(name: String, startedAt: Long): String =
+        gymRepository.start(name, startedAt)
+
+    suspend fun addWorkoutSet(
+        sessionId: String,
+        exerciseName: String,
+        reps: Int,
+        weightKg: Double,
+        loggedAt: Long
+    ): String = gymRepository.addSet(sessionId, exerciseName, reps, weightKg, loggedAt)
+
+    suspend fun finishWorkout(sessionId: String, endedAt: Long) =
+        gymRepository.finish(sessionId, endedAt)
 }
 
 data class FoodSearchUi(
