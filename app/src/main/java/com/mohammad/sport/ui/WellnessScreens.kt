@@ -254,10 +254,10 @@ fun WaterTrackerContent(
         if (canAdd) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(onClick = { add(250, "quick") }, modifier = Modifier.weight(1f).testTag("water-add-250")) {
-                    Text("+٢٥٠ مل")
+                    Text("+250 مل")
                 }
-                Button(onClick = { add(500, "quick") }, modifier = Modifier.weight(1f)) { Text("+٥٠٠ مل") }
-                Button(onClick = { add(1_000, "quick") }, modifier = Modifier.weight(1f)) { Text("+١ لتر") }
+                Button(onClick = { add(500, "quick") }, modifier = Modifier.weight(1f)) { Text("+500 مل") }
+                Button(onClick = { add(1_000, "quick") }, modifier = Modifier.weight(1f)) { Text("+1 لتر") }
             }
             OutlinedButton(onClick = { customText = ""; inputError = null; showCustom = true },
                 modifier = Modifier.fillMaxWidth()) { Text("كمية أخرى") }
