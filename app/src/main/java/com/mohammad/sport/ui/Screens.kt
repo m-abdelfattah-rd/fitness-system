@@ -492,7 +492,8 @@ fun AddFoodScreen(vm: AppViewModel) {
         datasetVersion = dataset?.version,
         needsReview = dataset?.needsReviewIds.orEmpty().map { foodNames[it] ?: it },
         datasetError = error,
-        showArabicNames = settings.showArabicNames
+        showArabicNames = settings.showArabicNames,
+        onSaveNutrition = vm::updateFoodNutrition
     )
 }
 
@@ -504,7 +505,8 @@ fun AddFoodForm(
     datasetError: String? = null,
     showArabicNames: Boolean = true,
     suggestedMeal: () -> String = { MealTimes.suggest() },
-    onSaveFood: (FoodEntity, Double, String) -> Unit
+    onSaveFood: (FoodEntity, Double, String) -> Unit,
+    onSaveNutrition: (String, FoodNutritionInput) -> Unit = { _, _ -> }
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var selectedFoodId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -532,7 +534,10 @@ fun AddFoodForm(
             valueKind = sel.kind,
             sourceLabel = sel.sourceLabel,
             sourceNote = sel.sourceNote,
-            exactKcal100 = sel.kcal100
+            exactKcal100 = sel.kcal100,
+            protein100 = sel.protein100,
+            carbs100 = sel.carbs100,
+            fat100 = sel.fat100
         ),
         datasetVersion = datasetVersion,
         needsReview = needsReview,
@@ -561,7 +566,8 @@ fun AddFoodForm(
                 meal = suggestedMeal()
             }
         },
-        onBack = { selectedFoodId = null }
+        onBack = { selectedFoodId = null },
+        onSaveValues = { values -> selectedFoodId?.let { onSaveNutrition(it, values) } }
     )
 }
 
