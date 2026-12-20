@@ -37,14 +37,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mohammad.sport.domain.ExerciseCalories
@@ -313,7 +317,20 @@ fun AddFoodContent(
                             Column(Modifier.weight(1f)) {
                                 Text(c.name, fontWeight = FontWeight.Medium)
                                 Text(foodNumber(c.exactKcal100) + " سعرة لكل 100 جم", style = MaterialTheme.typography.bodySmall)
-                                c.sourceLabel?.let { Text(it, style = MaterialTheme.typography.labelSmall) }
+                                c.sourceLabel?.let { label ->
+                                    // الاستشهاد لاتيني بالكامل: بيتعزل بين U+2066…U+2069 وبياخد
+                                    // اتجاه LTR خاص بيه، فبيتحاذى على بداية سطره بدل ما يورث
+                                    // محاذاة العربية ويطلع مسنون من الشمال.
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                        Text(
+                                            text = "\u2066$label\u2069",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            modifier = Modifier.fillMaxWidth()
+                                                .testTag("food-candidate-source-${c.id}"),
+                                            textAlign = TextAlign.Start
+                                        )
+                                    }
+                                }
                             }
                             Text(c.exactGrams?.let { foodNumber(it) + " جم" } ?: "الوزن غير محدد", style = MaterialTheme.typography.bodySmall)
                         }
