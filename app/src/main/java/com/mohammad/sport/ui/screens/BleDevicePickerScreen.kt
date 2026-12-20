@@ -159,13 +159,20 @@ fun BleDevicePickerScreen(onDone: () -> Unit = {}) {
                 }
             }
 
+            OutlinedButton(
+                onClick = { BleSessionService.readScaleHistory(context) },
+                modifier = Modifier.fillMaxWidth().testTag("ble-history-button"),
+            ) {
+                Text("اقرأ القياسات المخزنة في الميزان")
+            }
+
             note?.let { message ->
                 Text(message, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("ble-note"))
             }
 
             Text("الموازين", fontWeight = FontWeight.Bold)
             if (scales.isEmpty()) {
-                Text("لسه مفيش ميزان ظاهر. دوس على الميزان عشان يصحى، وخليه جنب التليفون، وبعدين دوس «دوّر على الأجهزة» تاني.", style = MaterialTheme.typography.bodySmall)
+                Text("لسه مفيش ميزان ظاهر. ميزان هواوي مش بيبان في البحث غير وهو شغال: قف عليه حافي (من غير شراب ومن غير جزمة) وخليه جنب التليفون، وبعدين دوس «دوّر على الأجهزة» تاني. لو واقف عليه والبحث لسه فاضي، اقفل البلوتوث وافتحه وابعت البحث تاني.", style = MaterialTheme.typography.bodySmall)
             }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 scales.forEach { device ->
@@ -238,6 +245,9 @@ private fun describeScaleFailure(reason: BleScaleRepository.Failure): String = w
     BleScaleRepository.Failure.UNSUPPORTED -> "التليفون مش قادر يبدأ بحث بلوتوث."
     BleScaleRepository.Failure.CONNECT_FAILED -> "الاتصال بالميزان فشل. قرّب منه وجرب تاني."
     BleScaleRepository.Failure.DISCOVERY_FAILED -> "الميزان اتصل بس مفيش خدمات ظاهرة."
+    BleScaleRepository.Failure.AUTH_FAILED -> "الميزان رفض المصافحة. اتأكد إنه ميزان هواوي بنسخة مدعومة، وجرب تقف عليه تاني."
+    BleScaleRepository.Failure.NOT_A_HAGRID_SCALE -> "الجهاز ده اسمه زي ميزان هواوي بس مش بيعلن خصائص الميزان، فمش هينفع نقراه."
+    BleScaleRepository.Failure.NO_MEASUREMENT -> "المصافحة نجحت بس الميزان ما بعتش قياس. قف عليه حافي واستنى لحد ما الرقم يثبت، وبعدين جرب تاني."
 }
 
 private fun describeHrFailure(reason: HrBleRepository.Failure): String = when (reason) {
