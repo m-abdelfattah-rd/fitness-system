@@ -1,0 +1,33 @@
+جولة الشاشات — إثبات على جهاز أندرويد حقيقي (محاكي CI)
+device: unknown Android SDK built for x86_64 / Android 14 (API 34)
+app: com.mohammad.sport versionName=0.1.0 versionCode=1
+installed apk: /data/app/~~NJN_npRpfgwRq8NNTMEVyw==/com.mohammad.sport-gnk86YiiCUNUd3cPbnysRQ==/base.apk
+installed apk sha256: 041094b14e21a7696a27c458c67c37b3f2f756d44013374a92e10899b2bc2e08
+installed apk bytes: 26049859
+
+onboarding: PASS
+onboarding_completes_into_home: PASS
+weight: PASS
+ble_device_picker_actions_reachable: YES - save button is pinned at the bottom and visible without scrolling; scan button is reached by scrolling the picker column
+ble_device_picker: PASS
+today: PASS
+dashboard: PASS
+diary: PASS
+goals: PASS
+add_food: PASS
+exercises: PASS
+log_workout: PASS
+gym_session: PASS
+water: PASS
+fasting: PASS
+recipes: PASS
+assistant: PASS
+settings: PASS
+settings_arabic_names_switch: PASS
+backup: PASS
+settings_import_opens_backup: PASS
+huawei_import: PASS
+
+PASS: 21
+UNREACHABLE: 0
+FAIL: 0

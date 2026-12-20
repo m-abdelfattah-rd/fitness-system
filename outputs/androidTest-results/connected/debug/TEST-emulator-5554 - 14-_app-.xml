@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuite name="com.mohammad.sport.ScreenTourTest" tests="1" failures="0" errors="0" skipped="0" time="29.307" timestamp="2026-12-20T05:40:32" hostname="localhost">
+  <properties>
+    <property name="device" value="emulator-5554 - 14" />
+    <property name="flavor" value="" />
+    <property name="project" value=":app" />
+  </properties>
+  <testcase name="everyScreenIsReachableAndRenders" classname="com.mohammad.sport.ScreenTourTest" time="28.806" />
+</testsuite>
