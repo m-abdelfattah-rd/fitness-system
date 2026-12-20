@@ -382,12 +382,21 @@ fun WeightContent(
 }
 
 @Composable
-fun BackupContent(state: BackupState, onExport: () -> Unit, onImport: () -> Unit, enabled: Boolean = true) {
+fun BackupContent(
+    state: BackupState,
+    onExport: () -> Unit,
+    onImport: () -> Unit,
+    enabled: Boolean = true,
+    onHuaweiImport: () -> Unit = {}
+) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("النسخ الاحتياطي", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("كل بياناتك على الموبايل بس. صدّر نسخة كل أسبوع واحفظها على اللابتوب أو جوجل درايف.", style = MaterialTheme.typography.bodyMedium)
         Button(onClick = onExport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("تصدير نسخة") }
         Button(onClick = onImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("استيراد نسخة") }
+        OutlinedButton(onClick = onHuaweiImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
+            Text("استيراد Huawei Health")
+        }
         if (state.message.isNotBlank()) {
             val color = if (state.isError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
             Text(state.message, style = MaterialTheme.typography.bodyMedium, color = color)
