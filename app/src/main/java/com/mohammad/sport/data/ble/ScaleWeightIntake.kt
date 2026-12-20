@@ -32,16 +32,32 @@ class ScaleWeightIntake(private val store: Store) {
     }
 
     /** القياس جاي من الميزان ومعاه وقت ولا لأ، والقرار بيتاخد قبل أي كتابة. */
-    suspend fun accept(measurement: WeightMeasurement, now: Instant, zone: ZoneId = ZoneId.systemDefault()): Decision {
-        val decision = decide(measurement.weightKg, measurement.timestamp, now, store.recent(), zone)
+    suspend fun accept(measurement: WeightMeasurement, now: Instant, zone: ZoneId = ZoneId.systemDefault()): Decision =
+        accept(measurement.weightKg, measurement.timestamp, null, now, zone)
+
+    /**
+     * نفس القرار، بس بنسبة دهون وبمدة قبول للقياس القديم.
+     *
+     * المدة بتتوسّع لما القياس جاي من ذاكرة الميزان: القياس المخزّن عمره أسابيع،
+     * ومدة السبعة أيام بتاعة القياس الحي كانت هترمي تاريخه كله على الأرض.
+     */
+    suspend fun accept(
+        weightKg: Double,
+        measuredAt: Instant?,
+        bodyFatPercent: Double?,
+        now: Instant,
+        zone: ZoneId = ZoneId.systemDefault(),
+        oldestAccepted: Duration = OLDEST_ACCEPTED,
+    ): Decision {
+        val decision = decide(weightKg, measuredAt, now, store.recent(), zone, oldestAccepted)
         if (decision == Decision.STORE) {
-            val day = measurement.timestamp?.atZone(zone)?.toLocalDate() ?: LocalDate.now(zone)
+            val day = measuredAt?.atZone(zone)?.toLocalDate() ?: LocalDate.now(zone)
             store.insert(
                 WeightEntryEntity(
                     id = UUID.randomUUID().toString(),
                     dateEpochDay = day.toEpochDay(),
-                    weightKg = measurement.weightKg,
-                    bodyFatPct = null,
+                    weightKg = weightKg,
+                    bodyFatPct = bodyFatPercent?.takeIf { it in MIN_BODY_FAT_PCT..MAX_BODY_FAT_PCT },
                     source = SOURCE_BLE_SCALE,
                 )
             )
@@ -54,7 +70,12 @@ class ScaleWeightIntake(private val store: Store) {
         const val MIN_KG = 20.0
         const val MAX_KG = 400.0
         const val SAME_WEIGHT_KG = 0.05
+        const val MIN_BODY_FAT_PCT = 1.0
+        const val MAX_BODY_FAT_PCT = 75.0
         val OLDEST_ACCEPTED: Duration = Duration.ofDays(7)
+
+        /** قياس من ذاكرة الميزان: سنة كاملة مدة معقولة لتاريخ يخص المستخدم. */
+        val HISTORY_WINDOW: Duration = Duration.ofDays(400)
 
         /**
          * القرار بس، من غير كتابة. [recent] هو آخر القياسات المخزنة.
@@ -65,9 +86,10 @@ class ScaleWeightIntake(private val store: Store) {
             now: Instant,
             recent: List<WeightEntryEntity>,
             zone: ZoneId,
+            oldestAccepted: Duration = OLDEST_ACCEPTED,
         ): Decision {
             if (!weightKg.isFinite() || weightKg < MIN_KG || weightKg > MAX_KG) return Decision.OUT_OF_RANGE
-            if (measuredAt != null && measuredAt.isBefore(now.minus(OLDEST_ACCEPTED))) return Decision.TOO_OLD
+            if (measuredAt != null && measuredAt.isBefore(now.minus(oldestAccepted))) return Decision.TOO_OLD
             val day = measuredAt?.atZone(zone)?.toLocalDate() ?: now.atZone(zone).toLocalDate()
             val sameDaySameWeight = recent.any { entry ->
                 entry.dateEpochDay == day.toEpochDay() && abs(entry.weightKg - weightKg) <= SAME_WEIGHT_KG
