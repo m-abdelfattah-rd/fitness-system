@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.MealTimes
 import com.mohammad.sport.data.WeightEntryEntity
+import com.mohammad.sport.data.AutoBackup
 import com.mohammad.sport.domain.FoodParser
 import com.mohammad.sport.domain.parseLocalizedDecimal
 import com.mohammad.sport.domain.parseLocalizedInteger
@@ -749,7 +750,8 @@ fun BackupScreen(vm: AppViewModel) {
             importer.launch(arrayOf("application/json", "*/*"))
         },
         enabled = !pending,
-        onHuaweiImport = { showHuawei = true }
+        onHuaweiImport = { showHuawei = true },
+        lastAutoBackupAt = AutoBackup.lastRun(LocalContext.current)
     )
 }
 // theme shell build against main db5287a
