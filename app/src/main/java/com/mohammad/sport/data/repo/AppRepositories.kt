@@ -41,6 +41,8 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.util.UUID
 
+const val USER_COPY_SOURCE = "USER_COPY"
+
 class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)) {
     private val usualMeals = UsualMealStore(context.applicationContext, db)
     private val barcodeRepository = BarcodeRepository(db)
@@ -99,9 +101,11 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     }
 
     /**
-     * "عدّل القيم، ونسختي تفضل": بيكتب قيم المستخدم على صف الصنف المحلي.
-     * الكتالوج المشترك في الأصول ما بيتلمسش، والوجبات المسجلة بتحتفظ بلقطة
-     * القيم القديمة (nutritionFoodId)، فالماضي ما بيتغيّرش.
+     * "عدّل القيم، ونسختي تفضل" (#202): تعديل صنف كتالوج/OFF/باركود ما بيكتبش
+     * على الصف الأصلي أبدًا — بيكتب نسخة USER_COPY واحدة بمعرّف جديد مربوطة
+     * بالأصل (copyOfId)، والأصل يفضل زي ما هو بالحرف. تعديل النسخة نفسها أو
+     * صنف يدوي بيحدّث الصف نفسه. الوجبات المسجلة بتحتفظ بلقطة قيمها
+     * (nutritionFoodId)، فالماضي ما بيتغيّرش.
      */
     suspend fun updateFoodNutrition(
         id: String,
@@ -118,7 +122,56 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
                 "each macro must be between 0 and 100 g per 100 g"
             }
         }
-        return db.foodDao().updateNutrition(id, kcal100, protein100, carbs100, fat100) == 1
+        val dao = db.foodDao()
+        val row = dao.getById(id)
+        if (row == null) {
+            // صنف باركود/OFF لسه مش صف في food: النسخة تتربط بمعرّفه off:<barcode>
+            // وصف OFF الأصلي في off_product ما بيتلمسش.
+            dao.userCopyOf(id)?.let { existing ->
+                dao.insertAll(listOf(existing.copy(
+                    kcal100 = kcal100, protein100 = protein100,
+                    carbs100 = carbs100, fat100 = fat100
+                )))
+                return true
+            }
+            val mapped = barcodeRepository.find(id.removePrefix("off:")) ?: return false
+            if (mapped.id != id) return false
+            val copy = FoodEntity(
+                id = "user-copy:$id",
+                nameAr = mapped.nameAr,
+                nameEn = mapped.nameEn,
+                kcal100 = kcal100,
+                protein100 = protein100,
+                carbs100 = carbs100,
+                fat100 = fat100,
+                defaultPortionGrams = mapped.defaultPortionGrams,
+                source = USER_COPY_SOURCE,
+                barcode = mapped.barcode,
+                kind = mapped.kind,
+                sourceLabel = "نسختي",
+                copyOfId = id
+            )
+            dao.insertAll(listOf(copy))
+            return true
+        }
+        if (row.source == USER_COPY_SOURCE || row.source == "MANUAL") {
+            return dao.updateNutrition(id, kcal100, protein100, carbs100, fat100) == 1
+        }
+        // كتالوج/مصدر خارجي: ممنوع تعديل الأصل؛ نسخة واحدة ثابتة المعرّف لكل أصل.
+        val existing = dao.userCopyOf(id)
+        val copy = (existing ?: row.copy(
+            id = "user-copy:$id",
+            source = USER_COPY_SOURCE,
+            sourceLabel = "نسختي",
+            copyOfId = id
+        )).copy(
+            kcal100 = kcal100,
+            protein100 = protein100,
+            carbs100 = carbs100,
+            fat100 = fat100
+        )
+        dao.insertAll(listOf(copy))
+        return true
     }
     suspend fun saveWeight(entry: WeightEntryEntity) = db.weightDao().insert(entry)
     suspend fun usualMealCount(): Int = usualMeals.count()
@@ -315,6 +368,23 @@ class FoodSearchRepository(private val db: AppDb) {
 
 class BarcodeRepository(private val db: AppDb, private val now: () -> Long = System::currentTimeMillis) {
     suspend fun find(barcode: String): MappedFood? {
+        // نسخة المستخدم تكسب: بحث الباركود يرجّع صفًا واحدًا هو النسخة، مش الأصل وجنبه نسخة.
+        db.foodDao().userCopyByBarcode(barcode, "off:$barcode")?.let { copy ->
+            return MappedFood(
+                id = copy.id,
+                nameAr = copy.nameAr,
+                nameEn = copy.nameEn,
+                kcal100 = copy.kcal100,
+                protein100 = copy.protein100,
+                carbs100 = copy.carbs100,
+                fat100 = copy.fat100,
+                defaultPortionGrams = copy.defaultPortionGrams,
+                source = USER_COPY_SOURCE,
+                barcode = copy.barcode ?: barcode,
+                sourceLabel = "نسختي",
+                kind = copy.kind
+            )
+        }
         val row = db.offProductDao().get(barcode) ?: return null
         val kcal = row.kcal100g ?: return null
         val name = row.name?.takeIf(String::isNotBlank) ?: return null

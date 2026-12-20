@@ -9,7 +9,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** إصدار المخطط الحالي — أي كود أو تيست بيقارن الإصدار بيقرا من هنا، مش رقم مكتوب. */
-const val APP_DB_SCHEMA_VERSION = 5
+const val APP_DB_SCHEMA_VERSION = 6
 
 @Database(
     entities = [
@@ -613,8 +613,18 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        /**
+         * v6 — نسخة المستخدم الشخصية (#202): عمود ربط اختياري على جدول food.
+         * الصفوف القديمة copyOfId = NULL، ومفيش صف بيتكتب فوقه أو بيتمسح.
+         */
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `food` ADD COLUMN `copyOfId` TEXT")
+            }
+        }
+
         /** كل الميجريشنز بالترتيب — التيستات بتستخدمها عشان تفضل شغالة مع كل إصدار جديد. */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
 
         private fun createFtsSyncTriggers(
             db: SupportSQLiteDatabase,

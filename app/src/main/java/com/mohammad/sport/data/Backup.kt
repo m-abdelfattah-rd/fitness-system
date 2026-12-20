@@ -33,7 +33,8 @@ data class FoodDto(
     val aliasesAr: List<String> = emptyList(),
     val kind: String = "legacy",
     val sourceNote: String? = null,
-    val sourceLabel: String = "إدخال يدوي"
+    val sourceLabel: String = "إدخال يدوي",
+    val copyOfId: String? = null
 )
 
 @Serializable
@@ -151,7 +152,7 @@ object Backup {
         foods = foods.map {
             FoodDto(it.id, it.nameAr, it.nameEn, it.kcal100, it.protein100, it.carbs100, it.fat100,
                 it.defaultPortionGrams, it.portionLabel, it.source, it.barcode,
-                it.aliasesAr, it.kind, it.sourceNote, it.sourceLabel)
+                it.aliasesAr, it.kind, it.sourceNote, it.sourceLabel, it.copyOfId)
         },
         meals = meals.map {
             MealDto(it.id, it.dateEpochDay, it.meal, it.foodId, it.grams, it.loggedAt, it.nutritionFoodId)
@@ -169,7 +170,7 @@ object Backup {
     fun toFood(dto: FoodDto): FoodEntity = FoodEntity(
         dto.id, dto.nameAr, dto.nameEn, dto.kcal100, dto.protein100, dto.carbs100, dto.fat100,
         dto.defaultPortionGrams, dto.portionLabel, dto.source, dto.barcode, dto.aliasesAr,
-        dto.kind, dto.sourceNote, dto.sourceLabel.ifBlank { "مصدر غير محدد" }
+        dto.kind, dto.sourceNote, dto.sourceLabel.ifBlank { "مصدر غير محدد" }, dto.copyOfId
     )
 
     fun toMeal(dto: MealDto): MealEntryEntity = MealEntryEntity(
