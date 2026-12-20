@@ -62,7 +62,7 @@ Every stage commits an artefact the next stage reads; the chain is the audit tra
 | 3 | Plan | `docs/work/<issue>/plan.md` | claimant, before code | files to change (≤15), order of work, the test that proves each criterion, risks |
 | 4 | Failing test | the test file named in the plan, committed red | claimant | one test per acceptance criterion, failing for the stated reason |
 | 5 | Implementation | `app/src/**` | claimant | smallest change that turns the tests green, inside the declared surfaces |
-| 6 | Verification | PR body evidence block + CI | claimant writes, CI proves | red output, green run id + SHA, test counts, APK bytes or screenshot for UI |
+| 6 | Verification | PR body evidence block (`.github/PULL_REQUEST_TEMPLATE.md`) + CI | claimant writes, CI proves | red output, then exactly: `android run: <run id> · job build · <tests> tests, <failures> failures · <conclusion>` and `apk-proof run: <run id> · <APK bytes> · <sha256>`; screenshot for UI |
 | 7 | Review | one structured PR comment | independent reviewer (§5) | 8 checklist items, each PASS/FAIL with evidence, verdict |
 | 8 | Documentation | `spec.md` "Shipped" section; an ADR in `docs/decisions/` if a choice was made | claimant, after merge | what shipped, what did not, the decision and its alternatives |
 
@@ -175,7 +175,7 @@ REVIEW <agent-id> <APPROVE|REQUEST CHANGES> blockers=<n> nits=<n>
 | G6 | Review | one independent APPROVE, 8/8 items PASS, 0 blockers, ≤2 rounds |
 | G7 | Landed | `main` green within 30 minutes; "Shipped" section written; ADR if a choice was made |
 
-**G4 detail — `android` is the only gate that runs the tests.** `apk-proof` assembles the debug APK and boots an emulator; it never runs `:app:testDebugUnitTest`. So `apk-proof` green **never** authorises a merge on its own, and "green on apk-proof" is not evidence that the tests pass — the only test evidence is the `android` job's run id with its test count and failure count. Two PRs on 19 December (#120, #123) showed `apk-proof` successful beside `android / build` failing, which is exactly the reading error this line exists to prevent. The evidence block's shape, and the slice that fixes the template, are in #128.
+**G4 detail — `android` is the only gate that runs the tests.** `apk-proof` assembles the debug APK and boots an emulator; it never runs `:app:testDebugUnitTest`. So `apk-proof` green **never** authorises a merge on its own, and "green on apk-proof" is not evidence that the tests pass — the only test evidence is the `android` job's run id with its test count and failure count. Two PRs on 19 December (#120, #123) showed `apk-proof` successful beside `android / build` failing, which is exactly the reading error this line exists to prevent. The evidence block (`.github/PULL_REQUEST_TEMPLATE.md`, #128) is exactly two lines: `android run: <run id> · job build · <tests> tests, <failures> failures · <conclusion>` then `apk-proof run: <run id> · <APK bytes> · <sha256>`.
 
 **6.2 Weekly SLOs.** Baseline measured from the repo on 19 December 2026 at `836240f`.
 
