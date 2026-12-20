@@ -318,12 +318,16 @@ fun AddFoodContent(
                                 Text(c.name, fontWeight = FontWeight.Medium)
                                 Text(foodNumber(c.exactKcal100) + " سعرة لكل 100 جم", style = MaterialTheme.typography.bodySmall)
                                 c.sourceLabel?.let { label ->
-                                    // الاستشهاد لاتيني بالكامل: بيتعزل بين U+2066…U+2069 وبياخد
-                                    // اتجاه LTR خاص بيه، فبيتحاذى على بداية سطره بدل ما يورث
-                                    // محاذاة العربية ويطلع مسنون من الشمال.
-                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                    // الاستشهاد مش دايمًا لاتيني: FoodEntity.sourceLabel ممكن يكون
+                                    // "قاعدة الأكل الأولى" أو "وصفة محفوظة". فالاتجاه بيتاخد من حروف
+                                    // النص نفسه (عربي → RTL، غير كده → LTR)، والعزل بيتحط في الحالتين
+                                    // عشان النص يفضل ران واحد، وكل واحد بيتحاذى على بداية سطره.
+                                    val arabicLabel = label.any { it in '\u0600'..'\u06FF' }
+                                    val direction = if (arabicLabel) LayoutDirection.Rtl else LayoutDirection.Ltr
+                                    val isolated = if (arabicLabel) "\u2067$label\u2069" else "\u2066$label\u2069"
+                                    CompositionLocalProvider(LocalLayoutDirection provides direction) {
                                         Text(
-                                            text = "\u2066$label\u2069",
+                                            text = isolated,
                                             style = MaterialTheme.typography.labelSmall,
                                             modifier = Modifier.fillMaxWidth()
                                                 .testTag("food-candidate-source-${c.id}"),
