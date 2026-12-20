@@ -25,6 +25,7 @@ import com.mohammad.sport.data.UsualMealStore
 import com.mohammad.sport.data.WaterEntryEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.WaterGoalEntity
+import com.mohammad.sport.data.entity.DailyWellnessEntity
 import com.mohammad.sport.data.entity.WorkoutEntity
 import com.mohammad.sport.domain.CalorieEngine
 import com.mohammad.sport.domain.ExerciseCalories
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.Instant
 import java.time.Year
+import java.time.YearMonth
 import java.time.ZoneId
 import java.util.UUID
 
@@ -48,6 +50,7 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     private val waterRepository = WaterRepository(db)
     private val fastingRepository = FastingRepository(db)
     private val workoutRepository = WorkoutRepository(db)
+    private val dailyWellnessRepository = DailyWellnessRepository(db)
     private val gymRepository = GymRepository(db)
 
     val profile: Flow<ProfileEntity?> = db.profileDao().flow()
@@ -56,6 +59,9 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     val foodDataset: Flow<FoodDatasetEntity?> = db.foodDatasetDao().flow()
 
     fun mealsForDay(day: Long): Flow<List<MealEntryEntity>> = db.mealDao().flowForDay(day)
+
+    /** عدد الأيام اللي فيها أكل مسجل، بيتحرك لوحده لما يتسجل أو يتمسح أكل. */
+    fun loggedDays(): Flow<Int> = db.mealDao().flowLoggedDays()
 
     internal suspend fun installFoodDataset(legacy: List<FoodEntity>, catalog: FoodCatalog) {
         FoodDatasetUpgrade.install(db, legacy, catalog)
@@ -84,26 +90,12 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     suspend fun deleteMeal(id: String) = db.mealDao().delete(id)
 
     /**
-     * "عدّل القيم، ونسختي تفضل": بيكتب قيم المستخدم على صف الصنف المحلي.
-     * الكتالوج المشترك في الأصول ما بيتلمسش، والوجبات المسجلة بتحتفظ بلقطة
-     * القيم القديمة (nutritionFoodId)، فالماضي ما بيتغيّرش.
+     * تعديل سطر مسجل: الوزن والوجبة. بيرجع false لو السطر مش موجود.
+     * القيم الغذائية المثبتة (nutritionFoodId) بتفضل زي ما هي، فالتاريخ ما بيتغيّرش.
      */
-    suspend fun updateFoodNutrition(
-        id: String,
-        kcal100: Double,
-        protein100: Double,
-        carbs100: Double,
-        fat100: Double
-    ): Boolean {
-        require(kcal100.isFinite() && kcal100 > 0.0 && kcal100 <= 900.0) {
-            "kcal per 100 g must be between 0 and 900"
-        }
-        for (macro in listOf(protein100, carbs100, fat100)) {
-            require(macro.isFinite() && macro >= 0.0 && macro <= 100.0) {
-                "each macro must be between 0 and 100 g per 100 g"
-            }
-        }
-        return db.foodDao().updateNutrition(id, kcal100, protein100, carbs100, fat100) == 1
+    suspend fun updateMeal(id: String, grams: Double, meal: String): Boolean {
+        require(grams.isFinite() && grams > 0.0) { "grams must be a finite positive number" }
+        return db.mealDao().updateGramsAndMeal(id, grams, meal) == 1
     }
     suspend fun saveWeight(entry: WeightEntryEntity) = db.weightDao().insert(entry)
     suspend fun usualMealCount(): Int = usualMeals.count()
@@ -229,6 +221,21 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
 
     suspend fun finishWorkout(sessionId: String, endedAt: Long) =
         gymRepository.finish(sessionId, endedAt)
+
+    /** قراية اليوم من جدول القرايات (خطوات، نبض راحة، نوم). */
+    fun dailyWellness(date: LocalDate): Flow<DailyWellnessEntity?> =
+        dailyWellnessRepository.forDate(date)
+
+    suspend fun recordSleep(
+        date: LocalDate,
+        minutes: Int,
+        updatedAt: Long = System.currentTimeMillis()
+    ) = dailyWellnessRepository.recordSleep(date, minutes, updatedAt)
+
+    suspend fun activityCalendar(
+        month: YearMonth,
+        through: LocalDate = LocalDate.now()
+    ): List<ActivityDayUi> = dailyWellnessRepository.activityCalendar(month, through)
 }
 
 data class FoodSearchUi(
