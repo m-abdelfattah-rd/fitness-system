@@ -614,8 +614,7 @@ fun WeightScreen(vm: AppViewModel, onOpenDevices: () -> Unit = {}) {
         bmr = bmr,
         note = note,
         history = weights.take(10).map { w ->
-            LocalDate.ofEpochDay(w.dateEpochDay).toString() + " · " + w.weightKg + " كجم · دهون " +
-                (w.bodyFatPct ?: "-") + "% · " + w.source
+            weightHistoryLine(w.dateEpochDay, w.weightKg, w.bodyFatPct, w.source)
         }
     )
 

@@ -648,7 +648,7 @@ fun FastingScreen(vm: AppViewModel, onBack: () -> Unit) {
             title = { Text("${day.hijri.day} ${day.hijri.monthNameAr} ${day.hijri.year} هـ") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(day.gregorian.format(DateTimeFormatter.ISO_LOCAL_DATE))
+                    Text(day.gregorian.format(DateTimeFormatter.ofPattern("yyyy/MM/dd", Locale.US)))
                     listOf(
                         "fasted" to "صمت",
                         "not_fasted" to "لم أصم",

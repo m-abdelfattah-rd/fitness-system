@@ -231,7 +231,7 @@ class ScreenTourTest {
         // ---------- 17. استيراد Huawei Health (من النسخ الاحتياطي) ----------
         screen("huawei_import") {
             // شاشة النسخ الاحتياطي عمود مش قابل للتمرير، فمفيش performScrollTo هنا.
-            composeRule.onNodeWithText("استيراد Huawei Health").performClick()
+            composeRule.onNodeWithText("استيراد \u2066Huawei Health\u2069").performClick()
             awaitText("استيراد Huawei Health يدويًا")
             composeRule.onNodeWithText("استيراد Huawei Health يدويًا").assertIsDisplayed()
             shot("huawei-import")
