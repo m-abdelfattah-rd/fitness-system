@@ -283,12 +283,13 @@ data class BleSessionState(
     val watchProblem: HrBleRepository.Failure? = null,
 ) {
     fun describeInArabic(): String = when {
+        // المشكلة بتيجي الأول: الإشعار هو السطح الوحيد اللي بيبان دايمًا بعد ما
+        // يسيب شاشة الإعدادات. لو الساعة متصلة والميزان فشل، "مستني الميزان"
+        // معناها انتظار للأبد من غير سبب، وده بالظبط اللي عايزين نمنعه.
+        scaleProblem != null -> "الميزان: " + scaleProblemInArabic(scaleProblem)
         scaleConnected && watchConnected -> "متصل بالميزان والساعة"
         scaleConnected -> "متصل بالميزان، مستني الساعة"
         watchConnected -> "متصل بالساعة، مستني الميزان"
-        // الإشعار هو السطح الوحيد اللي بيبان دايمًا بعد ما يسيب شاشة الإعدادات،
-        // فلازم يقول سبب الفشل بدل "بيدور على الأجهزة" للأبد.
-        scaleProblem != null -> "الميزان: " + scaleProblemInArabic(scaleProblem)
         else -> "بيدور على الأجهزة"
     }
 }
