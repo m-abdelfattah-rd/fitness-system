@@ -18,6 +18,8 @@
 
     <!-- الخدمة الأمامية اللي بتملك الاتصالين، وإشعارها الظاهر -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- النسخة الاحتياطية الأسبوعية: JobScheduler persisted لازم يعيد الجدولة بعد ريستارت. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
 
@@ -44,5 +46,17 @@
             android:name=".data.ble.BleSessionService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+        <!-- النسخة الاحتياطية الأسبوعية: مهمة JobScheduler + إعادة جدولتها بعد الريستارت. -->
+        <service
+            android:name=".data.AutoBackupJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <receiver
+            android:name=".data.AutoBackupBootReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>
