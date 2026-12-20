@@ -23,6 +23,12 @@ class ScaleWeightIntakeTest {
     private fun decide(kg: Double, at: Instant? = null, recent: List<WeightEntryEntity> = emptyList()) =
         ScaleWeightIntake.decide(kg, at, now, recent, zone)
 
+    private fun decideHistory(
+        kg: Double,
+        at: Instant?,
+        recent: List<WeightEntryEntity> = emptyList(),
+    ) = ScaleWeightIntake.decide(kg, at, now, recent, zone, ScaleWeightIntake.HISTORY_WINDOW)
+
     @Test
     fun aFreshReadingIsStored() {
         assertEquals(ScaleWeightIntake.Decision.STORE, decide(101.2))
@@ -60,6 +66,31 @@ class ScaleWeightIntakeTest {
         assertEquals(ScaleWeightIntake.Decision.OUT_OF_RANGE, decide(0.0))
         assertEquals(ScaleWeightIntake.Decision.OUT_OF_RANGE, decide(12.0))
         assertEquals(ScaleWeightIntake.Decision.OUT_OF_RANGE, decide(500.0))
+    }
+
+    @Test
+    fun aStoredRecordFromTheScaleIsNotThrownAwayForBeingOld() {
+        // نفس القياس: القياس الحي بيرفضه بعد أسبوع، وذاكرة الميزان بتقبله
+        // بنافذة أوسع، وإلا تاريخه كله كان اترمي.
+        val threeWeeksAgo = Instant.parse("2026-11-29T07:00:00Z")
+        assertEquals(ScaleWeightIntake.Decision.TOO_OLD, decide(101.2, at = threeWeeksAgo))
+        assertEquals(ScaleWeightIntake.Decision.STORE, decideHistory(101.2, at = threeWeeksAgo))
+    }
+
+    @Test
+    fun theHistoryWindowStillRefusesSomethingAbsurd() {
+        val twoYearsAgo = Instant.parse("2024-12-20T07:00:00Z")
+        assertEquals(ScaleWeightIntake.Decision.TOO_OLD, decideHistory(101.2, at = twoYearsAgo))
+        assertEquals(ScaleWeightIntake.Decision.OUT_OF_RANGE, decideHistory(0.0, at = null))
+    }
+
+    @Test
+    fun aStoredRecordOnADayAlreadyLoggedIsADuplicate() {
+        val stored = listOf(entry(LocalDate.of(2026, 11, 29), 101.2))
+        assertEquals(
+            ScaleWeightIntake.Decision.DUPLICATE,
+            decideHistory(101.2, at = Instant.parse("2026-11-29T07:00:00Z"), recent = stored),
+        )
     }
 
     @Test
