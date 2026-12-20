@@ -10,13 +10,11 @@ import android.bluetooth.BluetoothGattDescriptor
 import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.bluetooth.le.ScanCallback
-import android.bluetooth.le.ScanFilter
 import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.ParcelUuid
 import java.time.LocalDateTime
 import java.time.ZoneId
 import java.util.UUID
@@ -35,11 +33,26 @@ class BleScaleRepository(private val context: Context) {
         fun onWeight(measurement: WeightMeasurement)
         fun onBodyComposition(measurement: BodyCompositionMeasurement)
         fun onScaleState(state: ScaleState)
+
+        /**
+         * قياس من ميزان Hagrid (HUAWEI Scale 3 Pro وأخواته)، بكل تفاصيله:
+         * الدهون والنبض والوقت، وهل القياس حي ولا من ذاكرة الميزان.
+         *
+         * الدالة ليها تنفيذ فاضي عن قصد: المسار القياسي مش ملزم بيها، واللي
+         * عايز القياس الخام بيتعامل معاه هنا.
+         */
+        fun onHagridReading(reading: ScaleReading) {}
+
+        /** خلصت قراءة ذاكرة الميزان: [count] سجل اتقرا. */
+        fun onScaleHistoryRead(count: Int) {}
     }
 
     sealed interface ScaleState {
         data object Idle : ScaleState
         data object Scanning : ScaleState
+
+        /** متصل بالبلوتوث بس المصافحة لسه ما خلصتش: مش "متصل" بالميزان. */
+        data object Connecting : ScaleState
         data class Connected(val name: String?) : ScaleState
         data class Failed(val reason: Failure) : ScaleState
     }
@@ -50,6 +63,18 @@ class BleScaleRepository(private val context: Context) {
         UNSUPPORTED,
         CONNECT_FAILED,
         DISCOVERY_FAILED,
+
+        /** ميزان Hagrid رفض المصافحة: مفتاح غلط أو نسخة مش مدعومة. */
+        AUTH_FAILED,
+
+        /** الجهاز اللي بالاسم ده مش ميزان Hagrid، رغم إن الاسم بيقول كده. */
+        NOT_A_HAGRID_SCALE,
+
+        /** المصافحة نجحت بس الميزان ما بعتش قياس في الوقت المتوقع. */
+        NO_MEASUREMENT,
+
+        /** الاتصال اتقطع في نص المصافحة أو القياس أو قراءة الذاكرة. */
+        CONNECTION_LOST,
     }
 
     /** ميزان ظاهر في البحث. العنوان هو المفتاح اللي بيتخزن. */
@@ -64,6 +89,15 @@ class BleScaleRepository(private val context: Context) {
     private var sink: Sink? = null
     private var scanning = false
     private val seen = mutableSetOf<String>()
+
+    /** ميزان Hagrid لما يكون هو المختار: مسار منفصل تماماً عن [gatt] القياسي. */
+    private var hagrid: HagridScaleLink? = null
+
+    /** ملف المستخدم اللي الميزان بيحسب بيه تكوين الجسم (سن/نوع/طول/وزن). */
+    private var hagridUser: ScaleUser? = null
+
+    /** الأسماء اللي شفناها في البحث، عشان اختيار الميزان بعد كده يعرف نوعه. */
+    private val discoveredNames = mutableMapOf<String, String>()
 
     private val pending = ArrayDeque<() -> Unit>()
     private var operationInFlight = false
@@ -94,15 +128,17 @@ class BleScaleRepository(private val context: Context) {
         seen.clear()
         this.scanner = scanner
         scanning = true
-        val filters = listOf(WEIGHT_SCALE_SERVICE, BODY_COMPOSITION_SERVICE).map {
-            ScanFilter.Builder().setServiceUuid(ParcelUuid(it)).build()
-        }
         val settings = ScanSettings.Builder()
             .setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY)
             .build()
         val cb = callback(onFound, onState)
         activeScanCallback = cb
-        scanner.startScan(filters, settings, cb)
+        // البحث من غير فلتر خدمة، والفلترة في الـcallback. السبب: ميزان هواوي
+        // بيعرض نفسه باسم (Hagrid-B29 / HUAWEI Scale 3 Pro-) ومش مضمون إنه
+        // بيحط خدمة الوزن في الإعلان، وفلتر الخدمة كان بيخفيه تماماً. اللي
+        // بيتعرض للمستخدم هو نفسه اللي كان: ميزان بيعلن 0x181D أو 0x181B،
+        // أو اسمه اسم عيلة Hagrid.
+        scanner.startScan(null, settings, cb)
         onState(ScaleState.Scanning)
     }
 
@@ -131,11 +167,95 @@ class BleScaleRepository(private val context: Context) {
         this.sink = sink
         pending.clear()
         operationInFlight = false
+        // اتصال واحد بس في المرة: أي اتصال قديم بيتقفل قبل الجديد، وإلا
+        // الميزان بيفضل مشغول بالقديم ومش بيعلن تاني.
+        hagrid?.close()
+        hagrid = null
+        gatt?.let { old ->
+            runCatching {
+                old.disconnect()
+                old.close()
+            }
+        }
+        gatt = null
+        // الاسم هو اللي بيحدد المسار: ميزان هواوي ليه مصافحة وقناة مشفّرة،
+        // وأي ميزان تاني بيفضل على المسار القياسي زي ما هو.
+        val name = discoveredNames[address] ?: runCatching { device.name }.getOrNull()
+        if (HagridModels.isHagrid(name)) {
+            connectHagrid(address, sink)
+            return
+        }
         gatt = device.connectGatt(context, false, gattCallback, android.bluetooth.BluetoothDevice.TRANSPORT_LE)
+    }
+
+    /**
+     * اتصال ميزان Hagrid. المسار القياسي فوق ما اتغيّرش: ده اتصال GATT تاني
+     * بكوده، وبيسلّم القياس لـ[Sink.onHagridReading].
+     */
+    private fun connectHagrid(address: String, sink: Sink) {
+        // اتصال ميزان واحد في المرة: اتصال قديم مفتوح بيخلّي الميزان مشغول
+        // ومش بيعلن تاني، فالقديم بيتقفل قبل الجديد.
+        hagrid?.close()
+        val link = HagridScaleLink(
+            context = context,
+            address = address,
+            user = hagridUser,
+            sink = object : HagridScaleLink.Sink {
+                override fun onReading(reading: ScaleReading) {
+                    sink.onHagridReading(reading)
+                }
+
+                override fun onPhase(phase: HagridScaleLink.Phase) {
+                    // "متصل" معناها المصافحة نجحت، مش مجرد إن البلوتوث فتح.
+                    when (phase) {
+                        HagridScaleLink.Phase.READY,
+                        HagridScaleLink.Phase.MEASURING,
+                        HagridScaleLink.Phase.HISTORY -> sink.onScaleState(ScaleState.Connected(address))
+                        HagridScaleLink.Phase.CONNECTING,
+                        HagridScaleLink.Phase.HANDSHAKING -> sink.onScaleState(ScaleState.Connecting)
+                        HagridScaleLink.Phase.CLOSED -> sink.onScaleState(ScaleState.Idle)
+                    }
+                }
+
+                override fun onFailure(failure: HagridScaleLink.Failure) {
+                    sink.onScaleState(ScaleState.Failed(failure.toScaleFailure()))
+                }
+
+                override fun onHistoryFinished(count: Int) {
+                    sink.onScaleHistoryRead(count)
+                }
+            },
+        )
+        hagrid = link
+        link.connect()
+    }
+
+    /** ملف المستخدم للميزان، بيتقرا من البروفايل قبل الاتصال. */
+    fun setHagridProfile(user: ScaleUser?) {
+        hagridUser = user
+    }
+
+    /** قراءة القياسات المخزنة في ذاكرة الميزان. */
+    fun readHistory() {
+        hagrid?.requestHistory()
+    }
+
+    private fun HagridScaleLink.Failure.toScaleFailure(): Failure = when (this) {
+        HagridScaleLink.Failure.MISSING_PERMISSION -> Failure.MISSING_PERMISSION
+        HagridScaleLink.Failure.BLUETOOTH_OFF -> Failure.BLUETOOTH_OFF
+        HagridScaleLink.Failure.CONNECT_FAILED -> Failure.CONNECT_FAILED
+        HagridScaleLink.Failure.DISCOVERY_FAILED -> Failure.DISCOVERY_FAILED
+        HagridScaleLink.Failure.NOT_A_HAGRID_SCALE -> Failure.NOT_A_HAGRID_SCALE
+        HagridScaleLink.Failure.AUTH_FAILED,
+        HagridScaleLink.Failure.WORK_KEY_REJECTED -> Failure.AUTH_FAILED
+        HagridScaleLink.Failure.NO_MEASUREMENT -> Failure.NO_MEASUREMENT
+        HagridScaleLink.Failure.CONNECTION_LOST -> Failure.CONNECTION_LOST
     }
 
     @SuppressLint("MissingPermission")
     fun disconnect() {
+        hagrid?.close()
+        hagrid = null
         gatt?.let {
             if (hasScanPermission()) it.disconnect()
             it.close()
@@ -152,10 +272,17 @@ class BleScaleRepository(private val context: Context) {
     }
 
     private fun callback(onFound: (DiscoveredScale) -> Unit, onState: (ScaleState) -> Unit) = object : ScanCallback() {
+        @SuppressLint("MissingPermission")
         override fun onScanResult(callbackType: Int, result: ScanResult) {
             val address = result.device.address ?: return
+            val name = result.scanRecord?.deviceName ?: runCatching { result.device.name }.getOrNull()
+            val advertisesScale = result.scanRecord?.serviceUuids?.any {
+                it.uuid == WEIGHT_SCALE_SERVICE || it.uuid == BODY_COMPOSITION_SERVICE
+            } == true
+            if (!advertisesScale && !HagridModels.isHagrid(name)) return
             if (!seen.add(address)) return
-            onFound(DiscoveredScale(address, result.scanRecord?.deviceName ?: result.device.name, result.rssi))
+            name?.let { discoveredNames[address] = it }
+            onFound(DiscoveredScale(address, name, result.rssi))
         }
 
         override fun onScanFailed(errorCode: Int) {
@@ -306,4 +433,25 @@ class BleScaleRepository(private val context: Context) {
         private fun uuid(short: Int): UUID =
             UUID.fromString(String.format("0000%04x-0000-1000-8000-00805f9b34fb", short))
     }
+}
+
+
+/**
+ * سبب المشكلة بالعربي، في مكان واحد: الشاشة والإشعار بيقروا نفس الجملة،
+ * فمستحيل واحد يقول حاجة والتاني يقول حاجة تانية.
+ */
+fun scaleProblemInArabic(failure: BleScaleRepository.Failure): String = when (failure) {
+    BleScaleRepository.Failure.MISSING_PERMISSION -> "محتاج إذن البلوتوث عشان يدوّر على الميزان."
+    BleScaleRepository.Failure.BLUETOOTH_OFF -> "البلوتوث مقفول. افتحه وجرب تاني."
+    BleScaleRepository.Failure.UNSUPPORTED -> "التليفون مش قادر يبدأ بحث بلوتوث."
+    BleScaleRepository.Failure.CONNECT_FAILED -> "الاتصال بالميزان فشل. قرّب منه وجرب تاني."
+    BleScaleRepository.Failure.DISCOVERY_FAILED -> "الميزان اتصل بس مفيش خدمات ظاهرة."
+    BleScaleRepository.Failure.AUTH_FAILED ->
+        "الميزان رفض المصافحة. اتأكد إنه ميزان هواوي مدعوم، وقف عليه حافي وجرب تاني."
+    BleScaleRepository.Failure.NOT_A_HAGRID_SCALE ->
+        "الجهاز ده اسمه زي ميزان هواوي بس مش بيعلن خصائص الميزان، فمش هينفع نقراه."
+    BleScaleRepository.Failure.NO_MEASUREMENT ->
+        "المصافحة نجحت بس الميزان ما بعتش قياس. قف عليه حافي واستنى لحد ما الرقم يثبت، وجرب تاني."
+    BleScaleRepository.Failure.CONNECTION_LOST ->
+        "الاتصال بالميزان اتقطع في نص الشغل. قرّب منه وقف عليه وجرب تاني."
 }
