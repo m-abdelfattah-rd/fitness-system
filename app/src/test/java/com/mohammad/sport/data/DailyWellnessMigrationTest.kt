@@ -111,7 +111,43 @@ class DailyWellnessMigrationTest {
         }
     }
 
+    /**
+     * الحد اللي كان ناقص: الترقية 4→5 بتتقارن بملف المخطط المصدَّر 5.json نفسه.
+     * [MigrationTestHelper.runMigrationsAndValidate] بيقرا الـ5.json من assets وبيفشل لو
+     * الـidentityHash أو أي جدول أو عمود أو فهرس اختلف عن اللي الميجريشن بتبنيه. قبل كده كان
+     * الـRoom بس هو اللي بيتحقق من المخطط وقت الفتح، ومفيش ملف مصدَّر يتقارن بيه.
+     */
+    @Test
+    fun migration4To5MatchesTheExportedSchema5() {
+        context.deleteDatabase(TEST_DB_SCHEMA)
+        val helper = MigrationTestHelper(
+            InstrumentationRegistry.getInstrumentation(),
+            AppDb::class.java,
+            emptyList<AutoMigrationSpec>(),
+            FrameworkSQLiteOpenHelperFactory()
+        )
+        helper.createDatabase(TEST_DB_SCHEMA, 4).apply {
+            execSQL(
+                "INSERT INTO weight_entry (id, dateEpochDay, weightKg, source) " +
+                    "VALUES ('w1', 20000, 80.5, 'MANUAL')"
+            )
+            close()
+        }
+
+        val db = helper.runMigrationsAndValidate(TEST_DB_SCHEMA, APP_DB_SCHEMA_VERSION, true, *AppDb.MIGRATIONS)
+        try {
+            db.query("SELECT weightKg FROM weight_entry WHERE id = 'w1'").use { cursor ->
+                assertTrue("الصف اللي كان على 4 لسه موجود", cursor.moveToFirst())
+                assertEquals(80.5, cursor.getDouble(0), 0.001)
+            }
+        } finally {
+            db.close()
+            context.deleteDatabase(TEST_DB_SCHEMA)
+        }
+    }
+
     private companion object {
         const val TEST_DB = "daily-wellness-migration"
+        const val TEST_DB_SCHEMA = "daily-wellness-schema-5"
     }
 }
