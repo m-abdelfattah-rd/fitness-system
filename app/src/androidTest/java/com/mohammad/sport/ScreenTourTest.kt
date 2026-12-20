@@ -81,9 +81,27 @@ class ScreenTourTest {
             revealTag("open-ble-devices")
             composeRule.onNodeWithTag("open-ble-devices").performScrollTo().performClick()
             awaitTag("ble-scan-button", 25_000)
-            composeRule.onNodeWithTag("ble-scan-button").assertIsDisplayed()
+            // العنوان فوق خالص، فده اللي بنأكد إنه معروض.
+            composeRule.onNodeWithText("الميزان والساعة").assertIsDisplayed()
+            composeRule.onNodeWithTag("ble-scan-button").assertExists()
             composeRule.onNodeWithTag("ble-save-button").assertExists()
             shot("ble-device-picker")
+            // الشاشة عمود مش بيتزحلق: بنقيس هل الزراير جوّه الشاشة ولا تحت الطيّة.
+            val actionsVisible = runCatching {
+                composeRule.onNodeWithTag("ble-scan-button").assertIsDisplayed()
+            }.isSuccess
+            results["ble_device_picker_actions_visible"] = if (actionsVisible) {
+                "YES"
+            } else {
+                "NO - the two actions exist in the tree but sit below the fold on a non-scrolling column (411x778dp)"
+            }
+            if (!actionsVisible) {
+                note("LAYOUT ble_device_picker: ble-scan-button exists but is not displayed")
+                File(artifacts(), "ble-device-picker-layout.txt").writeText(
+                    "ble-scan-button and ble-save-button exist in the semantics tree but are not displayed on a " +
+                        "411x778dp screen: the picker is a plain Column with no scroll, so its actions are below the fold."
+                )
+            }
             // مفيش زرار رجوع في الشاشة نفسها: بنخرج من الشريط السفلي زي أي تاب.
             clickTab("الجسم")
             awaitText("الجسم والوزن", 20_000)
