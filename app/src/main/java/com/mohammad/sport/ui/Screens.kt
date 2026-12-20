@@ -37,7 +37,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.MealTimes
 import com.mohammad.sport.data.WeightEntryEntity
+import com.mohammad.sport.data.AutoBackup
 import com.mohammad.sport.domain.FoodParser
+import com.mohammad.sport.domain.Nutrition
 import com.mohammad.sport.domain.parseLocalizedDecimal
 import com.mohammad.sport.domain.parseLocalizedInteger
 import kotlinx.coroutines.CancellationException
@@ -94,6 +96,7 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
     val weights by vm.weights.collectAsStateWithLifecycle()
     val day by vm.todayEpochDay.collectAsStateWithLifecycle()
     val burned by vm.burnedTodayKcal.collectAsStateWithLifecycle()
+    val loggedDays by vm.loggedDays.collectAsStateWithLifecycle()
 
     val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return null
     val weight = weights.firstOrNull()?.weightKg ?: return null
@@ -115,6 +118,10 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
         fat += f.fat100 * factor
     }
 
+    // اقتراح محرك التغذية الأسبوعي: ميل الوزن من القياسات + عدد الأيام المسجلة.
+    val trend = Nutrition.weightTrendKgPerWeek(weights.map { it.dateEpochDay to it.weightKg })
+    val adjustment = Nutrition.weeklyAdjustmentKcal(trend, loggedDays)
+
     return TodayState(
         dateLabel = LocalDate.ofEpochDay(day).toString(),
         consumedKcal = consumed.toInt(),
@@ -133,10 +140,14 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
                 name = f?.nameAr ?: "صنف محذوف",
                 grams = e.grams.toInt(),
                 mealLabel = MEAL_OPTIONS.firstOrNull { it.first == e.meal }?.second ?: e.meal,
-                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt()
+                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt(),
+                mealKey = e.meal
             )
         },
-        currentWeightKg = weight
+        currentWeightKg = weight,
+        weeklyAdjustmentKcal = adjustment,
+        weightTrendKgPerWeek = trend,
+        loggedDays = loggedDays
     )
 }
 
@@ -263,6 +274,7 @@ private fun AppHome(vm: AppViewModel) {
                 "today" -> TodayScreen(
                     vm,
                     onRecipes = { tab = "recipes" },
+                    onProgress = { tab = "progress" },
                     onWater = { tab = "water" },
                     onFasting = { tab = "fasting" }
                 )
@@ -297,9 +309,14 @@ private fun AppHome(vm: AppViewModel) {
                 "food" -> AddFoodScreen(vm)
                 "weight" -> WeightScreen(vm, onOpenDevices = { tab = "ble-devices" })
                 "ble-devices" -> BleDevicePickerScreen(onDone = { tab = "weight" })
-                "exercises" -> ExerciseLibraryScreen(onLogWorkout = { tab = "log-workout" })
+                "exercises" -> ExerciseLibraryScreen(
+                    onLogWorkout = { tab = "log-workout" },
+                    onOpenGym = { tab = "gym" }
+                )
                 "log-workout" -> LogWorkoutScreen(vm) { tab = "exercises" }
+                "gym" -> GymWorkoutScreen(vm) { tab = "exercises" }
                 "recipes" -> RecipesScreen(vm) { tab = "today" }
+                "progress" -> ProgressScreen(vm)
                 "water" -> WaterTrackerScreen(vm) { tab = "today" }
                 "fasting" -> FastingScreen(vm) { tab = "today" }
                 "assistant" -> {
@@ -409,6 +426,7 @@ fun OnboardingForm(onStart: (OnboardingInput) -> Unit) {
 fun TodayScreen(
     vm: AppViewModel,
     onRecipes: () -> Unit = {},
+    onProgress: () -> Unit = {},
     onWater: () -> Unit = {},
     onFasting: () -> Unit = {}
 ) {
@@ -458,7 +476,8 @@ fun TodayScreen(
                 name = f?.nameAr ?: "صنف محذوف",
                 grams = e.grams.toInt(),
                 mealLabel = MEAL_OPTIONS.firstOrNull { it.first == e.meal }?.second ?: e.meal,
-                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt()
+                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt(),
+                mealKey = e.meal
             )
         },
         currentWeightKg = weight,
@@ -474,6 +493,7 @@ fun TodayScreen(
         onSaveUsual = { vm.rememberUsualMeal(day, it) },
         onDelete = vm::deleteMeal,
         onRecipes = onRecipes,
+        onProgress = onProgress,
         onWater = onWater,
         onFasting = onFasting
     )
@@ -492,8 +512,7 @@ fun AddFoodScreen(vm: AppViewModel) {
         datasetVersion = dataset?.version,
         needsReview = dataset?.needsReviewIds.orEmpty().map { foodNames[it] ?: it },
         datasetError = error,
-        showArabicNames = settings.showArabicNames,
-        onSaveNutrition = vm::updateFoodNutrition
+        showArabicNames = settings.showArabicNames
     )
 }
 
@@ -505,7 +524,6 @@ fun AddFoodForm(
     datasetError: String? = null,
     showArabicNames: Boolean = true,
     suggestedMeal: () -> String = { MealTimes.suggest() },
-    onSaveNutrition: (String, FoodNutritionInput) -> Unit = { _, _ -> },
     onSaveFood: (FoodEntity, Double, String) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -534,10 +552,7 @@ fun AddFoodForm(
             valueKind = sel.kind,
             sourceLabel = sel.sourceLabel,
             sourceNote = sel.sourceNote,
-            exactKcal100 = sel.kcal100,
-            protein100 = sel.protein100,
-            carbs100 = sel.carbs100,
-            fat100 = sel.fat100
+            exactKcal100 = sel.kcal100
         ),
         datasetVersion = datasetVersion,
         needsReview = needsReview,
@@ -566,8 +581,7 @@ fun AddFoodForm(
                 meal = suggestedMeal()
             }
         },
-        onBack = { selectedFoodId = null },
-        onSaveValues = { values -> selectedFoodId?.let { onSaveNutrition(it, values) } }
+        onBack = { selectedFoodId = null }
     )
 }
 
@@ -601,8 +615,7 @@ fun WeightScreen(vm: AppViewModel, onOpenDevices: () -> Unit = {}) {
         bmr = bmr,
         note = note,
         history = weights.take(10).map { w ->
-            LocalDate.ofEpochDay(w.dateEpochDay).toString() + " · " + w.weightKg + " كجم · دهون " +
-                (w.bodyFatPct ?: "-") + "% · " + w.source
+            weightHistoryLine(w.dateEpochDay, w.weightKg, w.bodyFatPct, w.source)
         }
     )
 
@@ -749,7 +762,8 @@ fun BackupScreen(vm: AppViewModel) {
             importer.launch(arrayOf("application/json", "*/*"))
         },
         enabled = !pending,
-        onHuaweiImport = { showHuawei = true }
+        onHuaweiImport = { showHuawei = true },
+        lastAutoBackupAt = AutoBackup.lastRun(LocalContext.current)
     )
 }
 // theme shell build against main db5287a
