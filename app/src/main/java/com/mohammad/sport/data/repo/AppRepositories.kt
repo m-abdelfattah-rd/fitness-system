@@ -25,6 +25,7 @@ import com.mohammad.sport.data.UsualMealStore
 import com.mohammad.sport.data.WaterEntryEntity
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.WaterGoalEntity
+import com.mohammad.sport.data.entity.DailyWellnessEntity
 import com.mohammad.sport.data.entity.WorkoutEntity
 import com.mohammad.sport.domain.CalorieEngine
 import com.mohammad.sport.domain.ExerciseCalories
@@ -36,6 +37,7 @@ import kotlinx.coroutines.flow.map
 import java.time.LocalDate
 import java.time.Instant
 import java.time.Year
+import java.time.YearMonth
 import java.time.ZoneId
 import java.util.UUID
 
