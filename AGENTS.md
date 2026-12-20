@@ -1,4 +1,4 @@
-# Agent rules, fitness-system
+# Agent rules — fitness-system
 
 Read `.github/copilot-instructions.md` first. It is the single source of truth for this repo: stack, behaviour rules, and how work ships.
 
