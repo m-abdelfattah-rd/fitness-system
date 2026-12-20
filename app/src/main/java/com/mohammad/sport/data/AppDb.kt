@@ -8,6 +8,9 @@ import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
+/** إصدار المخطط الحالي — أي كود أو تيست بيقارن الإصدار بيقرا من هنا، مش رقم مكتوب. */
+const val APP_DB_SCHEMA_VERSION = 5
+
 @Database(
     entities = [
         ProfileEntity::class,
@@ -43,9 +46,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         com.mohammad.sport.data.entity.SleepEntity::class,
         com.mohammad.sport.data.entity.FastingEntity::class,
         com.mohammad.sport.data.entity.FastingPrefsEntity::class,
-        com.mohammad.sport.data.entity.GoalsEntity::class
+        com.mohammad.sport.data.entity.GoalsEntity::class,
+        com.mohammad.sport.data.entity.DailyWellnessEntity::class,
+        com.mohammad.sport.data.entity.GymSessionEntity::class,
+        com.mohammad.sport.data.entity.GymSessionSetEntity::class
     ],
-    version = 4,
+    version = APP_DB_SCHEMA_VERSION,
     exportSchema = true
 )
 @TypeConverters(FoodConverters::class)
@@ -71,6 +77,7 @@ abstract class AppDb : RoomDatabase() {
     abstract fun swarmFoodDao(): com.mohammad.sport.data.entity.FoodDao
     abstract fun swarmFoodEntryDao(): com.mohammad.sport.data.entity.FoodEntryDao
     abstract fun workoutDao(): com.mohammad.sport.data.entity.WorkoutDao
+    abstract fun dailyWellnessDao(): com.mohammad.sport.data.entity.DailyWellnessDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -556,8 +563,56 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        /**
+         * v5 — صف واحد لكل يوم من قرايات الساعة/الاستيراد (خطوات، نبض راحة، دقايق نوم).
+         * القيمة اللي مش موجودة تفضل NULL، والـindex الفريد بيمنع صفين لنفس اليوم.
+         */
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `daily_wellness` (
+                        `id` TEXT NOT NULL,
+                        `localDate` TEXT NOT NULL,
+                        `steps` INTEGER,
+                        `restingHeartRate` INTEGER,
+                        `sleepMinutes` INTEGER,
+                        `source` TEXT NOT NULL,
+                        `updatedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )"""
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_daily_wellness_localDate` " +
+                        "ON `daily_wellness` (`localDate`)"
+                )
+                // جلسات الجيم: جدولين جداد في نفس الترقية بدل ترقية تانية بعد كام ساعة.
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `gym_sessions` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `startedAt` INTEGER NOT NULL,
+                        `endedAt` INTEGER,
+                        `status` TEXT NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )"""
+                )
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `gym_session_sets` (
+                        `id` TEXT NOT NULL,
+                        `sessionId` TEXT NOT NULL,
+                        `exerciseName` TEXT NOT NULL,
+                        `setNumber` INTEGER NOT NULL,
+                        `reps` INTEGER NOT NULL,
+                        `weightKg` REAL NOT NULL,
+                        `loggedAt` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )"""
+                )
+            }
+        }
+
         /** كل الميجريشنز بالترتيب — التيستات بتستخدمها عشان تفضل شغالة مع كل إصدار جديد. */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
 
         private fun createFtsSyncTriggers(
             db: SupportSQLiteDatabase,

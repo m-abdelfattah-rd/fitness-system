@@ -32,3 +32,4 @@ entity	SparkyFitnessServer/db/migrations (user_fasting_preferences)	app/src/main
 integration	SparkyFitnessMobile/modules/step-counter/android/src/main/java/expo/modules/stepcounter/StepCounterModule.kt	app/src/main/java/com/mohammad/sport/integration/StepCounterSource.kt	muse-3	B2
 integration	SparkyFitnessMobile/targets/android-widget/kotlin/com/sparkyapps/sparkyfitness/widget/WaterWidgetStore.kt	app/src/main/java/com/mohammad/sport/integration/WaterQuickAdd.kt	muse-3	B2
 entity	SparkyFitnessServer/db/migrations (goals)	app/src/main/java/com/mohammad/sport/data/entity/GoalsEntity.kt	instinct	B1
+entity	Huawei Health export (daily steps / resting HR / sleep)	app/src/main/java/com/mohammad/sport/data/entity/DailyWellnessEntity.kt	instinct	B1

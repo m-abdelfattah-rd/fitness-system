@@ -22,6 +22,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.mohammad.sport.data.APP_DB_SCHEMA_VERSION
 import com.mohammad.sport.data.AppDb
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -157,7 +158,7 @@ class FixDeviceProofTest {
         runStep("e_second_active_fasting_session_is_refused_by_the_database") {
             val db = AppDb.get(context)
             val sqlite = db.openHelper.writableDatabase
-            assertEquals("قاعدة البيانات مش على الإصدار 4", 4, sqlite.version)
+            assertEquals("قاعدة البيانات مش على إصدار المخطط الحالي", APP_DB_SCHEMA_VERSION, sqlite.version)
             val triggers = mutableListOf<String>()
             sqlite.query(
                 "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'fast_session_single_active%'"
