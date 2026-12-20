@@ -261,7 +261,8 @@ fun AddFoodContent(
     onGrams: (String) -> Unit,
     onMeal: (String) -> Unit,
     onSave: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onSaveValues: (FoodNutritionInput) -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
     var reviewExpanded by remember { mutableStateOf(false) }
@@ -337,6 +338,23 @@ fun AddFoodContent(
                     if (noteExpanded) selected.sourceNote?.let {
                         Text(it, style = MaterialTheme.typography.labelSmall, modifier = Modifier.height(100.dp).verticalScroll(rememberScrollState()).testTag("food-source-note"))
                     }
+                    var editingValues by remember(selected.name) { mutableStateOf(false) }
+                    TextButton(
+                        onClick = { editingValues = !editingValues },
+                        modifier = Modifier.testTag("food-edit-values")
+                    ) {
+                        Text(if (editingValues) "إلغاء التعديل" else "عدّل القيم")
+                    }
+                    if (editingValues) {
+                        FoodValuesEditor(
+                            selected = selected,
+                            onCancel = { editingValues = false },
+                            onSave = { values ->
+                                onSaveValues(values)
+                                editingValues = false
+                            }
+                        )
+                    }
                     OutlinedTextField(
                         value = selected.gramsText,
                         onValueChange = onGrams,
@@ -351,6 +369,71 @@ fun AddFoodContent(
                     }
                 }
             }
+        }
+    }
+}
+
+/**
+ * تصحيح قيم صنف: أربع خانات لكل 100 جم، بتفتح على القيم الحالية.
+ * الحفظ مقفول طول ما فيه رقم مش مقروء، والسبب بيتكتب تحت الخانة.
+ */
+@Composable
+private fun FoodValuesEditor(
+    selected: SelectedFoodUi,
+    onCancel: () -> Unit,
+    onSave: (FoodNutritionInput) -> Unit
+) {
+    var kcal by remember(selected.name) { mutableStateOf(foodNumber(selected.exactKcal100)) }
+    var protein by remember(selected.name) { mutableStateOf(foodNumber(selected.protein100)) }
+    var carbs by remember(selected.name) { mutableStateOf(foodNumber(selected.carbs100)) }
+    var fat by remember(selected.name) { mutableStateOf(foodNumber(selected.fat100)) }
+    val validation = validateFoodNutrition(kcal, protein, carbs, fat)
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("food-values-editor"),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text("القيم لكل 100 جم", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
+        OutlinedTextField(
+            value = kcal,
+            onValueChange = { kcal = it },
+            label = { Text("سعرات") },
+            modifier = Modifier.fillMaxWidth().testTag("food-values-kcal")
+        )
+        OutlinedTextField(
+            value = protein,
+            onValueChange = { protein = it },
+            label = { Text("بروتين (جم)") },
+            modifier = Modifier.fillMaxWidth().testTag("food-values-protein")
+        )
+        OutlinedTextField(
+            value = carbs,
+            onValueChange = { carbs = it },
+            label = { Text("كارب (جم)") },
+            modifier = Modifier.fillMaxWidth().testTag("food-values-carbs")
+        )
+        OutlinedTextField(
+            value = fat,
+            onValueChange = { fat = it },
+            label = { Text("دهون (جم)") },
+            modifier = Modifier.fillMaxWidth().testTag("food-values-fat")
+        )
+        if (validation is FoodNutritionValidation.Invalid) {
+            Text(
+                text = validation.message,
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.testTag("food-values-error")
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = { (validation as? FoodNutritionValidation.Valid)?.let { onSave(it.values) } },
+                enabled = validation is FoodNutritionValidation.Valid,
+                modifier = Modifier.testTag("food-values-save")
+            ) {
+                Text("احفظ التصحيح")
+            }
+            TextButton(onClick = onCancel) { Text("إلغاء") }
         }
     }
 }
