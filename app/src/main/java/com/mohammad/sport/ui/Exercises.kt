@@ -26,6 +26,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,7 +55,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun ExerciseLibraryScreen(onLogWorkout: () -> Unit = {}) {
+internal fun ExerciseLibraryScreen(
+    onLogWorkout: () -> Unit = {},
+    onOpenGym: () -> Unit = {}
+) {
     val context = LocalContext.current.applicationContext
     val load by produceState<Result<OfflineExerciseCatalog>?>(null, context) {
         value = withContext(Dispatchers.IO) {
@@ -110,6 +114,9 @@ internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog, onLogWorkou
                 }
                 Button(onClick = onLogWorkout, modifier = Modifier.testTag("exercise-log-button")) {
                     Text("سجّل تمرين")
+                }
+                OutlinedButton(onClick = onOpenGym, modifier = Modifier.testTag("exercise-gym-button")) {
+                    Text("سجل الجيم بالمجموعات")
                 }
             }
             item(key = "group-filter") {
