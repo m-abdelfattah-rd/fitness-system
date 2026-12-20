@@ -87,7 +87,7 @@ fun ProgressScreen(vm: AppViewModel) {
             supportingText = {
                 Text(
                     validSleepMinutes?.let { "ستُحفظ كـ $it دقيقة." }
-                        ?: "اكتب قيمة مؤكدة بين ١ و٢٤ ساعة."
+                        ?: "اكتب قيمة مؤكدة بين 1 و24 ساعة."
                 )
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -141,12 +141,12 @@ fun ProgressScreen(vm: AppViewModel) {
                             verticalArrangement = Arrangement.Center
                         ) {
                             Text(
-                                date.dayOfMonth,
+                                date.dayOfMonth.toString(),
                                 style = if (selected) MaterialTheme.typography.labelLarge
                                     else MaterialTheme.typography.labelSmall
                             )
                             Text(
-                                "${day?.activities?.size ?: 0}/٥",
+                                "${day?.activities?.size ?: 0}/5",
                                 fontSize = 9.sp,
                                 color = MaterialTheme.colorScheme.primary
                             )
