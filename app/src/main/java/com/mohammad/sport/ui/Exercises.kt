@@ -79,7 +79,7 @@ internal fun ExerciseLibraryScreen(
         result.isFailure -> Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.Center) {
             Text("مش قادر أفتح مكتبة التمارين المرفقة.", color = MaterialTheme.colorScheme.error)
         }
-        else -> ExerciseLibraryContent(result.getOrThrow(), onLogWorkout)
+        else -> ExerciseLibraryContent(result.getOrThrow(), onLogWorkout, onOpenGym)
     }
 }
 
@@ -88,7 +88,11 @@ internal fun visibleExerciseCategories(categories: Map<String, String>, filter: 
     if (filter == null) categories.toList() else categories.toList().filter { it.first == filter }
 
 @Composable
-internal fun ExerciseLibraryContent(catalog: OfflineExerciseCatalog, onLogWorkout: () -> Unit = {}) {
+internal fun ExerciseLibraryContent(
+    catalog: OfflineExerciseCatalog,
+    onLogWorkout: () -> Unit = {},
+    onOpenGym: () -> Unit = {}
+) {
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var showCredits by rememberSaveable { mutableStateOf(false) }
     // فلتر مجموعة العضلات: null يعني الكل. الشاشة القديمة كانت فيها الشرايط دي،
