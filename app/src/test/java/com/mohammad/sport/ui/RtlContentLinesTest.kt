@@ -80,6 +80,13 @@ class RtlContentLinesTest {
     }
 
     @Test
+    fun licenceLineIsolatesTheFaoToken() {
+        showAddFood(selectedFood())
+        compose.onNodeWithText("ترخيص \u2066FAO\u2069: استخدام غير تجاري").assertExists()
+        compose.onNodeWithText("ترخيص FAO: استخدام غير تجاري").assertDoesNotExist()
+    }
+
+    @Test
     fun percentLabelsUseTheArabicPercentSign() {
         compose.setContent {
             CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
