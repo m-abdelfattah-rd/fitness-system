@@ -46,7 +46,7 @@ class AppDbChainMigrationTest {
             )
             execSQL(
                 "INSERT INTO water_entry (id, ts, local_date, amount_ml, source) " +
-                    "VALUES ('w1', 1700000000000, '2026-12-19', 250, 'MANUAL')"
+                    "VALUES (1, 1700000000000, '2026-12-19', 250, 'MANUAL')"
             )
             close()
         }
@@ -63,7 +63,7 @@ class AppDbChainMigrationTest {
                 assertTrue("صف الصيام اللي كان على 3 لازم يفضل موجود", cursor.moveToFirst())
                 assertEquals("active", cursor.getString(0))
             }
-            sqlite.query("SELECT amount_ml FROM water_entry WHERE id = 'w1'").use { cursor ->
+            sqlite.query("SELECT amount_ml FROM water_entry WHERE id = 1").use { cursor ->
                 assertTrue("صف المياه اللي كان على 3 لازم يفضل موجود", cursor.moveToFirst())
                 assertEquals(250, cursor.getInt(0))
             }
