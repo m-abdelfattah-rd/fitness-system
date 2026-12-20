@@ -18,6 +18,7 @@ import com.mohammad.sport.data.repo.FastSessionUi
 import com.mohammad.sport.data.repo.FastProtocolUi
 import com.mohammad.sport.data.repo.FoodSearchUi
 import com.mohammad.sport.data.repo.RecipeDetailsUi
+import com.mohammad.sport.data.repo.WorkoutSessionDetailsUi
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
 import com.mohammad.sport.domain.AssistantSnapshot
@@ -284,6 +285,26 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     ): String = repository.logWorkout(
         exerciseId, category, level, minutes, LocalDate.ofEpochDay(today.value), System.currentTimeMillis()
     )
+
+    /** الجلسة الشغالة دلوقتي، أو null لو مفيش تمرين مفتوح. */
+    suspend fun activeWorkout(): WorkoutSessionDetailsUi? = repository.activeWorkout()
+
+    /** كل الجلسات اللي خلصت، الأحدث الأول. */
+    suspend fun workoutHistory(): List<WorkoutSessionDetailsUi> = repository.workoutHistory()
+
+    suspend fun startWorkout(name: String, startedAt: Long): String =
+        repository.startWorkout(name, startedAt)
+
+    suspend fun addWorkoutSet(
+        sessionId: String,
+        exerciseName: String,
+        reps: Int,
+        weightKg: Double,
+        loggedAt: Long
+    ): String = repository.addWorkoutSet(sessionId, exerciseName, reps, weightKg, loggedAt)
+
+    suspend fun finishWorkout(sessionId: String, endedAt: Long) =
+        repository.finishWorkout(sessionId, endedAt)
 
     suspend fun logWater(amountMl: Int, timestamp: Long, source: String = "quick"): Long =
         repository.logWater(amountMl, timestamp, source)
