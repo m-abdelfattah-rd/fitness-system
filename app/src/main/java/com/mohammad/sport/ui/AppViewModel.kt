@@ -398,6 +398,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** استيراد Huawei: الخطوات/النبض/النوم بيتحفظوا في يومهم زي الوزن. */
+    suspend fun saveImportedWellness(
+        dateIso: String,
+        steps: Int?,
+        restingHeartRate: Int?,
+        sleepMinutes: Int?
+    ): Boolean = repository.saveImportedWellness(dateIso, steps, restingHeartRate, sleepMinutes)
+
     suspend fun recordSleep(date: LocalDate, minutes: Int) {
         repository.recordSleep(date, minutes)
         activityNoteState.value = "اتسجل وقت النوم لليوم المختار."
