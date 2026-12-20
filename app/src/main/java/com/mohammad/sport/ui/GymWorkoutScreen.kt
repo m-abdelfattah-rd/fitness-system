@@ -137,7 +137,7 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(current.name, style = MaterialTheme.typography.titleMedium)
-                        Text("بدأ ${formatWorkoutTime(current.startedAt)} · ${current.sets.size.toArabicIndic()} مجموعة")
+                        Text("بدأ ${formatWorkoutTime(current.startedAt)} · ${current.sets.size} مجموعة")
                         OutlinedTextField(
                             value = exerciseName,
                             onValueChange = { exerciseName = it },
@@ -160,7 +160,7 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
                         )
                         if (exerciseName.isNotBlank()) {
                             val nextSet = current.sets.count { it.exerciseName == exerciseName.trim() } + 1
-                            Text("رقم المجموعة التالية: ${nextSet.toArabicIndic()}", fontSize = 12.sp)
+                            Text("رقم المجموعة التالية: $nextSet", fontSize = 12.sp)
                         }
                         Button(
                             onClick = {
@@ -225,8 +225,8 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
             if (current.sets.isEmpty()) item { Text("لسه ما اتسجلتش مجموعات.") }
             items(current.sets, key = { it.id }) { set ->
                 Text(
-                    "${set.exerciseName} · مجموعة ${set.setNumber.toArabicIndic()} · " +
-                        "${set.reps.toArabicIndic()} عدّات · ${set.weightKg.displayArabic()} كجم"
+                    "${set.exerciseName} · مجموعة ${set.setNumber} · " +
+                        "${set.reps} عدّات · ${set.weightKg.toPlainNumber()} كجم"
                 )
             }
         }
@@ -240,11 +240,11 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(name, style = MaterialTheme.typography.titleSmall)
-                    Text("إجمالي المجموعات: ${setCount.toArabicIndic()}")
+                    Text("إجمالي المجموعات: $setCount")
                     if (best != null) {
                         Text(
-                            "أعلى وزن مسجّل: ${best.weightKg.displayArabic()} كجم · " +
-                                "${best.reps.toArabicIndic()} عدّات"
+                            "أعلى وزن مسجّل: ${best.weightKg.toPlainNumber()} كجم · " +
+                                "${best.reps} عدّات"
                         )
                     }
                 }
@@ -257,11 +257,11 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(session.name, style = MaterialTheme.typography.titleSmall)
-                    Text("${formatWorkoutTime(session.startedAt)} · ${session.sets.size.toArabicIndic()} مجموعة")
+                    Text("${formatWorkoutTime(session.startedAt)} · ${session.sets.size} مجموعة")
                     session.sets.forEach { set ->
                         Text(
-                            "${set.exerciseName} · ${set.reps.toArabicIndic()} عدّات · " +
-                                "${set.weightKg.displayArabic()} كجم",
+                            "${set.exerciseName} · ${set.reps} عدّات · " +
+                                "${set.weightKg.toPlainNumber()} كجم",
                             fontSize = 12.sp
                         )
                     }
@@ -275,12 +275,6 @@ private fun formatWorkoutTime(timestamp: Long): String =
     Instant.ofEpochMilli(timestamp)
         .atZone(ZoneId.systemDefault())
         .format(DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm", Locale.ROOT))
-        .toArabicIndic()
 
-private fun Double.displayArabic(): String = toString().removeSuffix(".0").toArabicIndic()
-
-private fun Int.toArabicIndic(): String = toString().toArabicIndic()
-
-private fun String.toArabicIndic(): String = map { char ->
-    if (char in '0'..'9') ('٠'.code + (char.code - '0'.code)).toChar() else char
-}.joinToString("")
+/** الأرقام بتتعرض لاتينية زي باقي الشاشات، والقارئ بيقبل العربي في الإدخال. */
+private fun Double.toPlainNumber(): String = toString().removeSuffix(".0")
