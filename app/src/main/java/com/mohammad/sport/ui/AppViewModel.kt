@@ -174,6 +174,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repository.deleteMeal(id) }
     }
 
+    /** تعديل سطر مسجل من اليوميات: وزن جديد و/أو وجبة تانية. */
+    fun updateMeal(id: String, grams: Double, meal: String) {
+        viewModelScope.launch { repository.updateMeal(id, grams, meal) }
+    }
+
     suspend fun saveWeight(entry: WeightEntryEntity) {
         repository.saveWeight(entry)
     }

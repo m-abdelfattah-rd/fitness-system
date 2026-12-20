@@ -82,6 +82,15 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     }
 
     suspend fun deleteMeal(id: String) = db.mealDao().delete(id)
+
+    /**
+     * تعديل سطر مسجل: الوزن والوجبة. بيرجع false لو السطر مش موجود.
+     * القيم الغذائية المثبتة (nutritionFoodId) بتفضل زي ما هي، فالتاريخ ما بيتغيّرش.
+     */
+    suspend fun updateMeal(id: String, grams: Double, meal: String): Boolean {
+        require(grams.isFinite() && grams > 0.0) { "grams must be a finite positive number" }
+        return db.mealDao().updateGramsAndMeal(id, grams, meal) == 1
+    }
     suspend fun saveWeight(entry: WeightEntryEntity) = db.weightDao().insert(entry)
     suspend fun usualMealCount(): Int = usualMeals.count()
     suspend fun rememberUsualMeal(day: Long, meal: String): Int = usualMeals.saveFrom(day, meal)

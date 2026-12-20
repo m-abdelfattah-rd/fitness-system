@@ -133,7 +133,8 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
                 name = f?.nameAr ?: "صنف محذوف",
                 grams = e.grams.toInt(),
                 mealLabel = MEAL_OPTIONS.firstOrNull { it.first == e.meal }?.second ?: e.meal,
-                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt()
+                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt(),
+                mealKey = e.meal
             )
         },
         currentWeightKg = weight
@@ -458,7 +459,8 @@ fun TodayScreen(
                 name = f?.nameAr ?: "صنف محذوف",
                 grams = e.grams.toInt(),
                 mealLabel = MEAL_OPTIONS.firstOrNull { it.first == e.meal }?.second ?: e.meal,
-                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt()
+                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt(),
+                mealKey = e.meal
             )
         },
         currentWeightKg = weight,
