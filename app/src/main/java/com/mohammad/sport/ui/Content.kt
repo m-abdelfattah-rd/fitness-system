@@ -19,7 +19,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -250,40 +249,43 @@ fun TodayContent(
         modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).testTag("delete-snackbar")
     )
     confirmDelete?.let { row ->
-        AlertDialog(
-            onDismissRequest = { confirmDelete = null },
-            title = { Text("تحذف " + row.name + "؟") },
-            text = { Text("هيتشال من يومك، وتقدر تتراجع من الرسالة اللي هتظهر بعد الحذف.") },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        confirmDelete = null
-                        // حذف سابق لسه معلّق: يتنفذ دلوقتي قبل ما الجديد ياخد مكانه.
-                        hiddenDeleteId?.let(onDelete)
-                        hiddenDeleteId = row.id
-                        scope.launch {
-                            val result = snackbarHostState.showSnackbar(
-                                message = "اتحذف " + row.name,
-                                actionLabel = "تراجع",
-                                duration = SnackbarDuration.Long
-                            )
-                            if (hiddenDeleteId == row.id) {
-                                hiddenDeleteId = null
-                                if (result != SnackbarResult.ActionPerformed) onDelete(row.id)
+        // كارت تأكيد جوّه الشاشة مش AlertDialog: الحوارات بتكسر Robolectric
+        // (ملاحظة DiaryScreen/ScreenRendersTest)، والتأكيد لازم يفضل قابل للاختبار.
+        Card(
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(16.dp).testTag("delete-confirm-dialog")
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("تحذف " + row.name + "؟", style = MaterialTheme.typography.titleMedium)
+                Text("هيتشال من يومك، وتقدر تتراجع من الرسالة اللي هتظهر بعد الحذف.")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            confirmDelete = null
+                            // حذف سابق لسه معلّق: يتنفذ دلوقتي قبل ما الجديد ياخد مكانه.
+                            hiddenDeleteId?.let(onDelete)
+                            hiddenDeleteId = row.id
+                            scope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = "اتحذف " + row.name,
+                                    actionLabel = "تراجع",
+                                    duration = SnackbarDuration.Long
+                                )
+                                if (hiddenDeleteId == row.id) {
+                                    hiddenDeleteId = null
+                                    if (result != SnackbarResult.ActionPerformed) onDelete(row.id)
+                                }
                             }
-                        }
-                    },
-                    modifier = Modifier.testTag("delete-confirm")
-                ) { Text("حذف") }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { confirmDelete = null },
-                    modifier = Modifier.testTag("delete-cancel")
-                ) { Text("إلغاء") }
-            },
-            modifier = Modifier.testTag("delete-confirm-dialog")
-        )
+                        },
+                        modifier = Modifier.testTag("delete-confirm")
+                    ) { Text("حذف") }
+                    TextButton(
+                        onClick = { confirmDelete = null },
+                        modifier = Modifier.testTag("delete-cancel")
+                    ) { Text("إلغاء") }
+                }
+            }
+        }
     }
     }
 }

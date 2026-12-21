@@ -26,6 +26,9 @@ class DeleteUndoTest {
     val compose = createComposeRule()
 
     private fun content(deleted: MutableList<String>) {
+        // ساعة التست واقفة: الـSnackbar ما تخلصش لوحدها قبل التراجع،
+        // وتست الانتهاء بيقدّمها يدويًا.
+        compose.mainClock.autoAdvance = false
         compose.setContent {
             SportTheme {
                 TodayContent(
