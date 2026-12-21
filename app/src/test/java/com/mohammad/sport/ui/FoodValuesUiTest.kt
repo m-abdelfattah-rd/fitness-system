@@ -26,8 +26,8 @@ class FoodValuesUiTest {
     val compose = createComposeRule()
 
     private fun content(
-        onSaveValues: (FoodNutritionInput) -> Unit,
-        onCreateManual: (ManualFoodInput) -> Unit = {}
+        onCreateManual: (ManualFoodInput) -> Unit = {},
+        onSaveValues: (FoodNutritionInput) -> Unit
     ) {
         compose.setContent {
             SportTheme {
