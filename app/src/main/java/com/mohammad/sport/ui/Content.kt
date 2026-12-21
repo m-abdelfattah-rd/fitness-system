@@ -60,7 +60,7 @@ fun ChoiceRow(label: String, options: List<Pair<String, String>>, selected: Stri
     Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
         options.forEach { pair ->
-            FilterChip(selected = selected == pair.first, onClick = { onPick(pair.first) }, label = { Text(pair.second) })
+            FilterChip(selected = selected == pair.first, onClick = { onPick(pair.first) }, label = { Text(pair.second, maxLines = 1) }, modifier = Modifier.weight(1f))
         }
     }
 }
@@ -93,12 +93,14 @@ fun OnboardingContent(
         )
         ChoiceRow("الهدف", listOf("CUT" to "تنشيف", "MAINTAIN" to "ثبات", "BULK" to "تضخيم"), state.goal, onGoal)
         if (error != null) {
-            Text(
-                error,
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.testTag("onboarding-error")
-            )
+            Card(Modifier.fillMaxWidth()) {
+                Text(
+                    error,
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(12.dp).testTag("onboarding-error")
+                )
+            }
         }
         Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text("يلا نبدأ") }
     }
@@ -200,7 +202,14 @@ fun TodayContent(
         }
         item { HorizontalDivider() }
         if (state.meals.isEmpty()) {
-            item { Text("مفيش أكل مسجل النهاردة. اضغط تبويب أكل.", style = MaterialTheme.typography.bodyMedium) }
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("مفيش أكل مسجل النهاردة. اضغط تبويب أكل.", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        Text("أول وجبة هتظهر هنا بسعراتها والماكروز بتاعتها.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
         }
         items(state.meals) { row ->
             Card(Modifier.fillMaxWidth()) {

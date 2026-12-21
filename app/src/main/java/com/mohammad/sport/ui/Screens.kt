@@ -51,6 +51,8 @@ import java.util.UUID
 import com.mohammad.sport.ui.screens.BleDevicePickerScreen
 import com.mohammad.sport.ui.screens.LogWorkoutScreen
 import com.mohammad.sport.ui.theme.NavLabelStyle
+import com.mohammad.sport.ui.theme.SportEmptyState
+import com.mohammad.sport.ui.theme.SportLoadingState
 import com.mohammad.sport.ui.theme.SparkyColor
 import com.mohammad.sport.ui.theme.sparkyTabColors
 import com.mohammad.sport.ui.screens.DashboardScreen
@@ -65,7 +67,7 @@ fun ProfileGate(
     home: @Composable () -> Unit
 ) {
     when (state) {
-        ProfileLoadState.Loading -> Box(Modifier.fillMaxSize())
+        ProfileLoadState.Loading -> SportLoadingState(modifier = Modifier.testTag("profile-loading"))
         is ProfileLoadState.Loaded -> {
             if (state.profile == null) onboarding() else home()
         }
@@ -184,7 +186,7 @@ fun AppNavBar(
                     colors = sparkyTabColors(),
                     selected = selectedTab == "today",
                     onClick = { onSelect("today") },
-                    icon = { Icon(Icons.Default.Home, contentDescription = null) },
+                    icon = { Icon(Icons.Default.Home, contentDescription = "اليوم") },
                     label = { NavLabel("اليوم") }
                 )
                 NavigationBarItem(
@@ -192,7 +194,7 @@ fun AppNavBar(
                     selected = selectedTab == "dashboard",
                     onClick = { onSelect("dashboard") },
                     modifier = Modifier.testTag("dashboard-tab"),
-                    icon = { Icon(Icons.Default.Star, contentDescription = null) },
+                    icon = { Icon(Icons.Default.Star, contentDescription = "لوحة") },
                     label = { NavLabel("لوحة") }
                 )
                 NavigationBarItem(
@@ -200,7 +202,7 @@ fun AppNavBar(
                     selected = selectedTab == "diary",
                     onClick = { onSelect("diary") },
                     modifier = Modifier.testTag("diary-tab"),
-                    icon = { Icon(Icons.Default.List, contentDescription = null) },
+                    icon = { Icon(Icons.Default.List, contentDescription = "يوميات") },
                     label = { NavLabel("يوميات") }
                 )
                 NavigationBarItem(
@@ -208,21 +210,21 @@ fun AppNavBar(
                     selected = selectedTab == "goals",
                     onClick = { onSelect("goals") },
                     modifier = Modifier.testTag("goals-tab"),
-                    icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
+                    icon = { Icon(Icons.Default.Favorite, contentDescription = "أهداف") },
                     label = { NavLabel("أهداف") }
                 )
                 NavigationBarItem(
                     colors = sparkyTabColors(),
                     selected = selectedTab == "food",
                     onClick = { onSelect("food") },
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    icon = { Icon(Icons.Default.Add, contentDescription = "أكل") },
                     label = { NavLabel("أكل") }
                 )
                 NavigationBarItem(
                     colors = sparkyTabColors(),
                     selected = selectedTab == "weight",
                     onClick = { onSelect("weight") },
-                    icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
+                    icon = { Icon(Icons.Default.Favorite, contentDescription = "الجسم") },
                     label = { NavLabel("الجسم") }
                 )
                 NavigationBarItem(
@@ -230,7 +232,7 @@ fun AppNavBar(
                     selected = selectedTab == "exercises",
                     onClick = { onSelect("exercises") },
                     modifier = Modifier.testTag("exercise-tab"),
-                    icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
+                    icon = { Icon(Icons.Default.PlayArrow, contentDescription = "تمارين") },
                     label = { NavLabel("تمارين") }
                 )
                 // instinct: تاب المساعد — الشاشة والمنطق لمقعد muse-3، الربط هنا.
@@ -243,7 +245,7 @@ fun AppNavBar(
                         onAssistantSelected()
                     },
                     modifier = Modifier.testTag("assistant-tab"),
-                    icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                    icon = { Icon(Icons.Default.Person, contentDescription = "مساعد") },
                     label = { NavLabel("مساعد") }
                 )
                 NavigationBarItem(
@@ -251,7 +253,7 @@ fun AppNavBar(
                     selected = selectedTab == "settings",
                     onClick = { onSelect("settings") },
                     modifier = Modifier.testTag("settings-tab"),
-                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
+                    icon = { Icon(Icons.Default.Settings, contentDescription = "خيارات") },
                     label = { NavLabel("خيارات") }
                 )
     }
@@ -281,7 +283,7 @@ private fun AppHome(vm: AppViewModel) {
                 "dashboard" -> {
                     val todayState = rememberTodayState(vm)
                     if (todayState == null) {
-                        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
+                        SportEmptyState(title = "سجّل وزنك الأول عشان نحسب هدفك بدقة", body = "أول قياس وزن هيفتح اللوحة واليوميات والأهداف بحساب مظبوط.", actionText = "سجّل الوزن", onAction = { tab = "weight" }, modifier = Modifier.testTag("weight-required-empty"))
                     } else {
                         DashboardScreen(
                             state = todayState,
@@ -293,7 +295,7 @@ private fun AppHome(vm: AppViewModel) {
                 "diary" -> {
                     val todayState = rememberTodayState(vm)
                     if (todayState == null) {
-                        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
+                        SportEmptyState(title = "سجّل وزنك الأول عشان نحسب هدفك بدقة", body = "أول قياس وزن هيفتح اللوحة واليوميات والأهداف بحساب مظبوط.", actionText = "سجّل الوزن", onAction = { tab = "weight" }, modifier = Modifier.testTag("weight-required-empty"))
                     } else {
                         DiaryScreen(state = todayState)
                     }
@@ -301,7 +303,7 @@ private fun AppHome(vm: AppViewModel) {
                 "goals" -> {
                     val todayState = rememberTodayState(vm)
                     if (todayState == null) {
-                        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
+                        SportEmptyState(title = "سجّل وزنك الأول عشان نحسب هدفك بدقة", body = "أول قياس وزن هيفتح اللوحة واليوميات والأهداف بحساب مظبوط.", actionText = "سجّل الوزن", onAction = { tab = "weight" }, modifier = Modifier.testTag("weight-required-empty"))
                     } else {
                         GoalsScreen(state = todayState)
                     }
