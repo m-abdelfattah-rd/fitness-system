@@ -1,6 +1,8 @@
 package com.mohammad.sport.ui
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -59,7 +61,10 @@ fun AssistantScreen(snapshot: AssistantSnapshot, laptopModel: LaptopModel? = nul
         AssistantTopic.WORKOUT to R.string.assistant_q_workout,
         AssistantTopic.SUMMARY to R.string.assistant_q_summary
     )
-    Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         Text(stringResource(R.string.assistant_title), style = MaterialTheme.typography.headlineSmall)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(chips) { (topic, label) ->
@@ -73,5 +78,6 @@ fun AssistantScreen(snapshot: AssistantSnapshot, laptopModel: LaptopModel? = nul
             Text(stringResource(R.string.assistant_ask))
         }
         answer?.let { Card(Modifier.fillMaxWidth()) { Text(it, Modifier.padding(16.dp)) } }
+        LocalLlmSection(snapshot)
     }
 }
