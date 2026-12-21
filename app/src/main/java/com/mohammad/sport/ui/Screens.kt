@@ -42,6 +42,7 @@ import com.mohammad.sport.domain.FoodParser
 import com.mohammad.sport.domain.Nutrition
 import com.mohammad.sport.domain.parseLocalizedDecimal
 import com.mohammad.sport.domain.parseLocalizedInteger
+import com.mohammad.sport.domain.parseWeightReportText
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -638,10 +639,40 @@ fun WeightScreen(vm: AppViewModel, onOpenDevices: () -> Unit = {}) {
     var imageUri by rememberSaveable { mutableStateOf<String?>(null) }
     var note by rememberSaveable { mutableStateOf<String?>(null) }
 
+    val ctx = LocalContext.current
+    fun applyOcrText(text: String) {
+        val values = parseWeightReportText(text)
+        if (values.isEmpty) {
+            note = "ما قدرتش أقرأ أرقام من الصورة. اكتبها بنفسك وأكّدها."
+            return
+        }
+        values.weightKg?.let { weight = it.toString() }
+        values.bodyFatPct?.let { fat = it.toString() }
+        values.musclePct?.let { muscle = it.toString() }
+        values.waterPct?.let { water = it.toString() }
+        values.boneKg?.let { bone = it.toString() }
+        values.bmrKcal?.let { bmr = it.toString() }
+        note = "الأرقام اتقرت من الصورة واتملت تحت. راجعها وعدّل أي رقم قبل التأكيد والحفظ."
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             imageUri = uri.toString()
-            note = "الصورة اتسجلت. استخراج الأرقام تلقائيًا في النسخة القادمة، اكتب الأرقام وأكّدها."
+            note = "بقرأ الأرقام من الصورة…"
+            scope.launch {
+                runCatching { recognizeReportText(ctx, uri) }
+                    .onSuccess { applyOcrText(it) }
+                    .onFailure { note = "قراءة الصورة فشلت. اكتب الأرقام بنفسك وأكّدها." }
+            }
+        }
+    }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicturePreview()) { bitmap ->
+        if (bitmap != null) {
+            note = "بقرأ الأرقام من الصورة…"
+            scope.launch {
+                runCatching { recognizeReportText(bitmap) }
+                    .onSuccess { applyOcrText(it) }
+                    .onFailure { note = "قراءة الصورة فشلت. اكتب الأرقام بنفسك وأكّدها." }
+            }
         }
     }
 
@@ -667,6 +698,7 @@ fun WeightScreen(vm: AppViewModel, onOpenDevices: () -> Unit = {}) {
         onBone = { bone = it },
         onBmr = { bmr = it },
         onPickImage = { picker.launch("image/*") },
+        onTakePhoto = { camera.launch(null) },
         onOpenDevices = onOpenDevices,
         onSave = {
             val parsed = validateWeightInput(weight, fat, muscle, water, bone, bmr)

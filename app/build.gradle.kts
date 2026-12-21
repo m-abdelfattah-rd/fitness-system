@@ -85,6 +85,8 @@ dependencies {
     implementation("androidx.datastore:datastore:1.1.7")
     ksp("androidx.room:room-compiler:2.6.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    // ML Kit OCR بالموديل المدمج: بيشتغل من غير Play Services (الهواوي من غير GMS).
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("androidx.room:room-testing:2.6.1")
     testImplementation("org.robolectric:robolectric:4.13")
