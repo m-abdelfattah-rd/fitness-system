@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -94,7 +95,7 @@ class FoodValuesUiTest {
         compose.onNodeWithTag("manual-food-form").assertExists()
         // Prefilled from the original: saving as-is keeps its values and portion.
         compose.onNodeWithTag("manual-food-name").performTextReplacement("فراخ بيتي")
-        compose.onNodeWithTag("manual-food-save").performClick()
+        compose.onNodeWithTag("manual-food-save").performScrollTo().performClick()
         assertEquals("فراخ بيتي", created!!.nameAr)
         assertEquals(165.0, created!!.values.kcal100, 0.001)
         assertEquals(31.0, created!!.values.protein100, 0.001)
