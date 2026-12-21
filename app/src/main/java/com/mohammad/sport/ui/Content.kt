@@ -624,7 +624,9 @@ fun BackupContent(
     onImport: () -> Unit,
     enabled: Boolean = true,
     onHuaweiImport: () -> Unit = {},
-    lastAutoBackupAt: Long? = null
+    lastAutoBackupAt: Long? = null,
+    onPickWeeklyFolder: () -> Unit = {},
+    weeklyFolderPicked: Boolean = false
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("النسخ الاحتياطي", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -633,6 +635,9 @@ fun BackupContent(
         Button(onClick = onImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("استيراد نسخة") }
         OutlinedButton(onClick = onHuaweiImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
             Text("استيراد \u2066Huawei Health\u2069")
+        }
+        OutlinedButton(onClick = onPickWeeklyFolder, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("backup-weekly-folder")) {
+            Text(if (weeklyFolderPicked) "مجلد النسخة الأسبوعية مختار — غيّره" else "اختار مجلد للنسخة الأسبوعية بره التطبيق")
         }
         Text(
             text = AutoBackup.describeLastRun(lastAutoBackupAt),
