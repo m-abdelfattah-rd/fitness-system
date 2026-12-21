@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.LayoutDirection
+import com.mohammad.sport.ui.screens.DashboardScreen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -135,6 +136,28 @@ class RtlContentLinesTest {
         compose.onNodeWithText(
             "الوزن من الميزان، وباقي الأرقام من تقرير \u2066Huawei Health\u2069. كل رقم بيتأكد قبل الحفظ."
         ).assertExists()
+    }
+
+    @Test
+    fun macroValueAndGoalOnSeparateLines() {
+        compose.setContent {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                SportTheme {
+                    DashboardScreen(
+                        state = TodayState(
+                            dateLabel = "2026-12-19", consumedKcal = 1240, targetKcal = 1950,
+                            proteinG = 96, carbsG = 118, fatG = 42,
+                            targetProteinG = 160, targetCarbsG = 206, targetFatG = 54,
+                            meals = emptyList(), currentWeightKg = 92.4
+                        )
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText("96 جم").assertExists()
+        compose.onNodeWithText("من الهدف 160 جم").assertExists()
+        compose.onNodeWithText("96 من 160 جم").assertDoesNotExist()
     }
 
     @Test

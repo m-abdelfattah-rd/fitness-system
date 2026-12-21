@@ -526,7 +526,7 @@ fun AddFoodForm(
     datasetError: String? = null,
     showArabicNames: Boolean = true,
     suggestedMeal: () -> String = { MealTimes.suggest() },
-    onSaveNutrition: (String, FoodNutritionInput) -> Unit = { _, _ -> },
+    onSaveNutrition: (String, FoodNutritionInput, (String?) -> Unit) -> Unit = { _, _, _ -> },
     onCreateManual: (ManualFoodInput, (String) -> Unit) -> Unit = { _, _ -> },
     onSaveFood: (FoodEntity, Double, String) -> Unit
 ) {
@@ -589,7 +589,15 @@ fun AddFoodForm(
             }
         },
         onBack = { selectedFoodId = null },
-        onSaveValues = { values -> selectedFoodId?.let { onSaveNutrition(it, values) } },
+        onSaveValues = { values ->
+            selectedFoodId?.let { id ->
+                // التصحيح ممكن يعمل نسخة USER_COPY بمعرّف جديد (#202):
+                // حدّث الاختيار عليها عشان الوجبة تتسجل بالقيم المصححة.
+                onSaveNutrition(id, values) { newId ->
+                    if (newId != null) selectedFoodId = newId
+                }
+            }
+        },
         onCreateManual = { input ->
             onCreateManual(input) { id ->
                 selectedFoodId = id
@@ -738,8 +746,8 @@ fun BackupScreen(vm: AppViewModel) {
                         when {
                             parts.isEmpty() ->
                                 "مفيش حاجة اتحفظت من الملف: كل القرايات من غير تاريخ صالح."
-                            unmappable == 0 -> "اتحفظ من ملف Huawei: $saved."
-                            else -> "اتحفظ من ملف Huawei: $saved. $unmappable قراءة من غير تاريخ صالح اتسابت."
+                            unmappable == 0 -> "اتحفظ من ملف \u2066Huawei\u2069: $saved."
+                            else -> "اتحفظ من ملف \u2066Huawei\u2069: $saved. $unmappable قراءة من غير تاريخ صالح اتسابت."
                         }
                     )
                     showHuawei = false
