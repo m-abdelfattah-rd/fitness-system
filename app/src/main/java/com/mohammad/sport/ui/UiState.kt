@@ -74,7 +74,10 @@ data class SelectedFoodUi(
     /** الماكروز لكل 100 جم، عشان محرر تصحيح القيم يفتح على القيم الحالية مش على صفر. */
     val protein100: Double = 0.0,
     val carbs100: Double = 0.0,
-    val fat100: Double = 0.0
+    val fat100: Double = 0.0,
+    /** الحصة الافتراضية، عشان فورم نسخ الصنف يفتح متعبّي بيها. */
+    val defaultPortionGrams: Double? = null,
+    val portionLabel: String? = null
 )
 
 data class FoodNutritionInput(

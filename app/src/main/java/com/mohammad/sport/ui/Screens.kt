@@ -513,7 +513,8 @@ fun AddFoodScreen(vm: AppViewModel) {
         needsReview = dataset?.needsReviewIds.orEmpty().map { foodNames[it] ?: it },
         datasetError = error,
         showArabicNames = settings.showArabicNames,
-        onSaveNutrition = vm::updateFoodNutrition
+        onSaveNutrition = vm::updateFoodNutrition,
+        onCreateManual = vm::createManualFood
     )
 }
 
@@ -526,6 +527,7 @@ fun AddFoodForm(
     showArabicNames: Boolean = true,
     suggestedMeal: () -> String = { MealTimes.suggest() },
     onSaveNutrition: (String, FoodNutritionInput) -> Unit = { _, _ -> },
+    onCreateManual: (ManualFoodInput, (String) -> Unit) -> Unit = { _, _ -> },
     onSaveFood: (FoodEntity, Double, String) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -557,7 +559,9 @@ fun AddFoodForm(
             exactKcal100 = sel.kcal100,
             protein100 = sel.protein100,
             carbs100 = sel.carbs100,
-            fat100 = sel.fat100
+            fat100 = sel.fat100,
+            defaultPortionGrams = sel.defaultPortionGrams,
+            portionLabel = sel.portionLabel
         ),
         datasetVersion = datasetVersion,
         needsReview = needsReview,
@@ -587,7 +591,14 @@ fun AddFoodForm(
             }
         },
         onBack = { selectedFoodId = null },
-        onSaveValues = { values -> selectedFoodId?.let { onSaveNutrition(it, values) } }
+        onSaveValues = { values -> selectedFoodId?.let { onSaveNutrition(it, values) } },
+        onCreateManual = { input ->
+            onCreateManual(input) { id ->
+                selectedFoodId = id
+                grams = input.defaultPortionGrams?.let { foodNumber(it) } ?: ""
+                if (!mealPickedManually) meal = suggestedMeal()
+            }
+        }
     )
 }
 
