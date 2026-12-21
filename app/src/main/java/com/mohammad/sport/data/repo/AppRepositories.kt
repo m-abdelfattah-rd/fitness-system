@@ -291,7 +291,14 @@ class FoodSearchRepository(private val db: AppDb) {
         val usda = db.foodSearchDao().searchUsda(match, safeLimit).map {
             FoodSearchUi(it.description.orEmpty(), null, "USDA")
         }
-        return (off + usda).take(safeLimit)
+        // Reserve half the limit for each source so neither can starve the
+        // other, then backfill any unused slots from the remaining rows.
+        val offQuota = (safeLimit + 1) / 2
+        val usdaQuota = safeLimit - offQuota
+        val selected = off.take(offQuota) + usda.take(usdaQuota)
+        val backfill = (off.drop(offQuota) + usda.drop(usdaQuota))
+            .take(safeLimit - selected.size)
+        return selected + backfill
     }
 
     suspend fun cached(query: String, source: String): SearchCacheEntity? =
@@ -331,7 +338,8 @@ class BarcodeRepository(private val db: AppDb, private val now: () -> Long = Sys
             source = row.source,
             barcode = row.barcode,
             sourceLabel = "Open Food Facts (ODbL)",
-            kind = "PRODUCT_LABEL"
+            kind = "PRODUCT_LABEL",
+            brand = row.brand
         )
     }
 
@@ -344,7 +352,7 @@ class BarcodeRepository(private val db: AppDb, private val now: () -> Long = Sys
             OffProductEntity(
                 barcode = food.barcode,
                 name = food.nameAr,
-                brand = null,
+                brand = food.brand?.trim()?.takeIf(String::isNotEmpty),
                 servingQuantityG = food.defaultPortionGrams,
                 kcal100g = food.kcal100,
                 protein100g = food.protein100,

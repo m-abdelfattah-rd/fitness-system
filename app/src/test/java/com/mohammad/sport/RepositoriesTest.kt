@@ -110,6 +110,53 @@ class RepositoriesTest {
     }
 
     @Test
+    fun barcodeSavePreservesBrandForBrandSearch() = runBlocking {
+        val repository = BarcodeRepository(db) { 456L }
+        repository.save(
+            com.mohammad.sport.domain.MappedFood(
+                id = "off:12345670", nameAr = "زبادي", nameEn = "Yogurt",
+                kcal100 = 60.0, protein100 = 3.0, carbs100 = 5.0, fat100 = 3.0,
+                defaultPortionGrams = 100.0, source = "OPEN_FOOD_FACTS",
+                barcode = "12345670", sourceLabel = "Open Food Facts (ODbL)",
+                kind = "PRODUCT_LABEL", brand = "جهينة"
+            )
+        )
+        assertEquals("جهينة", repository.find("12345670")?.brand)
+        val results = FoodSearchRepository(db).search("جهينة")
+        assertEquals(listOf("زبادي"), results.map { it.name })
+        assertEquals(listOf("جهينة"), results.map { it.brand })
+    }
+
+    @Test
+    fun foodSearchSplitsLimitBetweenOffAndUsda() = runBlocking {
+        repeat(4) { i ->
+            db.offProductDao().upsert(
+                OffProductEntity(barcode = "1000000$i", name = "عدس منتج $i", source = "OPEN_FOOD_FACTS", fetchedAt = 1L)
+            )
+        }
+        db.usdaFoodDao().upsert((1L..4L).map { UsdaFoodEntity(fdcId = it, description = "عدس خام $it", dataType = "Foundation") })
+        val results = FoodSearchRepository(db).search("عدس", limit = 4)
+        assertEquals(4, results.size)
+        assertEquals(2, results.count { it.source == "OPEN_FOOD_FACTS" })
+        assertEquals(2, results.count { it.source == "USDA" })
+    }
+
+    @Test
+    fun searchCacheRoundTripNormalizesQueryAndOverwritesStalePayload() = runBlocking {
+        val repository = FoodSearchRepository(db)
+        repository.cache("  Lentil   Soup ", "OPEN_FOOD_FACTS", "[\"old\"]", fetchedAt = 100L)
+        val first = repository.cached("lentil soup", "OPEN_FOOD_FACTS")
+        assertEquals("lentil soup", first?.queryNorm)
+        assertEquals("[\"old\"]", first?.resultJson)
+        assertEquals(100L, first?.fetchedAt)
+        assertNull(repository.cached("lentil soup", "USDA"))
+        repository.cache("LENTIL SOUP", "OPEN_FOOD_FACTS", "[\"new\"]", fetchedAt = 200L)
+        val overwritten = repository.cached(" lentil   soup", "OPEN_FOOD_FACTS")
+        assertEquals("[\"new\"]", overwritten?.resultJson)
+        assertEquals(200L, overwritten?.fetchedAt)
+    }
+
+    @Test
     fun recipeRepositoryStoresNutritionSnapshotsAndStepsAtomically() = runBlocking {
         val recipe = Recipe(
             id = "domain-recipe",
