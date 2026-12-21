@@ -257,6 +257,20 @@ fun AppNavBar(
     }
 }
 
+/**
+ * تاب اليوميات موصّل بالحفظ الحقيقي: تعديل السطر بيروح لـupdateMeal في
+ * الـViewModel ومنه للقاعدة. من غير onEdit كان الحفظ بيقع في الفراغ (P0-3).
+ */
+@Composable
+internal fun DiaryTab(vm: AppViewModel) {
+    val todayState = rememberTodayState(vm)
+    if (todayState == null) {
+        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
+    } else {
+        DiaryScreen(state = todayState, onEdit = vm::updateMeal)
+    }
+}
+
 @Composable
 private fun AppHome(vm: AppViewModel) {
     var tab by rememberSaveable { mutableStateOf("today") }
@@ -290,14 +304,7 @@ private fun AppHome(vm: AppViewModel) {
                         )
                     }
                 }
-                "diary" -> {
-                    val todayState = rememberTodayState(vm)
-                    if (todayState == null) {
-                        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
-                    } else {
-                        DiaryScreen(state = todayState)
-                    }
-                }
+                "diary" -> DiaryTab(vm)
                 "goals" -> {
                     val todayState = rememberTodayState(vm)
                     if (todayState == null) {
