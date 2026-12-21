@@ -15,6 +15,8 @@ import com.mohammad.sport.data.SettingsStore
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.repo.ActivityDayUi
 import com.mohammad.sport.data.repo.AppRepository
+import com.mohammad.sport.data.repo.BulkFoodNutritionEdit
+import com.mohammad.sport.data.repo.BulkFoodNutritionResult
 import com.mohammad.sport.data.entity.DailyWellnessEntity
 import com.mohammad.sport.data.repo.FastSessionUi
 import com.mohammad.sport.data.repo.FastProtocolUi
@@ -218,6 +220,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 )
             )
         }
+    }
+
+    /**
+     * حفظ التعديل الجماعي (#208): صف غلط واحد يمنع الكل، والأسباب راجعة
+     * بالاسم في النتيجة عشان تتعرض تحت الصف الغلط.
+     */
+    fun bulkUpdateFoodNutrition(
+        edits: List<BulkFoodNutritionEdit>,
+        onDone: (BulkFoodNutritionResult) -> Unit = {}
+    ) {
+        viewModelScope.launch { onDone(repository.bulkUpdateFoodNutrition(edits)) }
     }
 
     /** حفظ صنف يدوي جديد، والمعرّف الراجع بيحدده في نفس الشاشة لتسجيل الوجبة. */
