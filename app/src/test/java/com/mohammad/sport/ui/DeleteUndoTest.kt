@@ -24,9 +24,6 @@ class DeleteUndoTest {
     val compose = createComposeRule()
 
     private fun content(deleted: MutableList<String>) {
-        // ساعة التست واقفة: الـSnackbar ما تخلصش لوحدها قبل التراجع،
-        // وتست الانتهاء بيقدّمها يدويًا.
-        compose.mainClock.autoAdvance = false
         compose.setContent {
             SportTheme {
                 TodayContent(
@@ -49,6 +46,15 @@ class DeleteUndoTest {
         }
     }
 
+    /** تأكيد الحذف مع إيقاف ساعة التست عشان الـSnackbar ما تخلصش لوحدها. */
+    private fun confirmDelete() {
+        compose.onNodeWithTag("meal-delete-1").performScrollTo().performClick()
+        compose.onNodeWithTag("delete-confirm-dialog").assertExists()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("delete-confirm").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+    }
+
     @Test
     fun deleteAsksFirstAndCancelKeepsTheRow() {
         val deleted = mutableListOf<String>()
@@ -66,10 +72,10 @@ class DeleteUndoTest {
     fun confirmHidesTheRowAndUndoBringsItBackWithoutDeleting() {
         val deleted = mutableListOf<String>()
         content(deleted)
-        compose.onNodeWithTag("meal-delete-1").performScrollTo().performClick()
-        compose.onNodeWithTag("delete-confirm").performClick()
+        confirmDelete()
         compose.onNodeWithText("فراخ مشوية").assertDoesNotExist()
         compose.onNodeWithText("تراجع").assertExists().performClick()
+        compose.mainClock.advanceTimeBy(1_000)
         compose.onNodeWithText("فراخ مشوية").assertExists()
         assertEquals(emptyList<String>(), deleted)
     }
@@ -78,12 +84,10 @@ class DeleteUndoTest {
     fun deleteCommitsOnlyAfterTheSnackbarExpires() {
         val deleted = mutableListOf<String>()
         content(deleted)
-        compose.onNodeWithTag("meal-delete-1").performScrollTo().performClick()
-        compose.onNodeWithTag("delete-confirm").performClick()
+        confirmDelete()
         compose.onNodeWithText("تراجع").assertExists()
         assertEquals(emptyList<String>(), deleted)
         compose.mainClock.advanceTimeBy(11_000)
-        compose.waitForIdle()
         assertEquals(listOf("1"), deleted)
     }
 }
