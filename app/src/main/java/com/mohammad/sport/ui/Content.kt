@@ -423,6 +423,9 @@ fun AddFoodContent(
                             initialFat = foodNumber(selected.fat100),
                             initialPortionGrams = selected.defaultPortionGrams?.let { foodNumber(it) } ?: "",
                             initialPortionLabel = selected.portionLabel ?: "",
+                            // The confirm card already scrolls; a nested
+                            // verticalScroll here gets infinite height and crashes.
+                            scrollable = false,
                             onCancel = { copying = false },
                             onSave = { input ->
                                 copying = false
@@ -528,6 +531,7 @@ private fun ManualFoodForm(
     initialFat: String = "",
     initialPortionGrams: String = "",
     initialPortionLabel: String = "",
+    scrollable: Boolean = true,
     onCancel: () -> Unit,
     onSave: (ManualFoodInput) -> Unit
 ) {
@@ -540,7 +544,9 @@ private fun ManualFoodForm(
     var portionLabel by remember { mutableStateOf(initialPortionLabel) }
     val validation = validateManualFood(name, kcal, protein, carbs, fat, portionGrams, portionLabel)
     Column(
-        modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("manual-food-form"),
+        modifier = Modifier.fillMaxWidth()
+            .then(if (scrollable) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+            .testTag("manual-food-form"),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)

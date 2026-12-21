@@ -91,10 +91,10 @@ class FoodValuesUiTest {
         var created: ManualFoodInput? = null
         content(onSaveValues = {}, onCreateManual = { created = it })
         compose.onNodeWithTag("manual-food-form").assertDoesNotExist()
-        compose.onNodeWithTag("food-copy").performClick()
+        compose.onNodeWithTag("food-copy").performScrollTo().performClick()
         compose.onNodeWithTag("manual-food-form").assertExists()
         // Prefilled from the original: saving as-is keeps its values and portion.
-        compose.onNodeWithTag("manual-food-name").performTextReplacement("فراخ بيتي")
+        compose.onNodeWithTag("manual-food-name").performScrollTo().performTextReplacement("فراخ بيتي")
         compose.onNodeWithTag("manual-food-save").performScrollTo().performClick()
         assertEquals("فراخ بيتي", created!!.nameAr)
         assertEquals(165.0, created!!.values.kcal100, 0.001)
@@ -109,8 +109,8 @@ class FoodValuesUiTest {
     fun copyWithABlankNameKeepsTheSaveDisabled() {
         var created: ManualFoodInput? = null
         content(onSaveValues = {}, onCreateManual = { created = it })
-        compose.onNodeWithTag("food-copy").performClick()
-        compose.onNodeWithTag("manual-food-name").performTextReplacement("   ")
+        compose.onNodeWithTag("food-copy").performScrollTo().performClick()
+        compose.onNodeWithTag("manual-food-name").performScrollTo().performTextReplacement("   ")
         compose.onNodeWithTag("manual-food-error").assertExists()
         compose.onNodeWithTag("manual-food-save").assertIsNotEnabled()
         assertNull(created)
