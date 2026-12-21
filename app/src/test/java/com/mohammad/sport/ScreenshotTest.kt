@@ -328,7 +328,7 @@ class ScreenshotTest {
     }
 
     @Test
-    fun nineTabBarTheme() = shot("22-nine-tab-bar") {
+    fun fiveTabBarTheme() = shot("22-five-tab-bar") {
         AppNavBar(selectedTab = "today", onSelect = {})
     }
 }
