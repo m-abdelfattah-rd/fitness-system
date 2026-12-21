@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- SparkyColor.Canvas from ui/theme/Tokens.kt -->
+    <color name="ic_launcher_background">#0C0E12</color>
+</resources>
