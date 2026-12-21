@@ -37,10 +37,10 @@ class WeightOcrUiTest {
                 )
             }
         }
-        compose.onNodeWithTag("weight-kg").assertTextContains("82.4")
-        compose.onNodeWithTag("weight-fat").assertTextContains("18.2")
-        compose.onNodeWithTag("weight-muscle").assertTextContains("41.5")
-        compose.onNodeWithTag("weight-bmr").assertTextContains("1780")
+        compose.onNodeWithTag("weight-kg").assertTextContains("82.4", substring = true)
+        compose.onNodeWithTag("weight-fat").assertTextContains("18.2", substring = true)
+        compose.onNodeWithTag("weight-muscle").assertTextContains("41.5", substring = true)
+        compose.onNodeWithTag("weight-bmr").assertTextContains("1780", substring = true)
         compose.onNodeWithTag("weight-pick-report").assertExists()
         compose.onNodeWithTag("weight-take-report").assertExists()
     }

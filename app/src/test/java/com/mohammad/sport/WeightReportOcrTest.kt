@@ -32,6 +32,41 @@ class WeightReportOcrTest {
         assertEquals(1780, v.bmrKcal)
     }
 
+    // Acceptance: تقرير محمد الحقيقي 2026-12-04. الصورة fixture لسه ما وصلتش
+    // الريبو، فده نص OCR المتوقع من شكلها؛ الميزة مش خلصت غير باختبار الصورة نفسها.
+    @Test
+    fun parsesMohammadReport20261204AcceptanceValues() {
+        val v = parseWeightReportText(
+            """
+            Weight 141.4 kg
+            BMI 46.1
+            Body fat 45.1% (63.8 kg)
+            Skeletal muscle 41.6 kg
+            Visceral fat 30.0
+            Limb skeletal 11.6 kg/m²
+            Basal metabolic rate 2047 kcal
+            Body water 40.0%
+            Bone mineral 4.09 kg
+            Protein 12.0%
+            Fat-free mass 77.6 kg
+            Heart rate 98 bpm
+            """.trimIndent()
+        )
+        assertEquals(141.4, v.weightKg!!, 0.001)
+        assertEquals(46.1, v.bmi!!, 0.001)
+        assertEquals(45.1, v.bodyFatPct!!, 0.001)
+        assertEquals(63.8, v.bodyFatKg!!, 0.001)
+        assertEquals(41.6, v.skeletalMuscleKg!!, 0.001)
+        assertEquals(30.0, v.visceralFat!!, 0.001)
+        assertEquals(11.6, v.limbSkeletalKgM2!!, 0.001)
+        assertEquals(2047, v.bmrKcal)
+        assertEquals(40.0, v.waterPct!!, 0.001)
+        assertEquals(4.09, v.boneKg!!, 0.001)
+        assertEquals(12.0, v.proteinPct!!, 0.001)
+        assertEquals(77.6, v.fatFreeMassKg!!, 0.001)
+        assertEquals(98, v.heartRateBpm)
+    }
+
     @Test
     fun unreadableTextStaysEmptyForManualEntry() {
         val v = parseWeightReportText("no numbers here")
