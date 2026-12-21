@@ -294,7 +294,8 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
                 meals = db.mealDao().all(),
                 weights = db.weightDao().all(),
                 datasetVersion = db.foodDatasetDao().get()?.version,
-                usualMeal = usualMeals.backupItems()
+                usualMeal = usualMeals.backupItems(),
+                tables = Backup.exportTables(db.openHelper.readableDatabase)
             )
         )
     }

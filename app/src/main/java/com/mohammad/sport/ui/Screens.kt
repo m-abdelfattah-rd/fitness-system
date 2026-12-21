@@ -21,6 +21,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,6 +38,7 @@ import com.mohammad.sport.data.FoodEntity
 import com.mohammad.sport.data.MealTimes
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.AutoBackup
+import com.mohammad.sport.data.ExternalBackup
 import com.mohammad.sport.domain.FoodParser
 import com.mohammad.sport.domain.Nutrition
 import com.mohammad.sport.domain.parseLocalizedDecimal
@@ -74,6 +76,12 @@ fun ProfileGate(
 
 @Composable
 fun AppRoot(vm: AppViewModel) {
+    val appCtx = LocalContext.current
+    LaunchedEffect(Unit) {
+        runCatching {
+            withContext(Dispatchers.IO) { ExternalBackup.writeWeeklyIfDue(appCtx) { vm.exportJson() } }
+        }
+    }
     val profileLoad by vm.profileLoad.collectAsStateWithLifecycle()
     ProfileGate(
         state = profileLoad,
@@ -810,6 +818,14 @@ fun BackupScreen(vm: AppViewModel) {
         }
     }
 
+    var weeklyFolderPicked by remember { mutableStateOf(ExternalBackup.folderUri(ctx) != null) }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            ExternalBackup.rememberFolder(ctx, uri)
+            weeklyFolderPicked = true
+            state = BackupState("اتختار مجلد النسخة الأسبوعية بره التطبيق.")
+        }
+    }
     BackupContent(
         state = state,
         onExport = {
@@ -824,7 +840,9 @@ fun BackupScreen(vm: AppViewModel) {
         },
         enabled = !pending,
         onHuaweiImport = { showHuawei = true },
-        lastAutoBackupAt = AutoBackup.lastRun(LocalContext.current)
+        lastAutoBackupAt = AutoBackup.lastRun(LocalContext.current),
+        onPickWeeklyFolder = { folderPicker.launch(null) },
+        weeklyFolderPicked = weeklyFolderPicked
     )
 }
 // theme shell build against main db5287a
