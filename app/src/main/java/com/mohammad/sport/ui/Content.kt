@@ -31,12 +31,19 @@ import androidx.compose.material3.OutlinedButton
 import com.mohammad.sport.data.AutoBackup
 import com.mohammad.sport.ui.theme.SportProgressBar
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,6 +59,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mohammad.sport.domain.ExerciseCalories
+import kotlinx.coroutines.launch
 
 val MEAL_OPTIONS = listOf("BREAKFAST" to "فطار", "LUNCH" to "غدا", "DINNER" to "عشا", "SNACK" to "سناك")
 
@@ -94,12 +102,7 @@ fun OnboardingContent(
         ChoiceRow("الهدف", listOf("CUT" to "تنشيف", "MAINTAIN" to "ثبات", "BULK" to "تضخيم"), state.goal, onGoal)
         if (error != null) {
             Card(Modifier.fillMaxWidth()) {
-                Text(
-                    error,
-                    color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(12.dp).testTag("onboarding-error")
-                )
+                Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(12.dp).testTag("onboarding-error"))
             }
         }
         Button(onClick = onStart, modifier = Modifier.fillMaxWidth()) { Text("يلا نبدأ") }
@@ -117,6 +120,18 @@ fun TodayContent(
     onWater: () -> Unit = {},
     onFasting: () -> Unit = {}
 ) {
+    // الحذف ما بيحصلش بضغطة: تأكيد الأول، وبعده السطر بيختفي وSnackbar
+    // فيها تراجع. الحذف الفعلي بيتنفذ بس لما الرسالة تخلص من غير تراجع،
+    // أو لو الشاشة اتقفلت والرسالة لسه شغالة — فالتراجع ما بيحتاجش استرجاع.
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var confirmDelete by remember { mutableStateOf<MealRowUi?>(null) }
+    var hiddenDeleteId by remember { mutableStateOf<String?>(null) }
+    val pendingDeleteId by rememberUpdatedState(hiddenDeleteId)
+    DisposableEffect(Unit) {
+        onDispose { pendingDeleteId?.let(onDelete) }
+    }
+    Box(Modifier.fillMaxSize()) {
     LazyColumn(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Text("اليوم", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
@@ -201,17 +216,10 @@ fun TodayContent(
             }
         }
         item { HorizontalDivider() }
-        if (state.meals.isEmpty()) {
-            item {
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("مفيش أكل مسجل النهاردة. اضغط تبويب أكل.", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                        Text("أول وجبة هتظهر هنا بسعراتها والماكروز بتاعتها.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-            }
+        if (state.meals.none { it.id != hiddenDeleteId }) {
+            item { Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { Text("مفيش أكل مسجل النهاردة. اضغط تبويب أكل.", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium); Text("أول وجبة هتظهر هنا بسعراتها والماكروز بتاعتها.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
         }
-        items(state.meals) { row ->
+        items(state.meals.filter { it.id != hiddenDeleteId }, key = { it.id }) { row ->
             Card(Modifier.fillMaxWidth()) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -219,7 +227,10 @@ fun TodayContent(
                         Text(row.grams.toString() + " جم · " + row.mealLabel, style = MaterialTheme.typography.bodySmall)
                     }
                     Text(row.kcal.toString() + " سعرة", style = MaterialTheme.typography.bodyMedium)
-                    IconButton(onClick = { onDelete(row.id) }) {
+                    IconButton(
+                        onClick = { confirmDelete = row },
+                        modifier = Modifier.testTag("meal-delete-" + row.id)
+                    ) {
                         Icon(Icons.Default.Delete, contentDescription = "حذف")
                     }
                 }
@@ -229,6 +240,50 @@ fun TodayContent(
             Spacer(Modifier.height(8.dp))
             Text("الوزن الحالي: " + state.currentWeightKg + " كجم", style = MaterialTheme.typography.bodyMedium)
         }
+    }
+    SnackbarHost(
+        snackbarHostState,
+        modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp).testTag("delete-snackbar")
+    )
+    confirmDelete?.let { row ->
+        // كارت تأكيد جوّه الشاشة مش AlertDialog: الحوارات بتكسر Robolectric
+        // (ملاحظة DiaryScreen/ScreenRendersTest)، والتأكيد لازم يفضل قابل للاختبار.
+        Card(
+            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .padding(16.dp).testTag("delete-confirm-dialog")
+        ) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("تحذف " + row.name + "؟", style = MaterialTheme.typography.titleMedium)
+                Text("هيتشال من يومك، وتقدر تتراجع من الرسالة اللي هتظهر بعد الحذف.")
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = {
+                            confirmDelete = null
+                            // حذف سابق لسه معلّق: يتنفذ دلوقتي قبل ما الجديد ياخد مكانه.
+                            hiddenDeleteId?.let(onDelete)
+                            hiddenDeleteId = row.id
+                            scope.launch {
+                                val result = snackbarHostState.showSnackbar(
+                                    message = "اتحذف " + row.name,
+                                    actionLabel = "تراجع",
+                                    duration = SnackbarDuration.Long
+                                )
+                                if (hiddenDeleteId == row.id) {
+                                    hiddenDeleteId = null
+                                    if (result != SnackbarResult.ActionPerformed) onDelete(row.id)
+                                }
+                            }
+                        },
+                        modifier = Modifier.testTag("delete-confirm")
+                    ) { Text("حذف") }
+                    TextButton(
+                        onClick = { confirmDelete = null },
+                        modifier = Modifier.testTag("delete-cancel")
+                    ) { Text("إلغاء") }
+                }
+            }
+        }
+    }
     }
 }
 
