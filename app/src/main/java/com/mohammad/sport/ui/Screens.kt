@@ -52,6 +52,8 @@ import java.util.UUID
 import com.mohammad.sport.ui.screens.BleDevicePickerScreen
 import com.mohammad.sport.ui.screens.LogWorkoutScreen
 import com.mohammad.sport.ui.theme.NavLabelStyle
+import com.mohammad.sport.ui.theme.SportEmptyState
+import com.mohammad.sport.ui.theme.SportLoadingState
 import com.mohammad.sport.ui.theme.SparkyColor
 import com.mohammad.sport.ui.theme.SportPrimaryButton
 import com.mohammad.sport.ui.theme.sparkyTabColors
@@ -67,7 +69,7 @@ fun ProfileGate(
     home: @Composable () -> Unit
 ) {
     when (state) {
-        ProfileLoadState.Loading -> Box(Modifier.fillMaxSize())
+        ProfileLoadState.Loading -> SportLoadingState(modifier = Modifier.testTag("profile-loading"))
         is ProfileLoadState.Loaded -> {
             if (state.profile == null) onboarding() else home()
         }
@@ -270,7 +272,7 @@ private fun MoreHub(onOpen: (String) -> Unit, onAssistantSelected: () -> Unit) {
 internal fun DiaryTab(vm: AppViewModel) {
     val todayState = rememberTodayState(vm)
     if (todayState == null) {
-        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
+        SportEmptyState(title = "سجّل وزنك الأول عشان نحسب هدفك بدقة", body = "أول قياس وزن هيفتح اللوحة واليوميات والأهداف بحساب مظبوط.", modifier = Modifier.testTag("weight-required-empty"))
     } else {
         DiaryScreen(state = todayState, onEdit = vm::updateMeal)
     }
@@ -300,7 +302,7 @@ private fun AppHome(vm: AppViewModel) {
                 "dashboard" -> {
                     val todayState = rememberTodayState(vm)
                     if (todayState == null) {
-                        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
+                        SportEmptyState(title = "سجّل وزنك الأول عشان نحسب هدفك بدقة", body = "أول قياس وزن هيفتح اللوحة واليوميات والأهداف بحساب مظبوط.", actionText = "سجّل الوزن", onAction = { tab = "weight" }, modifier = Modifier.testTag("weight-required-empty"))
                     } else {
                         DashboardScreen(
                             state = todayState,
@@ -314,7 +316,7 @@ private fun AppHome(vm: AppViewModel) {
                 "goals" -> {
                     val todayState = rememberTodayState(vm)
                     if (todayState == null) {
-                        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
+                        SportEmptyState(title = "سجّل وزنك الأول عشان نحسب هدفك بدقة", body = "أول قياس وزن هيفتح اللوحة واليوميات والأهداف بحساب مظبوط.", actionText = "سجّل الوزن", onAction = { tab = "weight" }, modifier = Modifier.testTag("weight-required-empty"))
                     } else {
                         GoalsScreen(state = todayState)
                     }

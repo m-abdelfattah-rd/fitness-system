@@ -8,12 +8,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemColors
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -26,7 +29,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -86,7 +91,7 @@ fun SportPill(
     val base = modifier
         .clip(CircleShape)
         .background(MaterialTheme.colorScheme.surfaceVariant)
-        .let { if (onClick != null) it.clickable(onClick = onClick) else it }
+        .let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }
         .padding(horizontal = SportSpacing.lg, vertical = SportSpacing.sm)
     Text(
         text = text,
@@ -254,7 +259,7 @@ fun SportPrimaryButton(
         modifier = modifier
             .clip(RoundedCornerShape(SportRadius.md))
             .background(MaterialTheme.colorScheme.primary)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = SportSpacing.lg, vertical = 14.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -280,3 +285,27 @@ fun sparkyTabColors(): NavigationBarItemColors = NavigationBarItemDefaults.color
     unselectedTextColor = SparkyColor.TabInactive,
     indicatorColor = Color.Transparent
 )
+
+/** حالة تحميل موحدة: مؤشر + نص عربي، بدل شاشة فاضية أثناء قراءة البيانات المحلية. */
+@Composable
+fun SportLoadingState(text: String = "بنجهز بياناتك…", modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize().padding(SportSpacing.lg), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SportSpacing.md)) {
+            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+            Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+    }
+}
+/** حالة فاضية/خطأ موحدة مع إجراء اختياري واضح، بنفس هوية الكروت والاتجاه RTL. */
+@Composable
+fun SportEmptyState(title: String, body: String? = null, actionText: String? = null, onAction: (() -> Unit)? = null, isError: Boolean = false, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize().padding(SportSpacing.lg), contentAlignment = Alignment.Center) {
+        SportCard(modifier = Modifier.fillMaxWidth(), containerColor = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SportSpacing.sm), modifier = Modifier.fillMaxWidth()) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (isError) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center)
+                if (body != null) Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                if (actionText != null && onAction != null) Button(onClick = onAction) { Text(actionText) }
+            }
+        }
+    }
+}
