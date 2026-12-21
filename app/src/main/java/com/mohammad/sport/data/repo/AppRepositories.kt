@@ -43,6 +43,26 @@ import java.util.UUID
 
 const val USER_COPY_SOURCE = "USER_COPY"
 
+/** صف واحد في التعديل الجماعي (#208): صنف وقيمه الجديدة لكل 100 جم، والاسم عشان رسالة الغلط. */
+data class BulkFoodNutritionEdit(
+    val id: String,
+    val name: String,
+    val kcal100: Double,
+    val protein100: Double,
+    val carbs100: Double,
+    val fat100: Double
+)
+
+/**
+ * نتيجة حفظ جماعي: يا إما كل الصفوف اتكتبت ([savedIds] بمعرّف الصف المستخدم
+ * لكل صف بنفس الترتيب) يا إما ولا صف اتكتب و[errors] فيها سبب كل صف غلط
+ * بمعرّفه واسمه.
+ */
+data class BulkFoodNutritionResult(
+    val savedIds: List<String>,
+    val errors: Map<String, String>
+)
+
 class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)) {
     private val usualMeals = UsualMealStore(context.applicationContext, db)
     private val barcodeRepository = BarcodeRepository(db)
@@ -176,6 +196,49 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
         dao.insertAll(listOf(copy))
         return copy.id
     }
+
+    /**
+     * تعديل جماعي لقيم كذا صنف في حفظ واحد (#208)، عبر نفس مسار التصحيح
+     * [updateFoodNutrition]: كتالوج/OFF/باركود ← نسخة USER_COPY مربوطة والأصل
+     * ثابت، وMANUAL/نسخة ← تحديث في مكانه. كل الصفوف بتتفحص الأول (القيم
+     * ووجود الصنف)؛ أي صف غلط يمنع الحفظ كله ومفيش أي كتابة، والسبب راجع
+     * باسم الصنف عشان يتعرض تحت صفه. الكتابة نفسها في معاملة واحدة.
+     */
+    suspend fun bulkUpdateFoodNutrition(
+        edits: List<BulkFoodNutritionEdit>
+    ): BulkFoodNutritionResult {
+        val dao = db.foodDao()
+        val errors = linkedMapOf<String, String>()
+        for (edit in edits) {
+            val reason = when {
+                !edit.kcal100.isFinite() || edit.kcal100 <= 0.0 || edit.kcal100 > 900.0 ->
+                    "اكتب سعرات لكل 100 جم بين 1 و900."
+                listOf(edit.protein100, edit.carbs100, edit.fat100)
+                    .any { !it.isFinite() || it < 0.0 || it > 100.0 } ->
+                    "اكتب بروتين وكارب ودهون لكل 100 جم بين 0 و100."
+                dao.getById(edit.id) == null && dao.userCopyOf(edit.id) == null &&
+                    barcodeRepository.find(edit.id.removePrefix("off:"))?.id != edit.id ->
+                    "الصنف ده مش موجود."
+                else -> null
+            }
+            if (reason != null) errors[edit.id] = "«${edit.name}»: $reason"
+        }
+        if (errors.isNotEmpty()) return BulkFoodNutritionResult(emptyList(), errors)
+        val savedIds = db.withTransaction {
+            edits.map { edit ->
+                // الفحص اللي فوق ضمن وجود كل صنف، فالمعرّف الراجع مش null.
+                updateFoodNutrition(
+                    id = edit.id,
+                    kcal100 = edit.kcal100,
+                    protein100 = edit.protein100,
+                    carbs100 = edit.carbs100,
+                    fat100 = edit.fat100
+                )!!
+            }
+        }
+        return BulkFoodNutritionResult(savedIds, emptyMap())
+    }
+
     /** صنف جديد من إدخال المستخدم: صف MANUAL بمعرّف جديد، من غير تغيير schema. */
     suspend fun createManualFood(
         nameAr: String,

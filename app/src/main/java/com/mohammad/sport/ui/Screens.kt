@@ -514,7 +514,8 @@ fun AddFoodScreen(vm: AppViewModel) {
         datasetError = error,
         showArabicNames = settings.showArabicNames,
         onSaveNutrition = vm::updateFoodNutrition,
-        onCreateManual = vm::createManualFood
+        onCreateManual = vm::createManualFood,
+        onBulkSave = vm::bulkUpdateFoodNutrition
     )
 }
 
@@ -528,6 +529,8 @@ fun AddFoodForm(
     suggestedMeal: () -> String = { MealTimes.suggest() },
     onSaveNutrition: (String, FoodNutritionInput, (String?) -> Unit) -> Unit = { _, _, _ -> },
     onCreateManual: (ManualFoodInput, (String) -> Unit) -> Unit = { _, _ -> },
+    onBulkSave: (List<com.mohammad.sport.data.repo.BulkFoodNutritionEdit>,
+        (com.mohammad.sport.data.repo.BulkFoodNutritionResult) -> Unit) -> Unit = { _, _ -> },
     onSaveFood: (FoodEntity, Double, String) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -535,6 +538,7 @@ fun AddFoodForm(
     var grams by rememberSaveable { mutableStateOf("") }
     var meal by rememberSaveable { mutableStateOf(suggestedMeal()) }
     var mealPickedManually by rememberSaveable { mutableStateOf(false) }
+    var bulkEditOpen by rememberSaveable { mutableStateOf(false) }
 
     val candidates = remember(query, foods) {
         if (query.isBlank()) emptyList() else FoodParser.parse(query, foods, 8)
@@ -566,6 +570,15 @@ fun AddFoodForm(
         datasetError = datasetError
     )
 
+    if (bulkEditOpen) {
+        BulkFoodEditContent(
+            foods = foods,
+            showArabicNames = showArabicNames,
+            onSave = onBulkSave,
+            onClose = { bulkEditOpen = false }
+        )
+        return
+    }
     AddFoodContent(
         state = state,
         onQuery = { query = it; selectedFoodId = null },
@@ -589,6 +602,7 @@ fun AddFoodForm(
             }
         },
         onBack = { selectedFoodId = null },
+        onOpenBulkEdit = { bulkEditOpen = true },
         onSaveValues = { values ->
             selectedFoodId?.let { id ->
                 // التصحيح ممكن يعمل نسخة USER_COPY بمعرّف جديد (#202):

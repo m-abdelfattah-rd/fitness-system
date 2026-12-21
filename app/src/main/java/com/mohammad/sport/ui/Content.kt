@@ -268,14 +268,25 @@ fun AddFoodContent(
     onSave: () -> Unit,
     onBack: () -> Unit,
     onSaveValues: (FoodNutritionInput) -> Unit = {},
-    onCreateManual: (ManualFoodInput) -> Unit = {}
+    onCreateManual: (ManualFoodInput) -> Unit = {},
+    onOpenBulkEdit: () -> Unit = {}
 ) {
     val focusManager = LocalFocusManager.current
     var reviewExpanded by remember { mutableStateOf(false) }
     var creatingManual by remember { mutableStateOf(false) }
     var noteExpanded by remember(state.selected?.name, state.selected?.sourceLabel) { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().imePadding().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("إضافة أكل", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                "إضافة أكل",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onOpenBulkEdit, modifier = Modifier.testTag("bulk-edit-open")) {
+                Text("تعديل جماعي")
+            }
+        }
         state.datasetError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         state.datasetVersion?.let { Text("إصدار قاعدة الأكل: \u2066$it\u2069", style = MaterialTheme.typography.labelSmall) }
         if (state.needsReview.isNotEmpty() && state.selected == null) {
