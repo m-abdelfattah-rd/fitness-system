@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -24,7 +25,10 @@ class FoodValuesUiTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun content(onSaveValues: (FoodNutritionInput) -> Unit) {
+    private fun content(
+        onCreateManual: (ManualFoodInput) -> Unit = {},
+        onSaveValues: (FoodNutritionInput) -> Unit
+    ) {
         compose.setContent {
             SportTheme {
                 AddFoodContent(
@@ -40,7 +44,9 @@ class FoodValuesUiTest {
                             exactKcal100 = 165.0,
                             protein100 = 31.0,
                             carbs100 = 0.0,
-                            fat100 = 3.6
+                            fat100 = 3.6,
+                            defaultPortionGrams = 150.0,
+                            portionLabel = "صدر"
                         )
                     ),
                     onQuery = {},
@@ -49,7 +55,8 @@ class FoodValuesUiTest {
                     onMeal = {},
                     onSave = {},
                     onBack = {},
-                    onSaveValues = onSaveValues
+                    onSaveValues = onSaveValues,
+                    onCreateManual = onCreateManual
                 )
             }
         }
@@ -77,5 +84,35 @@ class FoodValuesUiTest {
         compose.onNodeWithTag("food-values-error").assertExists()
         compose.onNodeWithTag("food-values-save").assertIsNotEnabled()
         assertNull(saved)
+    }
+
+    @Test
+    fun copyOpensTheManualFormPrefilledAndTheNameIsEditable() {
+        var created: ManualFoodInput? = null
+        content(onSaveValues = {}, onCreateManual = { created = it })
+        compose.onNodeWithTag("manual-food-form").assertDoesNotExist()
+        compose.onNodeWithTag("food-copy").performClick()
+        compose.onNodeWithTag("manual-food-form").assertExists()
+        // Prefilled from the original: saving as-is keeps its values and portion.
+        compose.onNodeWithTag("manual-food-name").performTextReplacement("فراخ بيتي")
+        compose.onNodeWithTag("manual-food-save").performScrollTo().performClick()
+        assertEquals("فراخ بيتي", created!!.nameAr)
+        assertEquals(165.0, created!!.values.kcal100, 0.001)
+        assertEquals(31.0, created!!.values.protein100, 0.001)
+        assertEquals(0.0, created!!.values.carbs100, 0.001)
+        assertEquals(3.6, created!!.values.fat100, 0.001)
+        assertEquals(150.0, created!!.defaultPortionGrams!!, 0.001)
+        assertEquals("صدر", created!!.portionLabel)
+    }
+
+    @Test
+    fun copyWithABlankNameKeepsTheSaveDisabled() {
+        var created: ManualFoodInput? = null
+        content(onSaveValues = {}, onCreateManual = { created = it })
+        compose.onNodeWithTag("food-copy").performClick()
+        compose.onNodeWithTag("manual-food-name").performTextReplacement("   ")
+        compose.onNodeWithTag("manual-food-error").assertExists()
+        compose.onNodeWithTag("manual-food-save").assertIsNotEnabled()
+        assertNull(created)
     }
 }

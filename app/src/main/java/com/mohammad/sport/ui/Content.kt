@@ -395,6 +395,30 @@ fun AddFoodContent(
                             }
                         )
                     }
+                    var copying by remember(selected.name) { mutableStateOf(false) }
+                    TextButton(
+                        onClick = { copying = !copying },
+                        modifier = Modifier.testTag("food-copy")
+                    ) {
+                        Text(if (copying) "إلغاء النسخ" else "انسخ الصنف")
+                    }
+                    if (copying) {
+                        ManualFoodForm(
+                            title = "انسخ الصنف",
+                            initialName = selected.name,
+                            initialKcal = foodNumber(selected.exactKcal100),
+                            initialProtein = foodNumber(selected.protein100),
+                            initialCarbs = foodNumber(selected.carbs100),
+                            initialFat = foodNumber(selected.fat100),
+                            initialPortionGrams = selected.defaultPortionGrams?.let { foodNumber(it) } ?: "",
+                            initialPortionLabel = selected.portionLabel ?: "",
+                            onCancel = { copying = false },
+                            onSave = { input ->
+                                copying = false
+                                onCreateManual(input)
+                            }
+                        )
+                    }
                     OutlinedTextField(
                         value = selected.gramsText,
                         onValueChange = onGrams,
@@ -478,26 +502,37 @@ private fun FoodValuesEditor(
     }
 }
 
-/** فورم صنف جديد: اسم وقيم لكل 100 جم وحصة اختيارية، والحفظ مقفول وسبب الرفض مكتوب. */
+/**
+ * فورم الإدخال اليدوي (#204): اسم وقيم لكل 100 جم وحصة اختيارية، والحفظ مقفول
+ * وسبب الرفض مكتوب. النسخ (#207) بيفتحه متعبّي من الصنف الأصلي والاسم قابل
+ * للتعديل؛ الحفظ بينشئ صف MANUAL جديد ومش بيلمس الأصل.
+ */
 @Composable
 private fun ManualFoodForm(
+    title: String = "صنف جديد",
     initialName: String,
+    initialKcal: String = "",
+    initialProtein: String = "",
+    initialCarbs: String = "",
+    initialFat: String = "",
+    initialPortionGrams: String = "",
+    initialPortionLabel: String = "",
     onCancel: () -> Unit,
     onSave: (ManualFoodInput) -> Unit
 ) {
     var name by remember { mutableStateOf(initialName) }
-    var kcal by remember { mutableStateOf("") }
-    var protein by remember { mutableStateOf("") }
-    var carbs by remember { mutableStateOf("") }
-    var fat by remember { mutableStateOf("") }
-    var portionGrams by remember { mutableStateOf("") }
-    var portionLabel by remember { mutableStateOf("") }
+    var kcal by remember { mutableStateOf(initialKcal) }
+    var protein by remember { mutableStateOf(initialProtein) }
+    var carbs by remember { mutableStateOf(initialCarbs) }
+    var fat by remember { mutableStateOf(initialFat) }
+    var portionGrams by remember { mutableStateOf(initialPortionGrams) }
+    var portionLabel by remember { mutableStateOf(initialPortionLabel) }
     val validation = validateManualFood(name, kcal, protein, carbs, fat, portionGrams, portionLabel)
     Column(
         modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("manual-food-form"),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text("صنف جديد", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+        Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         OutlinedTextField(name, { name = it }, label = { Text("اسم الصنف") },
             modifier = Modifier.fillMaxWidth().testTag("manual-food-name"))
         Text("القيم لكل 100 جم", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)

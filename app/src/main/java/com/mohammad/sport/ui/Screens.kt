@@ -559,7 +559,9 @@ fun AddFoodForm(
             exactKcal100 = sel.kcal100,
             protein100 = sel.protein100,
             carbs100 = sel.carbs100,
-            fat100 = sel.fat100
+            fat100 = sel.fat100,
+            defaultPortionGrams = sel.defaultPortionGrams,
+            portionLabel = sel.portionLabel
         ),
         datasetVersion = datasetVersion,
         needsReview = needsReview,
