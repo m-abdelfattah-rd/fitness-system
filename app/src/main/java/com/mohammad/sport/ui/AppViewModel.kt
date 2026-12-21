@@ -197,15 +197,25 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repository.updateMeal(id, grams, meal) }
     }
 
-    /** تصحيح قيم صنف من الكتالوج: بيتكتب على صف الصنف، والكتالوج المشترك ما بيتلمسش. */
-    fun updateFoodNutrition(id: String, values: FoodNutritionInput) {
+    /**
+     * تصحيح قيم صنف: الكتالوج ما بيتلمسش وبتتكتب نسخة USER_COPY (#202).
+     * onDone بيستلم معرّف الصف اللي المفروض يُستخدم (النسخة) عشان الفورم
+     * يحدّث اختياره ويسجّل الوجبة بالقيم المصححة.
+     */
+    fun updateFoodNutrition(
+        id: String,
+        values: FoodNutritionInput,
+        onDone: (String?) -> Unit = {}
+    ) {
         viewModelScope.launch {
-            repository.updateFoodNutrition(
-                id = id,
-                kcal100 = values.kcal100,
-                protein100 = values.protein100,
-                carbs100 = values.carbs100,
-                fat100 = values.fat100
+            onDone(
+                repository.updateFoodNutrition(
+                    id = id,
+                    kcal100 = values.kcal100,
+                    protein100 = values.protein100,
+                    carbs100 = values.carbs100,
+                    fat100 = values.fat100
+                )
             )
         }
     }
