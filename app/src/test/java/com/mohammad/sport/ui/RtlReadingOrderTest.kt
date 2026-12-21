@@ -82,21 +82,18 @@ class RtlReadingOrderTest {
         }
         compose.waitForIdle()
 
-        val valueLayout = laidOut("dashboard-macro-protein-value")
-        val targetLayout = laidOut("dashboard-macro-protein-target")
-        assertRtl(valueLayout)
-        assertRtl(targetLayout)
-        assertEquals("96 جم", valueLayout.layoutInput.text.text)
-        assertEquals("من الهدف 160 جم", targetLayout.layoutInput.text.text)
+        val layout = laidOut("dashboard-macro-protein-value")
+        assertRtl(layout)
+        val text = layout.layoutInput.text.text
 
-        val valueTop = compose.onNodeWithTag("dashboard-macro-protein-value", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot.top
-        val targetTop = compose.onNodeWithTag("dashboard-macro-protein-target", useUnmergedTree = true)
-            .fetchSemanticsNode().boundsInRoot.top
+        val consumedX = layout.getBoundingBox(text.indexOf("96")).left
+        val goalX = layout.getBoundingBox(text.indexOf("160")).left
         assertTrue(
-            "consumed line must sit above goal line, but value top=$valueTop and target top=$targetTop",
-            valueTop < targetTop
+            "RTL reading order: the consumed 96 must sit right of the goal 160, " +
+                "but consumed x=$consumedX and goal x=$goalX in \"$text\"",
+            consumedX > goalX
         )
+        assertEquals("96 من 160 جم", text)
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/render-93-macro-tile.png")
     }
 
@@ -131,4 +128,3 @@ class RtlReadingOrderTest {
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/render-93-set-line.png")
     }
 }
-// CI retrigger: emulator device-proof flake on run 50676484581 (unit tests green).

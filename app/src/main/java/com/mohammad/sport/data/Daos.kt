@@ -32,19 +32,6 @@ interface FoodDao {
     @Query("SELECT COUNT(*) FROM food")
     suspend fun count(): Int
 
-    @Query("SELECT * FROM food WHERE id = :id")
-    suspend fun getById(id: String): FoodEntity?
-
-    /** نسخة المستخدم الوحيدة لصنف أصلي، إن وجدت (#202). */
-    @Query("SELECT * FROM food WHERE source = 'USER_COPY' AND copyOfId = :copyOfId LIMIT 1")
-    suspend fun userCopyOf(copyOfId: String): FoodEntity?
-
-    /** نسخة المستخدم لباركود، عشان بحث الباركود يرجّعها هي بدل صف OFF الأصلي. */
-    @Query(
-        "SELECT * FROM food WHERE source = 'USER_COPY' AND (barcode = :barcode OR copyOfId = :offId) LIMIT 1"
-    )
-    suspend fun userCopyByBarcode(barcode: String, offId: String): FoodEntity?
-
     /**
      * تصحيح قيم صنف. بيغيّر الصف المحلي بس؛ كتالوج الأصول المشترك ما بيتلمسش،
      * وFoodDatasetUpgrade بيسيب الصف اللي بصمته اتغيّرت بدل ما يكتب فوقه.

@@ -51,7 +51,7 @@ data class MappedFood(
     val id: String, val nameAr: String, val nameEn: String?,
     val kcal100: Double, val protein100: Double, val carbs100: Double, val fat100: Double,
     val defaultPortionGrams: Double?, val source: String, val barcode: String,
-    val sourceLabel: String, val kind: String, val brand: String? = null
+    val sourceLabel: String, val kind: String
 )
 
 object OffFoodMapper {
@@ -66,8 +66,7 @@ object OffFoodMapper {
             carbs100 = p.carbs100 ?: 0.0, fat100 = p.fat100 ?: 0.0,
             defaultPortionGrams = p.servingGrams?.takeIf { it in 1.0..2000.0 },
             source = "OPEN_FOOD_FACTS", barcode = p.barcode,
-            sourceLabel = "Open Food Facts (ODbL)", kind = "PRODUCT_LABEL",
-            brand = p.brands?.substringBefore(',')?.trim()?.takeIf(String::isNotEmpty)
+            sourceLabel = "Open Food Facts (ODbL)", kind = "PRODUCT_LABEL"
         )
     }
 }

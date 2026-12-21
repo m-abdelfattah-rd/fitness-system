@@ -513,8 +513,8 @@ fun AddFoodScreen(vm: AppViewModel) {
         needsReview = dataset?.needsReviewIds.orEmpty().map { foodNames[it] ?: it },
         datasetError = error,
         showArabicNames = settings.showArabicNames,
-        onSaveNutrition = vm::updateFoodNutrition,
-        onCreateManual = vm::createManualFood
+        onCreateManual = vm::createManualFood,
+        onSaveNutrition = vm::updateFoodNutrition
     )
 }
 
@@ -525,9 +525,9 @@ fun AddFoodForm(
     needsReview: List<String> = emptyList(),
     datasetError: String? = null,
     showArabicNames: Boolean = true,
-    suggestedMeal: () -> String = { MealTimes.suggest() },
-    onSaveNutrition: (String, FoodNutritionInput, (String?) -> Unit) -> Unit = { _, _, _ -> },
     onCreateManual: (ManualFoodInput, (String) -> Unit) -> Unit = { _, _ -> },
+    suggestedMeal: () -> String = { MealTimes.suggest() },
+    onSaveNutrition: (String, FoodNutritionInput) -> Unit = { _, _ -> },
     onSaveFood: (FoodEntity, Double, String) -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
@@ -588,23 +588,15 @@ fun AddFoodForm(
                 meal = suggestedMeal()
             }
         },
-        onBack = { selectedFoodId = null },
-        onSaveValues = { values ->
-            selectedFoodId?.let { id ->
-                // التصحيح ممكن يعمل نسخة USER_COPY بمعرّف جديد (#202):
-                // حدّث الاختيار عليها عشان الوجبة تتسجل بالقيم المصححة.
-                onSaveNutrition(id, values) { newId ->
-                    if (newId != null) selectedFoodId = newId
-                }
-            }
-        },
         onCreateManual = { input ->
             onCreateManual(input) { id ->
                 selectedFoodId = id
                 grams = input.defaultPortionGrams?.let { foodNumber(it) } ?: ""
                 if (!mealPickedManually) meal = suggestedMeal()
             }
-        }
+        },
+        onBack = { selectedFoodId = null },
+        onSaveValues = { values -> selectedFoodId?.let { onSaveNutrition(it, values) } }
     )
 }
 
@@ -746,8 +738,8 @@ fun BackupScreen(vm: AppViewModel) {
                         when {
                             parts.isEmpty() ->
                                 "مفيش حاجة اتحفظت من الملف: كل القرايات من غير تاريخ صالح."
-                            unmappable == 0 -> "اتحفظ من ملف \u2066Huawei\u2069: $saved."
-                            else -> "اتحفظ من ملف \u2066Huawei\u2069: $saved. $unmappable قراءة من غير تاريخ صالح اتسابت."
+                            unmappable == 0 -> "اتحفظ من ملف Huawei: $saved."
+                            else -> "اتحفظ من ملف Huawei: $saved. $unmappable قراءة من غير تاريخ صالح اتسابت."
                         }
                     )
                     showHuawei = false
