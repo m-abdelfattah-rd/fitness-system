@@ -31,7 +31,9 @@ data class FoodEntity(
     @ColumnInfo(defaultValue = "'[]'") val aliasesAr: List<String> = emptyList(),
     @ColumnInfo(defaultValue = "'legacy'") val kind: String = "legacy",
     val sourceNote: String? = null,
-    @ColumnInfo(defaultValue = "'إدخال يدوي'") val sourceLabel: String = "إدخال يدوي"
+    @ColumnInfo(defaultValue = "'إدخال يدوي'") val sourceLabel: String = "إدخال يدوي",
+    /** نسخة المستخدم الشخصية (source = USER_COPY) مربوطة بمعرّف الصنف الأصلي؛ الأصل نفسه null. */
+    val copyOfId: String? = null
 )
 
 @Entity(tableName = "meal_entry")

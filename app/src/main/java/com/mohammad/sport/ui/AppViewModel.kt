@@ -15,6 +15,8 @@ import com.mohammad.sport.data.SettingsStore
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.repo.ActivityDayUi
 import com.mohammad.sport.data.repo.AppRepository
+import com.mohammad.sport.data.repo.BulkFoodNutritionEdit
+import com.mohammad.sport.data.repo.BulkFoodNutritionResult
 import com.mohammad.sport.data.entity.DailyWellnessEntity
 import com.mohammad.sport.data.repo.FastSessionUi
 import com.mohammad.sport.data.repo.FastProtocolUi
@@ -197,17 +199,38 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { repository.updateMeal(id, grams, meal) }
     }
 
-    /** تصحيح قيم صنف من الكتالوج: بيتكتب على صف الصنف، والكتالوج المشترك ما بيتلمسش. */
-    fun updateFoodNutrition(id: String, values: FoodNutritionInput) {
+    /**
+     * تصحيح قيم صنف: الكتالوج ما بيتلمسش وبتتكتب نسخة USER_COPY (#202).
+     * onDone بيستلم معرّف الصف اللي المفروض يُستخدم (النسخة) عشان الفورم
+     * يحدّث اختياره ويسجّل الوجبة بالقيم المصححة.
+     */
+    fun updateFoodNutrition(
+        id: String,
+        values: FoodNutritionInput,
+        onDone: (String?) -> Unit = {}
+    ) {
         viewModelScope.launch {
-            repository.updateFoodNutrition(
-                id = id,
-                kcal100 = values.kcal100,
-                protein100 = values.protein100,
-                carbs100 = values.carbs100,
-                fat100 = values.fat100
+            onDone(
+                repository.updateFoodNutrition(
+                    id = id,
+                    kcal100 = values.kcal100,
+                    protein100 = values.protein100,
+                    carbs100 = values.carbs100,
+                    fat100 = values.fat100
+                )
             )
         }
+    }
+
+    /**
+     * حفظ التعديل الجماعي (#208): صف غلط واحد يمنع الكل، والأسباب راجعة
+     * بالاسم في النتيجة عشان تتعرض تحت الصف الغلط.
+     */
+    fun bulkUpdateFoodNutrition(
+        edits: List<BulkFoodNutritionEdit>,
+        onDone: (BulkFoodNutritionResult) -> Unit = {}
+    ) {
+        viewModelScope.launch { onDone(repository.bulkUpdateFoodNutrition(edits)) }
     }
 
     suspend fun saveWeight(entry: WeightEntryEntity) {

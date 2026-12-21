@@ -1,5 +1,6 @@
 package com.mohammad.sport.ui
 
+import com.mohammad.sport.data.repo.BulkFoodNutritionEdit
 import com.mohammad.sport.domain.parseLocalizedDecimal
 
 /**
@@ -29,4 +30,41 @@ internal fun validateFoodNutrition(
     return FoodNutritionValidation.Valid(
         FoodNutritionInput(kcal100, protein100, carbs100, fat100)
     )
+}
+
+/** صف تعديل جماعي كنصوص خانات (#208)، قبل ما يتحول لقيم. */
+internal data class BulkFoodRowText(
+    val id: String,
+    val name: String,
+    val kcal: String,
+    val protein: String,
+    val carbs: String,
+    val fat: String
+)
+
+/**
+ * قراءة صفوف التعديل الجماعي كلها: بترجع التعديلات الصالحة وأخطاء الصفوف
+ * الغلط بمعرّف كل صف وسببه مكتوب باسم الصنف، عشان يتعرض تحت الصف نفسه.
+ * لو فيه أي خطأ، الحفظ كله ممنوع — اللي بينادي ما بيبعتش التعديلات أصلًا.
+ */
+internal fun readBulkFoodRows(
+    rows: List<BulkFoodRowText>
+): Pair<List<BulkFoodNutritionEdit>, Map<String, String>> {
+    val edits = mutableListOf<BulkFoodNutritionEdit>()
+    val errors = linkedMapOf<String, String>()
+    for (row in rows) {
+        when (val validation = validateFoodNutrition(row.kcal, row.protein, row.carbs, row.fat)) {
+            is FoodNutritionValidation.Valid -> edits += BulkFoodNutritionEdit(
+                id = row.id,
+                name = row.name,
+                kcal100 = validation.values.kcal100,
+                protein100 = validation.values.protein100,
+                carbs100 = validation.values.carbs100,
+                fat100 = validation.values.fat100
+            )
+            is FoodNutritionValidation.Invalid ->
+                errors[row.id] = "«${row.name}»: ${validation.message}"
+        }
+    }
+    return edits to errors
 }
