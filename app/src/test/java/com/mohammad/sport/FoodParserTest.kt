@@ -119,6 +119,33 @@ class FoodParserTest {
     }
 
     @Test
+    fun userCopyHidesItsOriginalInTextSearch() {
+        val original = foods[0].copy(source = "SEED")
+        val copy = original.copy(id = "user-copy:1", kcal100 = 180.0, source = "USER_COPY")
+        val r = FoodParser.parse("فراخ مشوية", listOf(original, copy))
+        assertEquals(1, r.size)
+        assertEquals("user-copy:1", r.first().food.id)
+        assertEquals(180.0, r.first().food.kcal100, 0.01)
+    }
+
+    @Test
+    fun originalShowsWhenThereIsNoUserCopy() {
+        val original = foods[0].copy(source = "SEED")
+        val r = FoodParser.parse("فراخ مشوية", listOf(original))
+        assertEquals(1, r.size)
+        assertEquals("1", r.first().food.id)
+    }
+
+    @Test
+    fun differentFoodsAreNotMergedByUserCopyDedupe() {
+        val original = foods[0].copy(source = "SEED")
+        val copy = original.copy(id = "user-copy:1", source = "USER_COPY")
+        val other = foods[0].copy(id = "2", nameAr = "فراخ محمرة", nameEn = null, source = "SEED")
+        val r = FoodParser.parse("فراخ", listOf(original, copy, other))
+        assertEquals(setOf("user-copy:1", "2"), r.map { it.food.id }.toSet())
+    }
+
+    @Test
     fun definiteArticleMatchesExactly() {
         assertEquals("1", FoodParser.parse("الفراخ", foods).first().food.id)
         assertEquals(1.0, FoodParser.parse("الفراخ", foods).first().score, 0.01)
