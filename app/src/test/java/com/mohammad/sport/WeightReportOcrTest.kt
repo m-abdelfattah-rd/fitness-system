@@ -67,6 +67,23 @@ class WeightReportOcrTest {
         assertEquals(98, v.heartRateBpm)
     }
 
+    // Synthetic fixture (مش صورة محمد الحقيقية): نفس القيم بالظبط، 1100x900.
+    // لما الـPNG يترفع للريبو التست ده بيقراه ويتحقق منه؛ قبلها بيعدي بـassume.
+    @Test
+    fun syntheticFixturePngIsReadable() {
+        val stream = javaClass.getResourceAsStream("/huawei-report-2026-12-04.png")
+        org.junit.Assume.assumeTrue("synthetic fixture not uploaded yet", stream != null)
+        val bytes = stream!!.readBytes()
+        assertTrue(bytes.size > 10_000)
+        // PNG signature + IHDR width/height
+        assertEquals(0x89.toByte(), bytes[0])
+        assertEquals('P'.code.toByte(), bytes[1])
+        val width = java.nio.ByteBuffer.wrap(bytes, 16, 4).int
+        val height = java.nio.ByteBuffer.wrap(bytes, 20, 4).int
+        assertEquals(1100, width)
+        assertEquals(900, height)
+    }
+
     @Test
     fun unreadableTextStaysEmptyForManualEntry() {
         val v = parseWeightReportText("no numbers here")
