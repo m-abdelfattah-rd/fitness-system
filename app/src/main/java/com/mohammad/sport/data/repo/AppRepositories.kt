@@ -176,6 +176,46 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
         dao.insertAll(listOf(copy))
         return copy.id
     }
+    /** صنف جديد من إدخال المستخدم: صف MANUAL بمعرّف جديد، من غير تغيير schema. */
+    suspend fun createManualFood(
+        nameAr: String,
+        kcal100: Double,
+        protein100: Double,
+        carbs100: Double,
+        fat100: Double,
+        defaultPortionGrams: Double? = null,
+        portionLabel: String? = null
+    ): FoodEntity {
+        val cleanName = nameAr.trim()
+        require(cleanName.isNotEmpty()) { "food name must not be blank" }
+        require(kcal100.isFinite() && kcal100 > 0.0 && kcal100 <= 900.0) {
+            "kcal per 100 g must be between 0 and 900"
+        }
+        for (macro in listOf(protein100, carbs100, fat100)) {
+            require(macro.isFinite() && macro >= 0.0 && macro <= 100.0) {
+                "each macro must be between 0 and 100 g per 100 g"
+            }
+        }
+        require(defaultPortionGrams == null ||
+            (defaultPortionGrams.isFinite() && defaultPortionGrams > 0.0 && defaultPortionGrams <= 5000.0)) {
+            "portion grams must be positive"
+        }
+        val food = FoodEntity(
+            id = "manual:" + UUID.randomUUID().toString(),
+            nameAr = cleanName,
+            kcal100 = kcal100,
+            protein100 = protein100,
+            carbs100 = carbs100,
+            fat100 = fat100,
+            defaultPortionGrams = defaultPortionGrams,
+            portionLabel = portionLabel?.trim()?.takeIf { it.isNotEmpty() },
+            source = "MANUAL",
+            sourceLabel = "إدخال يدوي"
+        )
+        db.foodDao().insertAll(listOf(food))
+        return food
+    }
+
     suspend fun saveWeight(entry: WeightEntryEntity) = db.weightDao().insert(entry)
     suspend fun usualMealCount(): Int = usualMeals.count()
     suspend fun rememberUsualMeal(day: Long, meal: String): Int = usualMeals.saveFrom(day, meal)
