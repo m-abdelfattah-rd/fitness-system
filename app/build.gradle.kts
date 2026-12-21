@@ -36,14 +36,29 @@ android {
         applicationId = "com.mohammad.sport"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
+        versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("release") {
+            val keystorePath = System.getenv("KEYSTORE_PATH")
+            if (!keystorePath.isNullOrBlank()) {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("KEY_ALIAS")
+                keyPassword = System.getenv("KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
@@ -70,6 +85,8 @@ android {
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
+    // ML Kit OCR بالموديل المدمج: بيشتغل من غير Play Services (الهواوي من غير GMS).
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     robolectricSdk("org.robolectric:android-all-instrumented:14-robolectric-10818077-i6")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")
@@ -86,7 +103,6 @@ dependencies {
     ksp("androidx.room:room-compiler:2.6.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     // ML Kit OCR بالموديل المدمج: بيشتغل من غير Play Services (الهواوي من غير GMS).
-    implementation("com.google.mlkit:text-recognition:16.0.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("androidx.room:room-testing:2.6.1")
     testImplementation("org.robolectric:robolectric:4.13")

@@ -3,17 +3,16 @@ package com.mohammad.sport.ui
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -53,6 +52,7 @@ import com.mohammad.sport.ui.screens.BleDevicePickerScreen
 import com.mohammad.sport.ui.screens.LogWorkoutScreen
 import com.mohammad.sport.ui.theme.NavLabelStyle
 import com.mohammad.sport.ui.theme.SparkyColor
+import com.mohammad.sport.ui.theme.SportPrimaryButton
 import com.mohammad.sport.ui.theme.sparkyTabColors
 import com.mohammad.sport.ui.screens.DashboardScreen
 import com.mohammad.sport.ui.screens.DiaryScreen
@@ -152,7 +152,7 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
     )
 }
 
-/** تسمية تاب في الشريط السفلي: سطر واحد دايمًا، من غير أي كسر (9 تابات على عرض 900). */
+/** تسمية تاب في الشريط السفلي: سطر واحد دايمًا، من غير أي كسر (5 تابات). */
 @Composable
 private fun NavLabel(text: String) {
     Text(
@@ -165,9 +165,9 @@ private fun NavLabel(text: String) {
 }
 
 /**
- * شريط التابات التسعة — مكوّن مستقل عشان يتلقط ويتشاف لوحده.
- * كل تسمية سطر واحد (NavLabel) وبتلف بالـellipsis لو ضاقت، فمفيش كسر سطر
- * حتى مع الخط العربي الجديد على عرض 411dp.
+ * شريط التابات الخمسة (P0-6): اليوم / أكل / تمارين / الجسم / المزيد.
+ * اللوحة واليوميات والأهداف والمساعد والخيارات بقوا جوه «المزيد» (MoreHub)
+ * بدل تسع تابات مضغوطة، وأيقونة القلب المكررة اتشالت.
  */
 @Composable
 fun AppNavBar(
@@ -175,86 +175,97 @@ fun AppNavBar(
     onSelect: (String) -> Unit,
     onAssistantSelected: () -> Unit = {}
 ) {
+    val moreSelected = selectedTab in setOf("more", "dashboard", "diary", "goals", "assistant", "settings", "backup")
     NavigationBar(
         containerColor = SparkyColor.Chrome,
         tonalElevation = 0.dp
     ) {
+        NavigationBarItem(
+            colors = sparkyTabColors(),
+            selected = selectedTab == "today",
+            onClick = { onSelect("today") },
+            icon = { Icon(Icons.Default.Home, contentDescription = "اليوم") },
+            label = { NavLabel("اليوم") }
+        )
+        NavigationBarItem(
+            colors = sparkyTabColors(),
+            selected = selectedTab == "food",
+            onClick = { onSelect("food") },
+            icon = { Icon(Icons.Default.Add, contentDescription = "أكل") },
+            label = { NavLabel("أكل") }
+        )
+        NavigationBarItem(
+            colors = sparkyTabColors(),
+            selected = selectedTab == "exercises",
+            onClick = { onSelect("exercises") },
+            modifier = Modifier.testTag("exercise-tab"),
+            icon = { Icon(Icons.Default.PlayArrow, contentDescription = "تمارين") },
+            label = { NavLabel("تمارين") }
+        )
+        NavigationBarItem(
+            colors = sparkyTabColors(),
+            selected = selectedTab == "weight",
+            onClick = { onSelect("weight") },
+            icon = { Icon(Icons.Default.Person, contentDescription = "الجسم") },
+            label = { NavLabel("الجسم") }
+        )
+        NavigationBarItem(
+            colors = sparkyTabColors(),
+            selected = moreSelected,
+            onClick = { onSelect("more") },
+            modifier = Modifier.testTag("more-tab"),
+            icon = { Icon(Icons.Default.List, contentDescription = "المزيد") },
+            label = { NavLabel("المزيد") }
+        )
+    }
+}
 
-                NavigationBarItem(
+/** «المزيد»: مدخل الشاشات اللي خرجت من الشريط السفلي، بنفس مفاتيحها وتاجاتها. */
+@Composable
+private fun MoreHub(onOpen: (String) -> Unit, onAssistantSelected: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(16.dp)) {
+        SportPrimaryButton(
+            text = "لوحة",
+            onClick = { onOpen("dashboard") },
+            modifier = Modifier.fillMaxWidth().testTag("dashboard-tab")
+        )
+        SportPrimaryButton(
+            text = "يوميات",
+            onClick = { onOpen("diary") },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("diary-tab")
+        )
+        SportPrimaryButton(
+            text = "أهداف",
+            onClick = { onOpen("goals") },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("goals-tab")
+        )
+        SportPrimaryButton(
+            text = "مساعد",
+            onClick = {
+                onOpen("assistant")
+                onAssistantSelected()
+            },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("assistant-tab")
+        )
+        SportPrimaryButton(
+            text = "خيارات",
+            onClick = { onOpen("settings") },
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp).testTag("settings-tab")
+        )
+    }
+}
 
-                    colors = sparkyTabColors(),
-                    selected = selectedTab == "today",
-                    onClick = { onSelect("today") },
-                    icon = { Icon(Icons.Default.Home, contentDescription = null) },
-                    label = { NavLabel("اليوم") }
-                )
-                NavigationBarItem(
-                    colors = sparkyTabColors(),
-                    selected = selectedTab == "dashboard",
-                    onClick = { onSelect("dashboard") },
-                    modifier = Modifier.testTag("dashboard-tab"),
-                    icon = { Icon(Icons.Default.Star, contentDescription = null) },
-                    label = { NavLabel("لوحة") }
-                )
-                NavigationBarItem(
-                    colors = sparkyTabColors(),
-                    selected = selectedTab == "diary",
-                    onClick = { onSelect("diary") },
-                    modifier = Modifier.testTag("diary-tab"),
-                    icon = { Icon(Icons.Default.List, contentDescription = null) },
-                    label = { NavLabel("يوميات") }
-                )
-                NavigationBarItem(
-                    colors = sparkyTabColors(),
-                    selected = selectedTab == "goals",
-                    onClick = { onSelect("goals") },
-                    modifier = Modifier.testTag("goals-tab"),
-                    icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
-                    label = { NavLabel("أهداف") }
-                )
-                NavigationBarItem(
-                    colors = sparkyTabColors(),
-                    selected = selectedTab == "food",
-                    onClick = { onSelect("food") },
-                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
-                    label = { NavLabel("أكل") }
-                )
-                NavigationBarItem(
-                    colors = sparkyTabColors(),
-                    selected = selectedTab == "weight",
-                    onClick = { onSelect("weight") },
-                    icon = { Icon(Icons.Default.Favorite, contentDescription = null) },
-                    label = { NavLabel("الجسم") }
-                )
-                NavigationBarItem(
-                    colors = sparkyTabColors(),
-                    selected = selectedTab == "exercises",
-                    onClick = { onSelect("exercises") },
-                    modifier = Modifier.testTag("exercise-tab"),
-                    icon = { Icon(Icons.Default.PlayArrow, contentDescription = null) },
-                    label = { NavLabel("تمارين") }
-                )
-                // instinct: تاب المساعد — الشاشة والمنطق لمقعد muse-3، الربط هنا.
-                NavigationBarItem(
-                    colors = sparkyTabColors(),
-                    selected = selectedTab == "assistant",
-                    onClick = {
-                        onSelect("assistant")
-                        // snapshot المساعد بيتجدد عند فتح التاب (الميه بتتقرأ دلوقتي)
-                        onAssistantSelected()
-                    },
-                    modifier = Modifier.testTag("assistant-tab"),
-                    icon = { Icon(Icons.Default.Person, contentDescription = null) },
-                    label = { NavLabel("مساعد") }
-                )
-                NavigationBarItem(
-                    colors = sparkyTabColors(),
-                    selected = selectedTab == "settings",
-                    onClick = { onSelect("settings") },
-                    modifier = Modifier.testTag("settings-tab"),
-                    icon = { Icon(Icons.Default.Settings, contentDescription = null) },
-                    label = { NavLabel("خيارات") }
-                )
+/**
+ * تاب اليوميات موصّل بالحفظ الحقيقي: تعديل السطر بيروح لـupdateMeal في
+ * الـViewModel ومنه للقاعدة. من غير onEdit كان الحفظ بيقع في الفراغ (P0-3).
+ */
+@Composable
+internal fun DiaryTab(vm: AppViewModel) {
+    val todayState = rememberTodayState(vm)
+    if (todayState == null) {
+        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
+    } else {
+        DiaryScreen(state = todayState, onEdit = vm::updateMeal)
     }
 }
 
@@ -291,14 +302,8 @@ private fun AppHome(vm: AppViewModel) {
                         )
                     }
                 }
-                "diary" -> {
-                    val todayState = rememberTodayState(vm)
-                    if (todayState == null) {
-                        Text("سجّل وزنك الأول عشان نحسب هدفك بدقة")
-                    } else {
-                        DiaryScreen(state = todayState)
-                    }
-                }
+                "diary" -> DiaryTab(vm)
+                "more" -> MoreHub(onOpen = { tab = it }, onAssistantSelected = vm::refreshAssistantSnapshot)
                 "goals" -> {
                     val todayState = rememberTodayState(vm)
                     if (todayState == null) {
