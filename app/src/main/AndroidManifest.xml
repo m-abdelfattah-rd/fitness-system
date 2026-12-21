@@ -33,6 +33,14 @@
         android:label="منظومتي"
         android:supportsRtl="true"
         android:theme="@style/Theme.Sport">
+        <!-- LiteRT-LM GPU backend native libraries (adapter runs CPU for now;
+             declared so GPU can be enabled without a manifest change). -->
+        <uses-native-library
+            android:name="libvndksupport.so"
+            android:required="false" />
+        <uses-native-library
+            android:name="libOpenCL.so"
+            android:required="false" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
