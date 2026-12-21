@@ -111,7 +111,21 @@ object FoodParser {
             val score = hits / qTokens.size + if (exactPhrase) 0.5 else 0.0
             FoodCandidate(food, gramsFor(food, quantity), score)
         }
-        return scored.sortedByDescending { it.score }.take(limit)
+        return collapseUserCopies(scored.sortedByDescending { it.score }).take(limit)
+    }
+
+    // #206: a USER_COPY row and its original share a name, so both match the
+    // same text search; show one row, the copy. The link is the copyOfId
+    // column (#203, on main): the copy points at its original's id. No
+    // ranking change and no migration.
+    private fun collapseUserCopies(sorted: List<FoodCandidate>): List<FoodCandidate> {
+        val originalIds = sorted.mapNotNull { candidate ->
+            val food = candidate.food
+            if (food.source != "USER_COPY") null
+            else food.copyOfId?.takeIf { it.isNotBlank() }
+        }.toSet()
+        if (originalIds.isEmpty()) return sorted
+        return sorted.filterNot { it.food.id in originalIds }
     }
 
     private fun gramsFor(food: FoodEntity, quantity: Quantity?): Double {
