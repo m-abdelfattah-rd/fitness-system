@@ -85,6 +85,8 @@ android {
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.10.01")
+    // ML Kit OCR بالموديل المدمج: بيشتغل من غير Play Services (الهواوي من غير GMS).
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     robolectricSdk("org.robolectric:android-all-instrumented:14-robolectric-10818077-i6")
     implementation(composeBom)
     implementation("androidx.compose.ui:ui")

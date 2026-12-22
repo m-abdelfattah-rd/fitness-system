@@ -658,7 +658,8 @@ fun WeightContent(
     onBmr: (String) -> Unit,
     onPickImage: () -> Unit,
     onSave: () -> Unit,
-    onOpenDevices: () -> Unit = {}
+    onOpenDevices: () -> Unit = {},
+    onTakePhoto: () -> Unit = {}
 ) {
     Column(
         Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()),
@@ -666,14 +667,15 @@ fun WeightContent(
     ) {
         Text("الجسم والوزن", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("الوزن من الميزان، وباقي الأرقام من تقرير \u2066Huawei Health\u2069. كل رقم بيتأكد قبل الحفظ.", style = MaterialTheme.typography.bodySmall)
-        OutlinedTextField(state.weight, onWeight, label = { Text("الوزن كجم") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.fat, onFat, label = { Text("نسبة الدهون (٪)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.muscle, onMuscle, label = { Text("العضلات (٪)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.water, onWater, label = { Text("المياه (٪)") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.bone, onBone, label = { Text("العظم كجم") }, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(state.bmr, onBmr, label = { Text("\u2066BMR\u2069 من التقرير") }, modifier = Modifier.fillMaxWidth())
+        OutlinedTextField(state.weight, onWeight, label = { Text("الوزن كجم") }, modifier = Modifier.fillMaxWidth().testTag("weight-kg"))
+        OutlinedTextField(state.fat, onFat, label = { Text("نسبة الدهون (٪)") }, modifier = Modifier.fillMaxWidth().testTag("weight-fat"))
+        OutlinedTextField(state.muscle, onMuscle, label = { Text("العضلات (٪)") }, modifier = Modifier.fillMaxWidth().testTag("weight-muscle"))
+        OutlinedTextField(state.water, onWater, label = { Text("المياه (٪)") }, modifier = Modifier.fillMaxWidth().testTag("weight-water"))
+        OutlinedTextField(state.bone, onBone, label = { Text("العظم كجم") }, modifier = Modifier.fillMaxWidth().testTag("weight-bone"))
+        OutlinedTextField(state.bmr, onBmr, label = { Text("\u2066BMR\u2069 من التقرير") }, modifier = Modifier.fillMaxWidth().testTag("weight-bmr"))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onPickImage) { Text("صورة تقرير هواوي") }
+            Button(onClick = onPickImage, modifier = Modifier.testTag("weight-pick-report")) { Text("صورة تقرير هواوي") }
+            OutlinedButton(onClick = onTakePhoto, modifier = Modifier.testTag("weight-take-report")) { Text("تصوير التقرير") }
             Button(onClick = onSave) { Text("تأكيد وحفظ") }
             Button(onClick = onOpenDevices, modifier = Modifier.testTag("open-ble-devices")) { Text("الميزان والساعة") }
         }
