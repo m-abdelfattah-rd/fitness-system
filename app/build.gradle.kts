@@ -39,8 +39,6 @@ android {
         versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // جهاز محمد arm64 فقط؛ استبعاد باقي ABIs (خصوصًا موديل ML Kit) بيقلل حجم APK.
-        ndk { abiFilters += "arm64-v8a" }
     }
 
     signingConfigs {
@@ -57,6 +55,8 @@ android {
 
     buildTypes {
         release {
+            // جهاز محمد arm64 فقط؛ استبعاد باقي ABIs في release بس (debug يفضل لكل ABIs عشان محاكي x86_64).
+            ndk { abiFilters += "arm64-v8a" }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
