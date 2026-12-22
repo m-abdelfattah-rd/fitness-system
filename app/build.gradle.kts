@@ -118,3 +118,5 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.6.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
+
+// CI rerun: device-proof step flake check (no code change)
