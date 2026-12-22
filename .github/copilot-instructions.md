@@ -11,7 +11,7 @@ An offline-first Android fitness app for one person's phone (Huawei nova 9 SE, E
 - On-device LLM: LiteRT-LM (`com.google.ai.edge.litertlm`), model file on the device, engine created off the main thread.
 - Home-screen widgets: Glance (`androidx.glance`).
 - Backup and export: kotlinx.serialization JSON with an explicit `backupFormatVersion`.
-- No Firebase, ML Kit, Google Play Services, or any library that needs them. `INTERNET` is declared, and only two callers may use it: the Open Food Facts search and the laptop LLM bridge (not built). Every call goes through `data/HttpUrlTransport.kt` behind `domain/NetworkGate.kt`; `NetworkPolicyTest` fails if a second file opens a connection (#125).
+- No Firebase, Google Play Services, or any library that needs them. ML Kit has one owner-approved exception (Mohammad, 2026-12-21): bundled-model `com.google.mlkit:text-recognition` for weight-report OCR. The bundled model is required because the target Huawei phone has no Google Play Services; never switch to the Play Services-delivered ML Kit variant, and do not add other ML Kit features without a new owner decision. `INTERNET` is declared, and only two callers may use it: the Open Food Facts search and the laptop LLM bridge (not built). Every call goes through `data/HttpUrlTransport.kt` behind `domain/NetworkGate.kt`; `NetworkPolicyTest` fails if a second file opens a connection (#125).
 
 ## Behaviour rules that outrank convenience
 - Arabic first. RTL must be correct, and every numeric input accepts Eastern-Arabic digits. No silent defaults: a missing value is asked for, never assumed.
@@ -28,7 +28,7 @@ An offline-first Android fitness app for one person's phone (Huawei nova 9 SE, E
 
 Two libraries, same rule: read the matching skill before writing code in its area.
 
-**1. `.github/skills/` — the main library (146 Android skills).** Copilot loads these files automatically. Open [`.github/skills/INDEX.md`](skills/INDEX.md) first: it lists every skill by area (`ui`, `data`, `testing`, `build-release`, `performance`, `accessibility`, `process`, `other`) with the line that says when to read it. Then read `.github/skills/<category>/<name>/SKILL.md` before writing code in that area. Skills marked ⛔ depend on Firebase, Google Play Services, ML Kit or Play Billing: never use them in this project.
+**1. `.github/skills/` — the main library (146 Android skills).** Copilot loads these files automatically. Open [`.github/skills/INDEX.md`](skills/INDEX.md) first: it lists every skill by area (`ui`, `data`, `testing`, `build-release`, `performance`, `accessibility`, `process`, `other`) with the line that says when to read it. Then read `.github/skills/<category>/<name>/SKILL.md` before writing code in that area. Skills marked ⛔ depend on Firebase, Google Play Services, ML Kit or Play Billing: never use them in this project, except that the bundled-model ML Kit text-recognition exception above remains governed by this file, not by a ⛔ skill.
 
 **2. `team/skills/` — the earlier collection.** Full documents at `team/skills/<name>/SKILL.md`.
 
