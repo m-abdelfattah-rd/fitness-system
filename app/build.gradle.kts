@@ -56,7 +56,11 @@ android {
     buildTypes {
         release {
             // جهاز محمد arm64 فقط؛ استبعاد باقي ABIs في release بس (debug يفضل لكل ABIs عشان محاكي x86_64).
-            ndk { abiFilters += "arm64-v8a" }
+            ndk {
+                abiFilters += "arm64-v8a"
+                // نسخة smoke على إميوليتور x86_64: -PsmokeAbi=x86_64 تضيف ABI للاختبار بس، والمنشور من غيرها arm64 فقط.
+                project.findProperty("smokeAbi")?.let { abiFilters += it.toString() }
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
