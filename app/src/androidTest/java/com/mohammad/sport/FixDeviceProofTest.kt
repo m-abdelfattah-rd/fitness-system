@@ -71,7 +71,7 @@ class FixDeviceProofTest {
                 witness.dbExistedAtStart
             )
             assertTrue("مسار الـAPK المتنصّب فاضي", witness.apkPath.isNotEmpty())
-            assertEquals("الإصدار المتنصّب مش نسخة التطبيق المتوقعة", "0.1.0", witness.versionName)
+            assertEquals("الإصدار المتنصّب مش نسخة التطبيق المتوقعة", "0.2.0", witness.versionName)
             assertTrue(
                 "الـAPK المتنصّب مش debug (ساعتها run-as مش هيقدر يطلّع الأدلة)",
                 (witness.debuggable)
