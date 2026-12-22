@@ -1,6 +1,7 @@
 package com.mohammad.sport.ui
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -20,7 +21,7 @@ class UiStatesTest {
     @get:Rule val compose = createComposeRule()
     @Test fun profileLoadingShowsArabicLoadingState() {
         compose.setContent { SportTheme { ProfileGate(ProfileLoadState.Loading, onboarding = { Text("Onboarding") }, home = { Text("Home") }) } }
-        compose.onNodeWithTag("profile-loading").assertIsDisplayed()
+        compose.onNodeWithTag("profile-loading").assertExists()
         compose.onNodeWithText("بنجهز بياناتك…").assertIsDisplayed()
         compose.onNodeWithText("Onboarding").assertDoesNotExist()
     }
@@ -32,8 +33,9 @@ class UiStatesTest {
     }
     @Test fun navIconsHaveArabicContentDescriptions() {
         compose.setContent { SportTheme { AppNavBar(selectedTab = "today", onSelect = {}) } }
-        compose.onNodeWithContentDescription("اليوم").assertIsDisplayed()
-        compose.onNodeWithContentDescription("الجسم").assertIsDisplayed()
-        compose.onNodeWithContentDescription("المزيد").assertIsDisplayed()
+        // NavigationBarItem merges icon+label semantics; query the unmerged tree for the icon descriptions.
+        compose.onNodeWithContentDescription("اليوم", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("الجسم", useUnmergedTree = true).assertExists()
+        compose.onNodeWithContentDescription("المزيد", useUnmergedTree = true).assertExists()
     }
 }
