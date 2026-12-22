@@ -39,6 +39,8 @@ android {
         versionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // جهاز محمد arm64 فقط؛ استبعاد باقي ABIs (خصوصًا موديل ML Kit) بيقلل حجم APK.
+        ndk { abiFilters += "arm64-v8a" }
     }
 
     signingConfigs {
@@ -55,7 +57,12 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             if (!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("release")
             }
