@@ -77,7 +77,16 @@ data class BackupFile(
     val usualMeal: List<UsualMealItemDto>? = null,
     /** Schema 4: every Room table, raw. FTS virtual tables are exported too and
      * rebuilt by their sync triggers on restore, so their shadow tables are skipped. */
-    val tables: List<RawTableDto> = emptyList()
+    val tables: List<RawTableDto> = emptyList(),
+    /** Schema 5: إعدادات المستخدم من DataStore. ملف أقدم من 5 بيسيبها على قيمها الافتراضية. */
+    val settings: SettingsDto? = null
+)
+
+/** إعدادات المستخدم زي ما هي في DataStore، عشان النسخة ترجّعها مش ترجّع الجداول بس. */
+@Serializable
+data class SettingsDto(
+    val showArabicNames: Boolean = true,
+    val hijriYearOffsets: List<HijriYearOffset> = emptyList()
 )
 
 @Serializable
@@ -91,7 +100,7 @@ data class RawTableDto(
 )
 
 object Backup {
-    const val backupFormatVersion = 4
+    const val backupFormatVersion = 5
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
@@ -104,7 +113,12 @@ object Backup {
         require(it.schema in 1..backupFormatVersion) { "Unsupported backup format" }
     }
 
-    internal suspend fun restore(db: AppDb, text: String, usualMeals: UsualMealStore? = null) {
+    internal suspend fun restore(
+        db: AppDb,
+        text: String,
+        usualMeals: UsualMealStore? = null,
+        settings: SettingsStore? = null
+    ) {
         val file = decode(text)
         val replacement = file.usualMeal.takeIf { file.schema >= 3 }
         val previous = if (replacement != null) usualMeals?.backupItems() else null
@@ -154,6 +168,14 @@ object Backup {
             }
             throw e
         }
+        file.settings?.let { dto ->
+            settings?.replaceWith(
+                AppSettings(
+                    showArabicNames = dto.showArabicNames,
+                    hijriYearOffsets = dto.hijriYearOffsets
+                )
+            )
+        }
     }
 
     fun build(
@@ -164,13 +186,15 @@ object Backup {
         weights: List<WeightEntryEntity>,
         datasetVersion: String? = null,
         usualMeal: List<UsualMealItemDto>? = null,
-        tables: List<RawTableDto> = emptyList()
+        tables: List<RawTableDto> = emptyList(),
+        settings: SettingsDto? = null
     ): BackupFile = BackupFile(
         schema = backupFormatVersion,
         exportedAt = now,
         datasetVersion = datasetVersion,
         usualMeal = usualMeal,
         tables = tables,
+        settings = settings,
         profile = profile?.let {
             ProfileDto(it.sex, it.birthYear, it.heightCm, it.activity, it.goal, it.targetKcalOverride)
         },
