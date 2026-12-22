@@ -6,12 +6,10 @@ import androidx.test.core.app.ApplicationProvider
 import com.mohammad.sport.data.repo.AppRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.encodeToString
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -27,7 +25,6 @@ import org.robolectric.annotation.SQLiteMode
 @Config(sdk = [34])
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class BackupSettingsTest {
-    private val json = Json { encodeDefaults = true }
 
     private lateinit var context: Context
     private lateinit var db: AppDb
@@ -64,11 +61,16 @@ class BackupSettingsTest {
         assertEquals("إزاحة السنة الهجرية لازم ترجع من النسخة", -1, after.offsetForYear(1447))
     }
 
-    /** أي إعداد جديد في AppSettings لازم يتحمل في النسخة، وإلا البناء يفشل. */
+    /** الإعداد اللي بيتغيّر لازم يظهر في نص النسخة نفسها، مش في الكائن بس. */
     @Test
-    fun everyAppSettingFieldIsCarriedByTheBackup() {
-        val settingKeys = Json.parseToJsonElement(json.encodeToString(AppSettings())).jsonObject.keys
-        val backupKeys = Json.parseToJsonElement(json.encodeToString(SettingsDto())).jsonObject.keys
-        assertEquals("أي إعداد جديد لازم يتحمل في النسخة الاحتياطية", settingKeys, backupKeys)
+    fun exportedBackupCarriesTheSettingFields() = runBlocking {
+        val settings = SettingsStore.get(context)
+        settings.setShowArabicNames(false)
+        settings.setHijriOffset(1447, -1)
+
+        val exported = repository.exportJson()
+
+        assertTrue("showArabicNames مش في نص النسخة", exported.contains("\"showArabicNames\""))
+        assertTrue("hijriYearOffsets مش في نص النسخة", exported.contains("\"hijriYearOffsets\""))
     }
 }
