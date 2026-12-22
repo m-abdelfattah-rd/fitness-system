@@ -78,7 +78,7 @@ data class BackupFile(
     /** Schema 4: every Room table, raw. FTS virtual tables are exported too and
      * rebuilt by their sync triggers on restore, so their shadow tables are skipped. */
     val tables: List<RawTableDto> = emptyList(),
-    /** Schema 5: إعدادات المستخدم من DataStore. ملف أقدم من 5 بيسيبها على قيمها الافتراضية. */
+    /** Schema 4: إعدادات المستخدم من DataStore (اختياري). ملف من غيرها بيسيب الإعدادات على قيمها الافتراضية. */
     val settings: SettingsDto? = null
 )
 
@@ -100,7 +100,10 @@ data class RawTableDto(
 )
 
 object Backup {
-    const val backupFormatVersion = 5
+    /** 4 لسه: الحقل الجديد اختياري (null = قيم افتراضية)، فملف جديد يتقري على نسخة أقدم
+     *  من غير ما ترفضه، وملف قديم يتقري هنا ويسيب الإعدادات على قيمها. رفع الرقم كان
+     *  هيخلي أي APK أقدم يرفض النسخة كلها. */
+    const val backupFormatVersion = 4
     private val json = Json {
         prettyPrint = true
         ignoreUnknownKeys = true
