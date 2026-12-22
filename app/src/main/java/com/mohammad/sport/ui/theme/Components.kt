@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBarItemColors
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -291,7 +290,6 @@ fun sparkyTabColors(): NavigationBarItemColors = NavigationBarItemDefaults.color
 fun SportLoadingState(text: String = "بنجهز بياناتك…", modifier: Modifier = Modifier) {
     Box(modifier.fillMaxSize().padding(SportSpacing.lg), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(SportSpacing.md)) {
-            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
             Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
