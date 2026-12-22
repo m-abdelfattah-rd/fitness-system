@@ -1,33 +1,37 @@
-# ARCHITECTURE-FULL — fitness-system (مسودة)
+# ARCHITECTURE-FULL — fitness-system
 
-> الحالة: مسودة للمراجعة، ليست مدمجة في الريبو. المصدر: `m-abdelfattah-rd/fitness-system` فرع `main` عند `ba69e9e4591f896115235f87e5c9f9950b8c3b25` (دمج #226، P0-6 خمس تبويبات).
+> الحالة: محدّث لمراجعة PR #227. المصدر: `m-abdelfattah-rd/fitness-system` فرع `main` عند `dab5cb634cafc2718c457cbb6095283fe7f9cdc7` (دمج #217 ML Kit OCR؛ رأس فرع #217 قبل الدمج `edbef1d`). يشمل دمج #223 التوقيع و#224 الأيقونة التكيفية و#225 النسخ الاحتياطي schema 4 و#226 التابات الخمسة.
 >
-> **طريقة التحقق وحدودها (مهم):** شجرة الملفات وأحجامها عند `ba69e9e` قُرئت عبر GitHub connector. أثناء جلب محتوى الملفات بالتوازي ردّ GitHub بـ HTTP 429، فتوقف أي طلب جديد للموفر في هذه المهمة. المحتوى المفصّل أدناه مأخوذ من نسخ محلية سابقة **حجمها مطابق بالبايت** لحجم الملف في شجرة `ba69e9e` (منها `AppDb.kt` 30832 بايت، `schemas/.../6.json` 76385، `Backup.kt`، `AppRepositories.kt`، `Screens.kt`، `app/build.gradle.kts` 4602). تطابق الحجم دليل قوي لا برهان تطابق محتوى. كل ما لم يتوفر له نسخة مطابقة الحجم موسوم **غير موثق**، ووجود الملف وحجمه فقط هما الموثقان من الشجرة.
+> **طريقة التحقق وحدودها (مهم):** شجرة الملفات وأحجامها عند الأساس السابق `ba69e9e`، وقُرئت عبر GitHub connector، ثم حُدّثت أقسام #217/#225 والحالة من سجل دمج `main` الحالي. أثناء جلب محتوى الملفات بالتوازي ردّ GitHub بـ HTTP 429، فتوقف أي طلب جديد للموفر في هذه المهمة. المحتوى المفصّل أدناه مأخوذ من نسخ محلية سابقة **حجمها مطابق بالبايت** لحجم الملف في شجرة الأساس السابق (منها `AppDb.kt` 30832 بايت، `schemas/.../6.json` 76385، `Backup.kt`، `AppRepositories.kt`، `Screens.kt`، `app/build.gradle.kts` 4602). تطابق الحجم دليل قوي لا برهان تطابق محتوى. كل ما لم يتوفر له نسخة مطابقة الحجم موسوم **غير موثق**، ووجود الملف وحجمه فقط هما الموثقان من الشجرة.
 
 ## 1. نظرة عامة
 
-تطبيق Android أصلي (Kotlin + Jetpack Compose + Material3)، عربي RTL، offline-first، لمستخدم واحد. `applicationId = com.mohammad.sport`، `compileSdk/targetSdk = 34`، `minSdk = 26`، `versionName = 0.1.0`، `versionCode` من متغير بيئة `APP_VERSION_CODE` أو 1. لا خادم ولا حسابات في الكود الموثق؛ الشبكة الوحيدة الموثقة هي Open Food Facts (بحث/باركود) عبر `HttpTransport`. الاعتماديات الأساسية: Room 2.6.1 (KSP، `room.schemaLocation = app/schemas`)، DataStore 1.1.7، kotlinx-serialization-json 1.7.3، lifecycle-viewmodel/runtime-compose 2.8.7، activity-compose 1.9.3، Roborazzi 1.32.2 للاختبارات. **لا توجد أي اعتماد ML Kit/OCR في `app/build.gradle.kts`** (انظر §9).
+تطبيق Android أصلي (Kotlin + Jetpack Compose + Material3)، عربي RTL، offline-first، لمستخدم واحد. `applicationId = com.mohammad.sport`، `compileSdk/targetSdk = 34`، `minSdk = 26`، `versionName = 0.1.0`، `versionCode` من متغير بيئة `APP_VERSION_CODE` أو 1. لا خادم ولا حسابات في الكود الموثق؛ الشبكة الوحيدة الموثقة هي Open Food Facts (بحث/باركود) عبر `HttpTransport`. الاعتماديات الأساسية: Room 2.6.1 (KSP، `room.schemaLocation = app/schemas`)، DataStore 1.1.7، kotlinx-serialization-json 1.7.3، lifecycle-viewmodel/runtime-compose 2.8.7، activity-compose 1.9.3، Roborazzi 1.32.2 للاختبارات. اعتماد ML Kit لقراءة صورة تقرير Huawei مدمج في #217 (انظر §9).
 
 ```mermaid
 flowchart TD
-    UI["ui/ Compose screens + AppViewModel (StateFlow)"]
-    REPO["data/repo/AppRepositories.kt<br/>AppRepository + FoodSearch/Barcode/Recipe/Water/Fasting"]
-    DOM["domain/ Nutrition, FoodParser, OffBarcode, OffSearch,<br/>RecipesQuickAdd, StrengthTrends, WaterFasting, HuaweiImport, BleWatch"]
-    DB[("Room AppDb v6 — sport.db — 37 جدول")]
-    DS["DataStore — SettingsStore (غير موثق التفاصيل)"]
-    ASSETS["assets: egypt-food-offline.json, foods_ar.json,<br/>offline-exercises.json + 28 فيديو res/raw"]
-    OFF["Open Food Facts (شبكة اختيارية)"]
-    BLE["BLE: ميزان Hagrid + ساعة Huawei (غير موثق التفاصيل)"]
-    UI --> REPO --> DB
-    UI --> DOM
+    UI["UI — Compose screens<br/>خمس تابات + MoreHub (#226)"]
+    VM["ViewModel — AppViewModel<br/>StateFlow وحالة الشاشات"]
+    REPO["Repository — AppRepositories<br/>FoodSearch / Barcode / Recipe / Water / Fasting / Weight"]
+    DOM["Domain — Nutrition / FoodParser / OCR parser<br/>StrengthTrends / WaterFasting / HuaweiImport"]
+    DB[("Room — AppDb v6<br/>sport.db — 37 جدول")]
+    DS[("DataStore — SettingsStore<br/>التفضيلات")]
+    BLE["BLE — ميزان Hagrid + ساعة Huawei"]
+    OCR["ML Kit OCR — صورة تقرير Huawei (#217)"]
+    OFF["Open Food Facts — شبكة اختيارية"]
+    ASSETS["Assets — أكل مصري + تمارين + 28 فيديو محلي"]
+    UI --> VM --> REPO
     REPO --> DOM
+    REPO --> DB
+    REPO --> DS
+    BLE --> REPO
+    OCR --> DOM --> REPO
     REPO --> OFF
     ASSETS --> REPO
-    BLE --> REPO
-    UI --> DS
+    DB --> REPO --> VM --> UI
 ```
 
-الطبقات في `app/src/main/java/com/mohammad/sport/`: `data/` (Room, DAOs, backup, BLE, repo)، `domain/` (منطق نقي قابل للاختبار)، `ui/` (شاشات + `AppViewModel` + ثيم). لا مكتبة تنقّل: التوجيه سلسلة نصية `tab` داخل `Screens.kt` (موثق). الاختبارات: 64 ملف اختبار في الشجرة (unit + androidTest + Roborazzi screenshot) — العدد من شجرة `ba69e9e`، محتواها غير موثق هنا إلا ما ذُكر.
+الطبقات في `app/src/main/java/com/mohammad/sport/`: `data/` (Room, DAOs, backup, BLE, repo)، `domain/` (منطق نقي قابل للاختبار)، `ui/` (شاشات + `AppViewModel` + ثيم). لا مكتبة تنقّل: التوجيه سلسلة نصية `tab` داخل `Screens.kt` (موثق). الاختبارات: 64 ملف اختبار في الشجرة (unit + androidTest + Roborazzi screenshot) — العدد من شجرة الأساس السابق، محتواها غير موثق هنا إلا ما ذُكر.
 
 ## 2. قاعدة البيانات — Room v6
 
@@ -46,9 +50,13 @@ erDiagram
     recipe ||--o{ recipe_ingredient : "FK CASCADE"
     recipe ||--o{ recipe_step : "FK CASCADE"
     fast_protocol ||--o{ fast_session : "FK NO ACTION"
-    food ||..o{ meal_entry : "ربط منطقي foodId"
+    food ||..o{ meal_entry : "foodItem منطقيًا: foodId + لقطة تغذية"
     food ||..o{ food : "copyOfId نسخة USER_COPY"
-    gym_sessions ||..o{ gym_session_sets : "ربط منطقي sessionId"
+    profile ||..o{ weight_entry : "وزن وتركيب جسم منطقيًا"
+    meal_entry }o..o{ food : "usualMeal قالب خارج Room يشير لأصناف"
+    exercises ||..o{ exercise_entries : "تمرين منطقيًا"
+    exercise_entries ||..o{ exercise_entry_sets : "مجموعات منطقيًا"
+    gym_sessions ||..o{ gym_session_sets : "workout/set منطقيًا sessionId"
     off_product ||..|| off_product_fts : "FTS triggers"
     usda_food ||..|| usda_food_fts : "FTS triggers"
 ```
@@ -615,50 +623,77 @@ flowchart LR
 - تحليل/تقدم: `ui/ProgressScreen.kt` و`data/repo/ActivityCalendar.kt` و`domain/CreatineAchievements.kt` و`domain/MoodMedsCheckIn.kt` و`domain/Assistant.kt`: موجودة في الشجرة بأحجامها، **غير موثق** محتواها. الموثق أن `AppViewModel` يكشف `activityDays` و`assistantSnapshot` و`burnedTodayKcal` كـStateFlow.
 - وزن/جسم: `weight_entry` مع تركيب جسم اختياري (دهون/عضلات/ماء/عظام/BMR) وحقل `reportImageUri` (انظر §9)، و`daily_wellness` (خطوات/نبض راحة/نوم/مصدر) يغذيه الاستيراد.
 
-## 6. النسخ الاحتياطي — schema 3 على main (لا 4)
-`data/Backup.kt` (موثق): `backupFormatVersion = 3`، JSON بـkotlinx-serialization (pretty، تجاهل مفاتيح مجهولة). `BackupFile{schema, app="sport-system", exportedAt, datasetVersion, profile?, foods[], meals[], weights[], usualMeal?}` وDTOs: `ProfileDto, FoodDto` (يشمل `copyOfId` و`aliasesAr/kind/sourceNote/sourceLabel`)، `MealDto` (يشمل `nutritionFoodId`)، `WeightDto` (يشمل تركيب الجسم و`reportImageUri`). القراءة تقبل schema 1..3 فقط وترفض غيرها؛ `usualMeal` يُستعاد فقط عند schema ≥3؛ الاستعادة داخل transaction. **التغطية: 5 جداول فقط من 37** (profile/food/meal_entry/weight_entry + usual meal خارج Room) — الوصفات والماء والصيام وswarm وgym وwellness غير مشمولة.
-- **#225 (نسخ كل الـ37 جدولًا / schema 4): غير مدمج على `ba69e9e`** — الدليل: `Backup.kt` في الشجرة 6946 بايت مطابق للنسخة ذات `backupFormatVersion = 3`، ولا DTOs إضافية. (حالة الـPR نفسه على GitHub **غير موثقة** بسبب 429؛ الحكم على محتوى main فقط.)
-- `AutoBackup.kt` (3649) و`AutoBackupScheduler.kt` (4415) و`CsvExport.kt` (3482) و`ui/BackupIo.kt` (2196): موجودة في الشجرة، **غير موثق** محتواها (جدولة أسبوعية/SAF وتصدير CSV لا تُنسب هنا).
+## 6. النسخ الاحتياطي والاستعادة — schema 4 مدمج (#225)
+`data/Backup.kt` بعد دمج #225 في `2bac9ad`: صيغة النسخ **schema 4** وتغطي **كل جداول Room الـ37**، بدل schema 3 السابق الذي غطّى profile/food/meal_entry/weight_entry والوجبة المعتادة فقط. التصدير يمر عبر `Backup.exportTables(...)` من المستودع، والاستعادة تتحقق من الجداول والأعمدة مقابل المخطط الحي وتبدّل البيانات داخل transaction واحدة مع تأجيل قيود FK وإعادة بناء FTS بمشغلات المزامنة. نسخ schema 1–3 القديمة ما تزال قابلة للاستعادة بمسارها السابق، و`usualMeal` يُستعاد عند schema ≥3.
+- النسخة الأسبوعية الخارجية مدمجة في #225: مجلد يختاره المستخدم عبر SAF بصلاحية دائمة، وكتابة JSON مؤرخة خارج مساحة التطبيق عند استحقاق الأسبوع، مع فحص عند فتح التطبيق وزر اختيار مجلد في شاشة النسخ.
+- `AutoBackup.kt` و`AutoBackupScheduler.kt` و`CsvExport.kt` و`ui/BackupIo.kt` و`ExternalBackup.kt` على `main` بعد #225؛ أي تفاصيل جدولة غير مذكورة هنا **غير موثقة في الكود** في هذه المراجعة.
 
 ```mermaid
-flowchart LR
-    DB[("Room v6")] -->|exportJson transaction| BF["BackupFile schema=3<br/>profile+foods+meals+weights+usualMeal"]
-    BF -->|importJson يقبل 1..3| DB
-    DB -.->|غير مشمول| X["32 جدولًا: وصفات/ماء/صيام/swarm/gym/wellness"]
+flowchart TD
+    DB[("Room v6 — 37 جدول")] --> EXP["تصدير schema 4<br/>Backup.exportTables"]
+    EXP --> JSON["ملف JSON كامل<br/>كل الجداول + usualMeal"]
+    JSON --> SAF["نسخة أسبوعية خارج التطبيق<br/>مجلد SAF بصلاحية دائمة"]
+    JSON --> IMP["استيراد نسخة"]
+    OLD["نسخة قديمة schema 1–3"] --> IMP
+    IMP --> VAL{"تحقق الجداول والأعمدة<br/>مقابل المخطط الحي"}
+    VAL -->|صالح| TX["transaction واحدة<br/>FK مؤجلة + إعادة بناء FTS"]
+    VAL -->|غير صالح| REJ["رفض الاستعادة<br/>من دون تبديل جزئي"]
+    TX --> DB
 ```
 
 ## 7. الواجهات
-تنقّل سفلي بخمس تبويبات (#226، موثق من `Screens.kt`): **اليوم** (`today`)، **أكل** (`food`)، **تمارين** (`exercises`)، **الجسم** (`weight`)، **المزيد** (`more` → MoreHub يفتح dashboard/diary/goals/assistant/settings/backup). مسارات إضافية في نفس المبدّل: `gym, recipes, progress, water, fasting, ble-devices` وغيرها (**غير موثق** اكتمال القائمة). بوابة onboarding: شاشات اللوحة/الأهداف تطلب تسجيل الوزن أولًا إن غاب البروفايل.
+تنقّل سفلي بخمس تبويبات مدمج في #226 (`ba69e9e`، موثق من `Screens.kt`): **اليوم** (`today`)، **أكل** (`food`)، **تمارين** (`exercises`)، **الجسم** (`weight`)، **المزيد** (`more` → MoreHub يفتح dashboard/diary/goals/assistant/settings/backup). مسارات إضافية في نفس المبدّل: `gym, recipes, progress, water, fasting, ble-devices` وغيرها (**غير موثق** اكتمال القائمة). بوابة onboarding: شاشات اللوحة/الأهداف تطلب تسجيل الوزن أولًا إن غاب البروفايل.
 - شاشات موثقة الحجم المطابق: `Content.kt` (Onboarding/Today/AddFood/Weight/Backup + MacroCard)، `Exercises.kt`، `WellnessScreens.kt` (ماء/صيام)، `screens/DashboardScreen.kt`، `screens/ActiveWorkoutScreen.kt`، `BulkFoodEdit.kt`، `HuaweiImportScreen.kt`، `AssistantScreen` **غير موثق**، `RecipesScreen/GymWorkoutScreen/ProgressScreen` **غير موثق** المحتوى، `screens/{Diary,Goals,LogWorkout,Settings,BleDevicePicker}Screen.kt` **غير موثق** المحتوى.
 - حالة: `AppViewModel : AndroidViewModel` واحد، StateFlow للبروفايل/وجبات اليوم/الأطعمة/الأوزان/الأيام المسجلة/المحروق/مجموعة البيانات/الوجبة المعتادة/النشاط اليومي/المساعد؛ حذف وجبة مع تأكيد وundo (وجوده موثق من رسالة دمج #222 في سجل main، تفاصيله **غير موثق**).
-- ثيم: `ui/Theme.kt` + `ui/theme/{Tokens,Components,Type,Shape}.kt` (موثقة الأحجام)، خط Noto Sans Arabic مدمج (844676 بايت)، أيقونة launcher تكيفية (#224)، أرقام عربية/غربية عبر `LocalizedNumber` (تحليل أرقام محلية في الإدخال والاستيراد).
+- ثيم: `ui/Theme.kt` + `ui/theme/{Tokens,Components,Type,Shape}.kt` (موثقة الأحجام)، خط Noto Sans Arabic مدمج (844676 بايت)، أيقونة launcher تكيفية مدمجة في #224 (`83cf6a5`) بدل أيقونة Android الافتراضية، أرقام عربية/غربية عبر `LocalizedNumber` (تحليل أرقام محلية في الإدخال والاستيراد).
 
 ## 8. BLE: ميزان Hagrid والساعة
-ملفات موجودة في شجرة `ba69e9e` بأحجامها، **محتواها غير موثق** في هذه المسودة (لا نسخ مطابقة الحجم): `data/ble/HagridScaleLink.kt` (27878)، `BleScaleRepository.kt` (20625)، `BleSessionService.kt` (13510)، `HagridScaleReading.kt` (9374)، `ScaleFrames.kt` (8876)، `HagridPacket.kt` (8635)، `HrBleRepository.kt` (8503)، `HagridCrypto.kt` (7582)، `ScaleWeightIntake.kt` (4683)، `HeartRateFrames.kt` (2870)، `BleDeviceStore.kt` (2489)، واختبار `HagridWireTest.kt` (20781). أي وصف لبروتوكول Hagrid (تشفير/حزم/إطارات) هنا سيكون تخمينًا فلا يُكتب.
+ملفات موجودة في شجرة `main` بأحجامها، **محتواها غير موثق** في هذه المسودة (لا نسخ مطابقة الحجم): `data/ble/HagridScaleLink.kt` (27878)، `BleScaleRepository.kt` (20625)، `BleSessionService.kt` (13510)، `HagridScaleReading.kt` (9374)، `ScaleFrames.kt` (8876)، `HagridPacket.kt` (8635)، `HrBleRepository.kt` (8503)، `HagridCrypto.kt` (7582)، `ScaleWeightIntake.kt` (4683)، `HeartRateFrames.kt` (2870)، `BleDeviceStore.kt` (2489)، واختبار `HagridWireTest.kt` (20781). أي وصف لبروتوكول Hagrid (تشفير/حزم/إطارات) هنا سيكون تخمينًا فلا يُكتب.
 - موثق المحتوى: `domain/BleWatch.kt` — UUIDs قياسية، تحليل نبض (`HeartRateParser`) وRSC (`RscParser`)، حالات ربط، مصادر خطوات (RSC_CUMULATIVE/PROPRIETARY_CANDIDATE/IMPORT/MANUAL/UNKNOWN)، فحص مرشحي خطوات من الخصائص، تمييز UUIDs الخاصة بـHuawei، تلخيص جلسة نبض، ومطابقة اسم ساعة. و`data/ble/HuaweiWatchBleManager.kt` موثق الحجم المطابق (محتواه لم يُلخّص هنا — **غير موثق** التفاصيل).
 - استيراد Huawei (موثق): `HuaweiImport.kt` يحلل CSV وJSON وZIP إلى `HuaweiDraft` مع تحقق وتأكيد صريح قبل الحفظ (`validate/confirm`)، وأرقام محلية؛ الشاشة `HuaweiImportScreen.kt`. هذا مسار الاستيراد اليدوي، لا مزامنة حية موثقة.
 
-## 9. OCR تقرير Huawei — #217 غير مدمج على main
-الدليل من `ba69e9e`: لا ملف OCR/ML Kit في شجرة `app/src/main`، ولا اعتماد ML Kit في `app/build.gradle.kts` المطابق الحجم، وحقل `weight_entry.reportImageUri` موجود في المخطط وDTO كمرجع صورة فقط. إذن **#217 غير مدمج**؛ حالة الـPR نفسه **غير موثقة** (429). أي استخراج قيم من صورة تقرير غير موجود على main بحسب هذا الدليل.
+## 9. OCR تقرير Huawei — مدمج (#217)
+قراءة صورة تقرير Huawei Health بـML Kit مدمجة في #217؛ رأس الفرع قبل الدمج `edbef1d` وكوميت الدمج على `main` هو `dab5cb6`. المسار: اختيار صورة من المعرض، تشغيل ML Kit text recognition المدمج، تحليل النص بالبارسر لاستخراج الوزن وBMI والدهون والعضلات الهيكلية والدهون الحشوية والطرفي الهيكلي وBMR والماء ومعادن العظم والبروتين والكتلة الخالية من الدهن والنبض، ثم فتح فورم الوزن مملوءًا بالقيم ليراجعها المستخدم ويعدّلها أو يؤكدها قبل الحفظ في تخزين الوزن نفسه. لا تُحفظ قيم OCR من دون تأكيد.
+- اختبار القبول على نص التقرير يثبت القيم المرجعية، واختبار جهاز على المحاكي يستخدم صورة حقيقية تُبنى وقت CI من أسرار مقسومة ولا تدخل الريبو ولا تُرفع artifact. إثبات الصورة الحقيقية على جهاز محمد نفسه ما يزال **غير موثق** هنا؛ المدمج والمثبت هو مسار الكود والبارسر واختباراته.
+
+```mermaid
+flowchart TD
+    PICK["اختيار صورة تقرير Huawei<br/>من المعرض"] --> ML["ML Kit text recognition<br/>الموديل المدمج"]
+    ML --> TEXT["نص OCR<br/>تسميات إنجليزية وأرقام لاتينية"]
+    TEXT --> PARSE["بارسر القيم<br/>وزن / BMI / دهون / عضلات / BMR / نبض"]
+    PARSE --> FORM["فورم وزن مملوء مسبقًا"]
+    FORM --> CONFIRM{"المستخدم يؤكد<br/>أو يعدّل؟"}
+    CONFIRM -->|تأكيد| SAVE["حفظ في weight_entry<br/>نفس تخزين الإدخال اليدوي"]
+    CONFIRM -->|إلغاء| DROP["لا حفظ"]
+```
 
 ## 10. CI والتوقيع وAPK
-Workflows موجودة في `.github/workflows/` عند `ba69e9e` (الأسماء والأحجام موثقة من الشجرة، المحتوى **غير موثق**): `android.yml` (12687)، `apk-proof.yml` (17383)، `screen-tour.yml` (6942)، `release-apk.yml` (3415)، `evidence-publish.yml` (2234). مشغّلاتها وخطواتها لا تُنسب هنا.
-- التوقيع موثق من `app/build.gradle.kts`: `signingConfigs.release` يقرأ `KEYSTORE_PATH` من البيئة (ومعه كلمات السر من البيئة — أسماؤها الدقيقة **غير موثق** هنا) ويُفعَّل فقط إن وُجد المسار؛ `release` build type يستخدمه. رسالة دمج #223 على main: «sign release APK from Actions secrets (P0-1)». وجود أسرار مضبوطة فعليًا في GitHub أو APK موقّع منشور: **غير موثق**.
-- لا توجد في الشجرة ملفات keystore (فحص أسماء فقط).
+Workflows في `.github/workflows/`: `android.yml` للبناء والاختبارات، `apk-proof.yml` لإثبات APK، `screen-tour.yml` لجولة الشاشات واللقطات، و`release-apk.yml` لنشر APK الإصدار. توقيع release مدمج في #223 (`cd517a8`): `signingConfigs.release` في Gradle يقرأ مسار keystore وكلمات السر من متغيرات بيئة يجهزها workflow من GitHub Actions secrets (`KEYSTORE_BASE64` و`KEYSTORE_PASSWORD` و`KEY_ALIAS` و`KEY_PASSWORD`)، ولا يوجد keystore أو سر في الريبو. `versionCode` يأتي من `APP_VERSION_CODE` ويتزايد مع رقم تشغيل release حتى تقبل التحديثات فوق النسخة السابقة بالمفتاح نفسه.
+- الأيقونة التكيفية مدمجة في #224 والتابات الخمسة في #226، فهما جزء من APK الحالي على `main`.
+- نشر APK موقّع فعليًا وشهادته على أحدث release يحتاج تحققًا من artifact نفسه؛ لا يُستنتج من نجاح workflow وحده في هذا المستند.
 
 ```mermaid
 flowchart LR
-    PR[PR] --> A[android.yml] & B[apk-proof.yml] & C[screen-tour.yml]
-    A & B & C -.->|محتوى غير موثق| G{بوابات}
-    SEC[Actions secrets] --> R[release-apk.yml] --> APK[APK موقّع — غير موثق النشر]
+    PUSH["push / PR"] --> AND["android<br/>build + unit tests"]
+    PUSH --> TOUR["screen-tour<br/>لقطات وجولة شاشات"]
+    PUSH --> PROOF["apk-proof<br/>حجم وبصمة APK"]
+    AND --> GATE{"الكل أخضر؟"}
+    TOUR --> GATE
+    PROOF --> GATE
+    GATE -->|لا| FIX["إصلاح على نفس الفرع"]
+    GATE -->|نعم| MERGE["دمج بيد المشرف"]
+    MERGE --> REL["release-apk على main"]
+    SEC["Actions secrets<br/>keystore مقسوم التهيئة"] --> REL
+    REL --> SIGN["assembleRelease<br/>توقيع + versionCode متزايد"]
+    SIGN --> LATEST["release latest<br/>APK قابل للتحديث"]
 ```
 
 ## 11. فجوات ومخاطر معمارية (من الكود الموثق)
 1. ازدواج مخطط: مجموعتان متوازيتان (أصلية/swarm) بلا FK بينهما وDAOs مكشوفة جزئيًا لجداول swarm — مصدر التباس دائم (مثل `food` مقابل `foods`).
-2. نسخ احتياطي يغطي 5/37 جدولًا؛ استعادة على جهاز جديد تفقد الوصفات والماء والصيام والجيم والعافية.
+2. النسخ الاحتياطي schema 4 يغطي 37/37 جدولًا بعد #225؛ يبقى إثبات الاستعادة على جهاز جديد وتجربة مجلد SAF فعليًا.
 3. علاقات منطقية بلا قيود FK عدا 3 — سلامة الربط مسؤولية الكود.
 4. مخططات مصدّرة تبدأ من v3؛ هجرات 1→2 و2→3 بلا مخطط مرجعي في الريبو.
 5. `6.json` identityHash `3f827631...` — سلامته مقابل توليد Room فعلي **غير موثق** في هذه المسودة.
 
 ## 12. ما يحتاج إعادة تحقق عند رفع 429
-محتوى: `CalorieEngine, ExerciseCalories, Hagrid*, BleScaleRepository, Assistant, NetworkGate, AutoBackup*, CsvExport, FoodCatalog, ExerciseCatalog, Phase2Entities, data/entity/*, SettingsStore, UsualMeal, GymRepository, ActivityCalendar`، شاشات غير المطابقة، وملفات workflows الخمسة، وحالة PRs #217/#225 على GitHub، وتطابق محتوى النسخ مطابقة الحجم مع `ba69e9e` بفحص blob SHA.
+محتوى: `CalorieEngine, ExerciseCalories, Hagrid*, BleScaleRepository, Assistant, NetworkGate, AutoBackup*, CsvExport, FoodCatalog, ExerciseCatalog, Phase2Entities, data/entity/*, SettingsStore, UsualMeal, GymRepository, ActivityCalendar`، شاشات غير المطابقة، وملفات workflows الخمسة، وشهادة أحدث APK منشور، وتطابق محتوى النسخ مطابقة الحجم مع `main` الحالي بفحص blob SHA.
