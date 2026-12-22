@@ -1,4 +1,4 @@
-# R8 keep rules — release minify.
+# R8 keep rules — release minify (arm64-v8a only in release; debug stays multi-ABI for x86_64 emulator).
 # Room: entities/DAOs are accessed through generated code + reflection on schema.
 -keep class com.mohammad.sport.data.** { *; }
 -keep class * extends androidx.room.RoomDatabase { *; }
