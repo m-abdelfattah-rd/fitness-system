@@ -6,6 +6,9 @@ import androidx.test.core.app.ApplicationProvider
 import com.mohammad.sport.data.repo.AppRepository
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -24,6 +27,8 @@ import org.robolectric.annotation.SQLiteMode
 @Config(sdk = [34])
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class BackupSettingsTest {
+    private val json = Json { encodeDefaults = true }
+
     private lateinit var context: Context
     private lateinit var db: AppDb
     private lateinit var repository: AppRepository
@@ -57,5 +62,13 @@ class BackupSettingsTest {
         val after = settings.data.first()
         assertFalse("showArabicNames لازم يرجع من النسخة", after.showArabicNames)
         assertEquals("إزاحة السنة الهجرية لازم ترجع من النسخة", -1, after.offsetForYear(1447))
+    }
+
+    /** أي إعداد جديد في AppSettings لازم يتحمل في النسخة، وإلا البناء يفشل. */
+    @Test
+    fun everyAppSettingFieldIsCarriedByTheBackup() {
+        val settingKeys = Json.parseToJsonElement(json.encodeToString(AppSettings())).jsonObject.keys
+        val backupKeys = Json.parseToJsonElement(json.encodeToString(SettingsDto())).jsonObject.keys
+        assertEquals("أي إعداد جديد لازم يتحمل في النسخة الاحتياطية", settingKeys, backupKeys)
     }
 }
