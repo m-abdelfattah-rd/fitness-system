@@ -70,6 +70,39 @@ class WeightReportOcrTest {
     // Synthetic fixture (مش صورة محمد الحقيقية): نفس القيم بالظبط، 1100x900.
     // لما الـPNG يترفع للريبو التست ده بيقراه ويتحقق منه؛ قبلها بيعدي بـassume.
     @Test
+    fun parsesArabicHuaweiReportAcceptanceValues() {
+        val v = parseWeightReportText(
+            """
+            الوزن 141.4 كجم
+            مؤشر كتلة الجسم 46.1
+            دهون الجسم 45.1% (63.8 كجم)
+            العضلات الهيكلية 41.6 كجم
+            الدهون الحشوية 30.0
+            العضلات الطرفية 11.6 كجم/م²
+            معدل الأيض الأساسي 2047 سعرة
+            ماء الجسم 40.0%
+            معادن العظام 4.09 كجم
+            البروتين 12.0%
+            الكتلة الخالية من الدهون 77.6 كجم
+            معدل ضربات القلب 98 نبضة/دقيقة
+            """.trimIndent()
+        )
+        assertEquals(141.4, v.weightKg!!, 0.001)
+        assertEquals(46.1, v.bmi!!, 0.001)
+        assertEquals(45.1, v.bodyFatPct!!, 0.001)
+        assertEquals(63.8, v.bodyFatKg!!, 0.001)
+        assertEquals(41.6, v.skeletalMuscleKg!!, 0.001)
+        assertEquals(30.0, v.visceralFat!!, 0.001)
+        assertEquals(11.6, v.limbSkeletalKgM2!!, 0.001)
+        assertEquals(2047, v.bmrKcal)
+        assertEquals(40.0, v.waterPct!!, 0.001)
+        assertEquals(4.09, v.boneKg!!, 0.001)
+        assertEquals(12.0, v.proteinPct!!, 0.001)
+        assertEquals(77.6, v.fatFreeMassKg!!, 0.001)
+        assertEquals(98, v.heartRateBpm)
+    }
+
+    @Test
     fun syntheticFixturePngIsReadable() {
         val stream = javaClass.getResourceAsStream("/huawei-report-2026-12-04.png")
         org.junit.Assume.assumeTrue("synthetic fixture not uploaded yet", stream != null)
