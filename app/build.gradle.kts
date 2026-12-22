@@ -55,7 +55,14 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = false
+            // جهاز محمد arm64 فقط؛ استبعاد باقي ABIs في release بس (debug يفضل لكل ABIs عشان محاكي x86_64).
+            ndk { abiFilters += "arm64-v8a" }
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
             if (!System.getenv("KEYSTORE_PATH").isNullOrBlank()) {
                 signingConfig = signingConfigs.getByName("release")
             }
