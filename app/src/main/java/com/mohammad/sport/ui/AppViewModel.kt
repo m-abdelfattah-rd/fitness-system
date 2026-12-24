@@ -334,6 +334,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun exportJson(): String = repository.exportJson()
 
+    suspend fun exportCsvBundle(): Map<String, String> = repository.exportCsvBundle()
+
     suspend fun importJson(text: String) {
         repository.importJson(text)
         usualCount.value = repository.usualMealCount()
