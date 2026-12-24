@@ -1,8 +1,6 @@
 package com.mohammad.sport.ui
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -36,6 +34,7 @@ private fun resId(key: String): Int = when (key) {
 }
 
 /** Rules-based, own-data only. No network, no API key. Model optional. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AssistantScreen(snapshot: AssistantSnapshot, laptopModel: LaptopModel? = null) {
     val context = LocalContext.current
@@ -61,8 +60,13 @@ fun AssistantScreen(snapshot: AssistantSnapshot, laptopModel: LaptopModel? = nul
     )
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(R.string.assistant_title), style = MaterialTheme.typography.headlineSmall)
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(chips) { (topic, label) ->
+        // FlowRow: كل الأسئلة الجاهزة باينة وبتلف على سطر جديد، بدل ما
+        // تتخبى بره الشاشة في LazyRow من غير مؤشر تمرير.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            chips.forEach { (topic, label) ->
                 AssistChip(onClick = { ask(topic, context.getString(label)) },
                     label = { Text(stringResource(label)) })
             }

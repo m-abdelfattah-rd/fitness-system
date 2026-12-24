@@ -1,5 +1,6 @@
 package com.mohammad.sport.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
@@ -35,10 +36,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mohammad.sport.data.FoodEntity
+import com.mohammad.sport.data.MealEntryEntity
 import com.mohammad.sport.data.MealTimes
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.AutoBackup
 import com.mohammad.sport.data.ExternalBackup
+import com.mohammad.sport.domain.CalorieEngine
 import com.mohammad.sport.domain.FoodParser
 import com.mohammad.sport.domain.Nutrition
 import com.mohammad.sport.domain.parseLocalizedDecimal
@@ -62,6 +65,49 @@ import com.mohammad.sport.ui.screens.DashboardScreen
 import com.mohammad.sport.ui.screens.DiaryScreen
 import com.mohammad.sport.ui.screens.GoalsScreen
 import com.mohammad.sport.ui.screens.SettingsScreen
+
+/** مفاتيح التابات المعروفة؛ أي مفتاح محفوظ قديم/غلط يرجع لليوم، مش للنسخ الاحتياطي. */
+internal val KNOWN_TABS = setOf(
+    "today", "dashboard", "diary", "more", "goals", "food", "weight", "ble-devices",
+    "exercises", "log-workout", "gym", "recipes", "progress", "water", "fasting",
+    "assistant", "settings", "backup"
+)
+
+internal fun resolveTab(tab: String): String = if (tab in KNOWN_TABS) tab else "today"
+
+/** وجهة زر الرجوع النظامي؛ null في «اليوم» بس، فالرجوع هناك يخرج من التطبيق. */
+internal fun parentTab(tab: String): String? = when (resolveTab(tab)) {
+    "today" -> null
+    "dashboard", "diary", "goals", "assistant", "settings" -> "more"
+    "backup" -> "settings"
+    "ble-devices" -> "weight"
+    "log-workout", "gym" -> "exercises"
+    else -> "today"
+}
+
+/**
+ * مجاميع اليوم من مصدر واحد ([CalorieEngine.dayTotals]، نفس حساب dayNutrition
+ * والمساعد): وجبة الوصفة تتجمع من قيمها المخزنة وقت التسجيل حتى لو صف
+ * اللقطة اتمسح أو اتعدلت الوصفة بعدها، بدل ما تختفي من الشاشات.
+ */
+internal fun dayTotalsFor(
+    meals: List<MealEntryEntity>,
+    foods: List<FoodEntity>
+): CalorieEngine.DayTotals {
+    val byId = foods.associateBy { it.id }
+    return CalorieEngine.dayTotals(meals) { byId[it] }
+}
+
+/** سعرات سطر وجبة بنفس قاعدة المجاميع: المخزن للوصفة/المكتمل، وإلا اللقطة. */
+internal fun mealRowKcal(entry: MealEntryEntity, food: FoodEntity?): Int = when {
+    entry.sourceType == "RECIPE" -> (entry.kcal ?: 0.0).toInt()
+    entry.kcal != null && entry.proteinG != null && entry.carbsG != null && entry.fatG != null ->
+        entry.kcal!!.toInt()
+    else -> ((food?.kcal100 ?: 0.0) * entry.grams / 100.0).toInt()
+}
+
+internal fun mealRowName(entry: MealEntryEntity, food: FoodEntity?): String =
+    food?.nameAr ?: if (entry.sourceType == "RECIPE") "وصفة محفوظة" else "صنف محذوف"
 
 @Composable
 fun ProfileGate(
@@ -116,18 +162,11 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
     val macros = targetAndMacros.second
     val byId = foods.associateBy { it.id }
 
-    var consumed = 0.0
-    var protein = 0.0
-    var carbs = 0.0
-    var fat = 0.0
-    for (e in meals) {
-        val f = byId[e.nutritionFoodId ?: e.foodId] ?: continue
-        val factor = e.grams / 100.0
-        consumed += f.kcal100 * factor
-        protein += f.protein100 * factor
-        carbs += f.carbs100 * factor
-        fat += f.fat100 * factor
-    }
+    val totals = dayTotalsFor(meals, foods)
+    val consumed = totals.kcal
+    val protein = totals.proteinG
+    val carbs = totals.carbsG
+    val fat = totals.fatG
 
     // اقتراح محرك التغذية الأسبوعي: ميل الوزن من القياسات + عدد الأيام المسجلة.
     val trend = Nutrition.weightTrendKgPerWeek(weights.map { it.dateEpochDay to it.weightKg })
@@ -148,10 +187,10 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
             val f = byId[e.nutritionFoodId ?: e.foodId]
             MealRowUi(
                 id = e.id,
-                name = f?.nameAr ?: "صنف محذوف",
+                name = mealRowName(e, f),
                 grams = e.grams.toInt(),
                 mealLabel = MEAL_OPTIONS.firstOrNull { it.first == e.meal }?.second ?: e.meal,
-                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt(),
+                kcal = mealRowKcal(e, f),
                 mealKey = e.meal
             )
         },
@@ -282,17 +321,24 @@ internal fun DiaryTab(vm: AppViewModel) {
 @Composable
 private fun AppHome(vm: AppViewModel) {
     var tab by rememberSaveable { mutableStateOf("today") }
+    val resolvedTab = resolveTab(tab)
+    // الرجوع النظامي يرجع لتاب الأب قبل الخروج؛ BackHandler داخلي أعمق
+    // (تمارين/جيم) اتسجل بعده فبياخد الأولوية في شاشته.
+    val backTarget = parentTab(resolvedTab)
+    BackHandler(enabled = backTarget != null) {
+        if (backTarget != null) tab = backTarget
+    }
     Scaffold(
         bottomBar = {
             AppNavBar(
-                selectedTab = tab,
+                selectedTab = resolvedTab,
                 onSelect = { tab = it },
                 onAssistantSelected = vm::refreshAssistantSnapshot
             )
         }
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
-            when (tab) {
+            when (resolvedTab) {
                 "today" -> TodayScreen(
                     vm,
                     onRecipes = { tab = "recipes" },
@@ -355,7 +401,14 @@ private fun AppHome(vm: AppViewModel) {
                         appVersion = appVersion
                     )
                 }
-                else -> BackupScreen(vm)
+                "backup" -> BackupScreen(vm)
+                else -> TodayScreen(
+                    vm,
+                    onRecipes = { tab = "recipes" },
+                    onProgress = { tab = "progress" },
+                    onWater = { tab = "water" },
+                    onFasting = { tab = "fasting" }
+                )
             }
         }
     }
@@ -462,18 +515,11 @@ fun TodayScreen(
     val macros = targetAndMacros.second
     val byId = foods.associateBy { it.id }
 
-    var consumed = 0.0
-    var protein = 0.0
-    var carbs = 0.0
-    var fat = 0.0
-    for (e in meals) {
-        val f = byId[e.nutritionFoodId ?: e.foodId] ?: continue
-        val factor = e.grams / 100.0
-        consumed += f.kcal100 * factor
-        protein += f.protein100 * factor
-        carbs += f.carbs100 * factor
-        fat += f.fat100 * factor
-    }
+    val totals = dayTotalsFor(meals, foods)
+    val consumed = totals.kcal
+    val protein = totals.proteinG
+    val carbs = totals.carbsG
+    val fat = totals.fatG
 
     val state = TodayState(
         dateLabel = LocalDate.ofEpochDay(day).toString(),
@@ -489,10 +535,10 @@ fun TodayScreen(
             val f = byId[e.nutritionFoodId ?: e.foodId]
             MealRowUi(
                 id = e.id,
-                name = f?.nameAr ?: "صنف محذوف",
+                name = mealRowName(e, f),
                 grams = e.grams.toInt(),
                 mealLabel = MEAL_OPTIONS.firstOrNull { it.first == e.meal }?.second ?: e.meal,
-                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt(),
+                kcal = mealRowKcal(e, f),
                 mealKey = e.meal
             )
         },
