@@ -95,6 +95,8 @@ sealed interface FoodNutritionValidation {
 data class AddFoodState(
     val query: String,
     val candidates: List<CandidateUi>,
+    /** أكلات اتسجلت قريب، للإضافة السريعة بضغطة قبل أي بحث. */
+    val recent: List<CandidateUi> = emptyList(),
     val selected: SelectedFoodUi?,
     val datasetVersion: String? = null,
     val needsReview: List<String> = emptyList(),
