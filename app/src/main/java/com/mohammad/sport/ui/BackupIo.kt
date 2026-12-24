@@ -29,6 +29,14 @@ internal object BackupIo {
         exportError("تعذّر تجهيز النسخة أو حفظها")
     }
 
+    suspend fun exportText(produce: suspend () -> String, openStream: () -> OutputStream?, label: String): BackupState = try {
+        val text = produce()
+        val stream = openStream()
+        if (stream == null) exportError("فتح ملف الحفظ رجع فاضي")
+        else { stream.use { it.write(text.toByteArray(Charsets.UTF_8)) }; BackupState("اتصدّر $label.") }
+    } catch (e: CancellationException) { throw e }
+    catch (e: Exception) { exportError("تعذّر تصدير $label") }
+
     suspend fun importJson(openStream: () -> InputStream?, consumeJson: suspend (String) -> Unit): BackupState {
         val json = try {
             openStream()?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
