@@ -69,7 +69,11 @@ class CalorieEngineTest {
         assertEquals(1.0, Nutrition.activityFactor("NONE"), 0.0)
         val r = computed(profile(activity = "NONE"))
         assertEquals(r.bmrKcal, r.tdeeKcal, 0.01)
-        assertEquals(1845, r.targetKcal)
+        // Raw CUT target 1845 is below the floor max(BMR, 1500) = 2345:
+        // clamped to the floor and flagged.
+        assertEquals(2345, r.targetKcal)
+        assertTrue(r.belowFloor)
+        assertTrue(r.wasClampedToFloor)
     }
 
     @Test fun fastingDayTotalsOnlyDinner() {
