@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.room.withTransaction
 import com.mohammad.sport.data.AppDb
 import com.mohammad.sport.data.Backup
+import com.mohammad.sport.data.BackupFile
+import com.mohammad.sport.data.CsvExport
 import com.mohammad.sport.data.BarcodePendingEntity
 import com.mohammad.sport.data.FoodDatasetEntity
 import com.mohammad.sport.data.FoodDatasetUpgrade
@@ -285,8 +287,12 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
 
     suspend fun addUsualMeal(): Pair<Long, String> = usualMeals.logNow()
 
-    suspend fun exportJson(): String = db.withTransaction {
-        Backup.encode(
+    suspend fun exportJson(): String = Backup.encode(backupFile())
+
+    /** CSV sheets (meals/weights) from the same snapshot the JSON backup uses. */
+    suspend fun exportCsvBundle(): Map<String, String> = CsvExport.bundle(backupFile())
+
+    private suspend fun backupFile(): BackupFile = db.withTransaction {
             Backup.build(
                 now = System.currentTimeMillis(),
                 profile = db.profileDao().get(),
@@ -297,7 +303,6 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
                 usualMeal = usualMeals.backupItems(),
                 tables = Backup.exportTables(db.openHelper.readableDatabase)
             )
-        )
     }
 
     suspend fun importJson(text: String) {

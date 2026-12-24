@@ -692,13 +692,25 @@ fun BackupContent(
     onHuaweiImport: () -> Unit = {},
     lastAutoBackupAt: Long? = null,
     onPickWeeklyFolder: (() -> Unit)? = null,
-    weeklyFolderPicked: Boolean = false
+    weeklyFolderPicked: Boolean = false,
+    onExportMealsCsv: (() -> Unit)? = null,
+    onExportWeightsCsv: (() -> Unit)? = null
 ) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("النسخ الاحتياطي", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text("كل بياناتك على الموبايل بس. صدّر نسخة كل أسبوع واحفظها على اللابتوب أو جوجل درايف.", style = MaterialTheme.typography.bodyMedium)
         Button(onClick = onExport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("تصدير نسخة") }
         Button(onClick = onImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) { Text("استيراد نسخة") }
+        if (onExportMealsCsv != null) {
+            OutlinedButton(onClick = onExportMealsCsv, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("backup-meals-csv")) {
+                Text("تصدير الوجبات CSV")
+            }
+        }
+        if (onExportWeightsCsv != null) {
+            OutlinedButton(onClick = onExportWeightsCsv, enabled = enabled, modifier = Modifier.fillMaxWidth().testTag("backup-weights-csv")) {
+                Text("تصدير الوزن CSV")
+            }
+        }
         OutlinedButton(onClick = onHuaweiImport, enabled = enabled, modifier = Modifier.fillMaxWidth()) {
             Text("استيراد \u2066Huawei Health\u2069")
         }

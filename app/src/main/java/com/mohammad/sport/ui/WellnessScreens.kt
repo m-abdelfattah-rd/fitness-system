@@ -39,6 +39,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mohammad.sport.data.repo.FastProtocolUi
 import com.mohammad.sport.data.repo.FastSessionUi
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.domain.HijriCalendar
@@ -419,6 +420,8 @@ fun FastingScreen(vm: AppViewModel, onBack: () -> Unit) {
     var active by remember { mutableStateOf<FastSessionUi?>(null) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var selectedHours by rememberSaveable { mutableIntStateOf(16) }
+    var protocols by remember { mutableStateOf<List<FastProtocolUi>>(emptyList()) }
+    var selectedProtocolId by rememberSaveable { mutableStateOf<Long?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmRestart by remember { mutableStateOf(false) }
     var endReasonDialog by remember { mutableStateOf(false) }
@@ -445,6 +448,7 @@ fun FastingScreen(vm: AppViewModel, onBack: () -> Unit) {
     LaunchedEffect(Unit) {
         try {
             active = vm.activeFast()
+            protocols = vm.fastProtocols()
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -512,15 +516,32 @@ fun FastingScreen(vm: AppViewModel, onBack: () -> Unit) {
     ) {
         TextButton(onClick = onBack) { Text("رجوع لليوم") }
         Text("الصيام", style = MaterialTheme.typography.headlineSmall)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(14, 16, 18).forEach { hours ->
-                FilterChip(
-                    selected = selectedHours == hours,
-                    onClick = { selectedHours = hours },
-                    label = { Text("$hours:${24 - hours}") }
-                )
+        if (protocols.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                protocols.forEach { protocol ->
+                    FilterChip(
+                        selected = selectedProtocolId == protocol.id,
+                        onClick = {
+                            selectedProtocolId = protocol.id
+                            selectedHours = protocol.fastHours.toInt()
+                        },
+                        label = { Text(protocol.name) },
+                        modifier = Modifier.testTag("fast-protocol-${protocol.id}")
+                    )
+                }
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(14, 16, 18).forEach { hours ->
+                    FilterChip(
+                        selected = selectedHours == hours,
+                        onClick = { selectedHours = hours; selectedProtocolId = null },
+                        label = { Text("$hours:${24 - hours}") }
+                    )
+                }
             }
         }
+        Text(FASTING_CONTRAINDICATION_AR, fontSize = 12.sp, modifier = Modifier.testTag("fast-warning"))
         Card(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val session = active
@@ -532,7 +553,7 @@ fun FastingScreen(vm: AppViewModel, onBack: () -> Unit) {
                             scope.launch {
                                 try {
                                     val start = System.currentTimeMillis()
-                                    vm.startFast(null, start, start + selectedHours * 3_600_000L, LocalDate.now())
+                                    vm.startFast(resolveFastStart(protocols, selectedProtocolId, selectedHours).protocolId, start, start + resolveFastStart(protocols, selectedProtocolId, selectedHours).fastHours * 3_600_000L, LocalDate.now())
                                     active = vm.activeFast()
                                     error = null
                                 } catch (cancelled: CancellationException) {
@@ -607,7 +628,7 @@ fun FastingScreen(vm: AppViewModel, onBack: () -> Unit) {
                         try {
                             if (previous != null) vm.finishFast(previous.id, System.currentTimeMillis(), "none")
                             val start = System.currentTimeMillis()
-                            vm.startFast(null, start, start + selectedHours * 3_600_000L, LocalDate.now())
+                            vm.startFast(resolveFastStart(protocols, selectedProtocolId, selectedHours).protocolId, start, start + resolveFastStart(protocols, selectedProtocolId, selectedHours).fastHours * 3_600_000L, LocalDate.now())
                             active = vm.activeFast()
                             error = null
                         } catch (cancelled: CancellationException) {
@@ -810,4 +831,26 @@ private fun formatDuration(milliseconds: Long): String {
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
     return "${formatInteger(hours.toInt())} ساعة و${formatInteger(minutes.toInt())} دقيقة"
+}
+
+
+/** Neutral contraindication note shown before starting any fast; not medical advice. */
+const val FASTING_CONTRAINDICATION_AR: String =
+    "تنبيه: الصيام قد لا يناسب الحمل أو القاصرين أو من لديهم اضطراب أكل أو يستخدمون الإنسولين/أدوية خفض السكر. " +
+        "لو أي حالة من دول تنطبق عليك، راجع طبيبك قبل ما تبدأ."
+
+/** Resolved start parameters: a chosen stored protocol wins; otherwise the hour chips. */
+data class FastStartPlan(val protocolId: Long?, val fastHours: Int)
+
+fun resolveFastStart(
+    protocols: List<FastProtocolUi>,
+    selectedProtocolId: Long?,
+    selectedHours: Int
+): FastStartPlan {
+    val protocol = protocols.firstOrNull { it.id == selectedProtocolId }
+    return if (protocol != null) {
+        FastStartPlan(protocol.id, protocol.fastHours.toInt().coerceIn(1, 23))
+    } else {
+        FastStartPlan(null, selectedHours.coerceIn(1, 23))
+    }
 }
