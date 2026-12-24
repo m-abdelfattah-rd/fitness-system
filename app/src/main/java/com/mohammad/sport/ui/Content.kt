@@ -147,6 +147,13 @@ fun TodayContent(
                             ExerciseCalories.netRemainingKcal(state.targetKcal, state.consumedKcal, state.burnedKcal),
                         style = MaterialTheme.typography.bodyMedium
                     )
+                    if (state.targetBelowFloor) {
+                        Text(
+                            "الهدف المحسوب كان تحت حد الأمان، فاتظبط على " + state.targetFloorKcal + " سعرة",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.testTag("today-target-floor")
+                        )
+                    }
                     if (state.burnedKcal > 0) {
                         Text(
                             "حرق التمرين +" + state.burnedKcal + " سعرة",
