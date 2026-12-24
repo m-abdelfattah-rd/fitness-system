@@ -67,6 +67,10 @@ interface MealDao {
     @Query("SELECT * FROM meal_entry WHERE dateEpochDay = :day ORDER BY loggedAt")
     fun flowForDay(day: Long): Flow<List<MealEntryEntity>>
 
+    /** أحدث الوجبات عبر كل الأيام، عشان قسم «أكلته قريب» في إضافة الأكل. */
+    @Query("SELECT * FROM meal_entry ORDER BY loggedAt DESC LIMIT :limit")
+    fun flowRecent(limit: Int): Flow<List<MealEntryEntity>>
+
     /** الأيام اللي فيها أكل مسجل، عشان تقويم النشاط. */
     @Query("SELECT DISTINCT dateEpochDay FROM meal_entry WHERE dateEpochDay BETWEEN :start AND :end")
     suspend fun daysWithMeals(start: Long, end: Long): List<Long>
