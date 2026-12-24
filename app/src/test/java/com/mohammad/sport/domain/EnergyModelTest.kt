@@ -194,12 +194,11 @@ class EnergyModelTest {
         assertEquals(3635, computed(profile(goal = "MAINTAIN")).targetKcal)
         // Through the engine: female anchor profile (45 kg, SEDENTARY).
         val female = { goal: String -> computed(profile(sex = "FEMALE", birthYear = 1996, heightCm = 150.0, activity = "SEDENTARY", goal = goal), weightKg = 45.0) }
-        assertEquals(792, female("CUT").targetKcal) // 1291.8-500 = 791.8 -> 792.
+        assertEquals(1200, female("CUT").targetKcal) // raw 792 clamped to floor.
         assertEquals(1592, female("BULK").targetKcal) // 1291.8+300 = 1591.8 -> 1592.
         assertEquals(1292, female("MAINTAIN").targetKcal) // 1291.8 -> 1292.
-        // The CUT female target (792) sits below the floor (1200): reported,
-        // not clamped — same rule D1 proved; repeated here as the goal-table
-        // floor row.
+        // The CUT female raw target (792) sits below the floor (1200):
+        // clamped to the floor and flagged for the UI.
         assertTrue(female("CUT").belowFloor)
         assertEquals(1200, female("CUT").recommendedFloorKcal)
     }
@@ -242,21 +241,14 @@ class EnergyModelTest {
         assertEquals(305.04, r.macros.carbsG, 0.01)
     }
 
-    // ------------------------------------------------------------------
-    // TABLE G — main's tolerant Nutrition fallbacks, DOCUMENTED not adopted.
-    // Already asserted in PR #74's CalorieEngineTest.tolerantFallbacksFromMainAreKept
-    // (L158-166); repeated here as one table so the suite states the whole
-    // contract in one place. The engine validates BEFORE calling Nutrition,
-    // so dailyTargets rejects unknown activity/goal with Missing — only a
-    // direct Nutrition call (e.g. AppViewModel today) sees the fallback.
-    // Source: domain/Nutrition.kt on main (else -> 1.375; else -> tdee).
-    // ------------------------------------------------------------------
-    @Test fun mainTolerantFallbacksDocumented() {
-        assertEquals(1.375, Nutrition.activityFactor(""), 0.0)
-        assertEquals(1.375, Nutrition.activityFactor("UNKNOWN"), 0.0)
-        assertEquals(2000.0, Nutrition.baseTargetKcal(2000.0, "CUTT"), 0.0)
+    // TABLE G — no silent defaults: unknown inputs are rejected.
+    @Test fun unknownInputsRejectedNotDefaulted() {
         assertEquals(1.0, Nutrition.activityFactor("NONE"), 0.0)
         val missing = CalorieEngine.dailyTargets(profile(activity = "UNKNOWN"), 141.4, currentYear = 2026)
         assertEquals(setOf(MissingInput.ACTIVITY), (missing as TargetResult.Missing).reasons)
+        try { Nutrition.activityFactor("UNKNOWN"); throw AssertionError("expected IAE") }
+        catch (e: IllegalArgumentException) { /* expected */ }
+        try { Nutrition.baseTargetKcal(2000.0, "CUTT"); throw AssertionError("expected IAE") }
+        catch (e: IllegalArgumentException) { /* expected */ }
     }
 }
