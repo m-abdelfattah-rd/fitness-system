@@ -48,7 +48,10 @@ data class TodayState(
     /** ميل الوزن أسبوعيًا اللي الاقتراح اتحسب منه؛ null يعني مفيش قياسات كفاية. */
     val weightTrendKgPerWeek: Double? = null,
     /** عدد الأيام اللي فيها أكل مسجل — شرط المحرك إنه يبقى 10 على الأقل. */
-    val loggedDays: Int = 0
+    val loggedDays: Int = 0,
+    /** الهدف المحسوب كان تحت حد الأمان واترفع له؛ الواجهة بتقول ده بهدوء. */
+    val targetBelowFloor: Boolean = false,
+    val targetFloorKcal: Int = 0
 )
 
 data class CandidateUi(

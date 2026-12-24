@@ -69,7 +69,11 @@ class CalorieEngineTest {
         assertEquals(1.0, Nutrition.activityFactor("NONE"), 0.0)
         val r = computed(profile(activity = "NONE"))
         assertEquals(r.bmrKcal, r.tdeeKcal, 0.01)
-        assertEquals(1845, r.targetKcal)
+        // Raw CUT target 1845 is below the floor max(BMR, 1500) = 2345:
+        // clamped to the floor and flagged.
+        assertEquals(2345, r.targetKcal)
+        assertTrue(r.belowFloor)
+        assertTrue(r.wasClampedToFloor)
     }
 
     @Test fun fastingDayTotalsOnlyDinner() {
@@ -137,15 +141,34 @@ class CalorieEngineTest {
         assertEquals(7.65, after.fatG, 0.01)
     }
 
-    @Test fun safetyFloorWarnsWithoutClampingOnStandardPath() {
+    @Test fun safetyFloorClampsComputedTargetAndFlagsIt() {
+        // Small CUT profile: raw target 792 is below the 1200 floor, so the
+        // live target is raised to the floor and flagged for the UI note.
         val p = profile(sex = "FEMALE", birthYear = 1996, heightCm = 150.0, activity = "SEDENTARY", goal = "CUT")
         val r = computed(p, weightKg = 45.0)
         assertEquals(1076.5, r.bmrKcal, 0.01)
         assertEquals(1291.8, r.tdeeKcal, 0.01)
-        assertEquals(792, r.targetKcal)
+        assertEquals(1200, r.targetKcal)
         assertEquals(1200, r.recommendedFloorKcal)
         assertTrue(r.belowFloor)
-        assertFalse(r.wasClampedToFloor)
+        assertTrue(r.wasClampedToFloor)
+    }
+
+    @Test fun unknownSexOrActivityIsMissingNotSilentlyDefaulted() {
+        val badSex = CalorieEngine.dailyTargets(profile(sex = "X"), 80.0, currentYear = 2026)
+        assertEquals(setOf(CalorieEngine.MissingInput.SEX), (badSex as CalorieEngine.TargetResult.Missing).reasons)
+        val badActivity = CalorieEngine.dailyTargets(profile(activity = "UNKNOWN"), 80.0, currentYear = 2026)
+        assertEquals(setOf(CalorieEngine.MissingInput.ACTIVITY), (badActivity as CalorieEngine.TargetResult.Missing).reasons)
+        // Direct Nutrition calls reject instead of assuming female/LIGHT/MAINTAIN.
+        assertThrowsIAE { Nutrition.bmrMifflin("X", 80.0, 175.0, 30) }
+        assertThrowsIAE { Nutrition.activityFactor("UNKNOWN") }
+        assertThrowsIAE { Nutrition.baseTargetKcal(2000.0, "CUTT") }
+        assertThrowsIAE { Nutrition.macros(2000.0, 80.0, "CUTT") }
+    }
+
+    private fun assertThrowsIAE(block: () -> Unit) {
+        try { block(); throw AssertionError("expected IllegalArgumentException") }
+        catch (e: IllegalArgumentException) { /* expected */ }
     }
 
     @Test fun measuredBmrUsability() {
@@ -157,12 +180,8 @@ class CalorieEngineTest {
         assertEquals(1500, CalorieEngine.clinicalMinimumKcal("MALE"))
     }
 
-    @Test fun tolerantFallbacksFromMainAreKept() {
-        // The merge keeps main's tolerant Nutrition: the engine validates before calling it,
-        // and AppViewModel calls it directly with a stored profile main never validated.
-        assertEquals(1.375, Nutrition.activityFactor(""), 0.0)
-        assertEquals(1.375, Nutrition.activityFactor("UNKNOWN"), 0.0)
-        assertEquals(2000.0, Nutrition.baseTargetKcal(2000.0, "CUTT"), 0.0)
+    @Test fun nutritionRejectsUnknownInputsInsteadOfDefaulting() {
         assertEquals(1.0, Nutrition.activityFactor("NONE"), 0.0)
+        assertEquals(1.375, Nutrition.activityFactor("LIGHT"), 0.0)
     }
 }

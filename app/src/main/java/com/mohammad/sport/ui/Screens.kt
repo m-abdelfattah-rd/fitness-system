@@ -39,6 +39,7 @@ import com.mohammad.sport.data.MealTimes
 import com.mohammad.sport.data.WeightEntryEntity
 import com.mohammad.sport.data.AutoBackup
 import com.mohammad.sport.data.ExternalBackup
+import com.mohammad.sport.domain.CalorieEngine
 import com.mohammad.sport.domain.FoodParser
 import com.mohammad.sport.domain.Nutrition
 import com.mohammad.sport.domain.parseLocalizedDecimal
@@ -111,9 +112,9 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
 
     val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return null
     val weight = weights.firstOrNull()?.weightKg ?: return null
-    val targetAndMacros = vm.computedTarget(p, weight)
-    val target = targetAndMacros.first
-    val macros = targetAndMacros.second
+    val computed = vm.computedTarget(p, weight) as? CalorieEngine.TargetResult.Computed ?: return null
+    val target = computed.targetKcal
+    val macros = computed.macros
     val byId = foods.associateBy { it.id }
 
     var consumed = 0.0
@@ -158,7 +159,9 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
         currentWeightKg = weight,
         weeklyAdjustmentKcal = adjustment,
         weightTrendKgPerWeek = trend,
-        loggedDays = loggedDays
+        loggedDays = loggedDays,
+        targetBelowFloor = computed.belowFloor,
+        targetFloorKcal = computed.recommendedFloorKcal
     )
 }
 
@@ -457,9 +460,10 @@ fun TodayScreen(
 
     val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return
     val weight = weights.firstOrNull()?.weightKg ?: run { Text("سجّل وزنك الأول عشان نحسب هدفك بدقة"); return }
-    val targetAndMacros = vm.computedTarget(p, weight)
-    val target = targetAndMacros.first
-    val macros = targetAndMacros.second
+    val computed = vm.computedTarget(p, weight) as? CalorieEngine.TargetResult.Computed
+        ?: run { Text("بيانات البروفايل ناقصة لحساب الهدف، راجعها من الإعدادات"); return }
+    val target = computed.targetKcal
+    val macros = computed.macros
     val byId = foods.associateBy { it.id }
 
     var consumed = 0.0
@@ -501,7 +505,9 @@ fun TodayScreen(
         usualMealCount = usualCount,
         usualMealBusy = usualBusy,
         usualMealNote = usualNote,
-        usualMealOptions = MEAL_OPTIONS.filter { (key, _) -> meals.any { it.meal == key && it.dateEpochDay == day } }
+        usualMealOptions = MEAL_OPTIONS.filter { (key, _) -> meals.any { it.meal == key && it.dateEpochDay == day } },
+        targetBelowFloor = computed.belowFloor,
+        targetFloorKcal = computed.recommendedFloorKcal
     )
     TodayContent(
         state,
