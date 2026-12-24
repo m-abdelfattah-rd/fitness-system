@@ -65,6 +65,49 @@ class BackupAllTablesTest {
     }
 
     @Test
+    fun partialTableBackupIsRejectedAndExistingDataSurvives() = runBlocking {
+        db.foodDao().insertAll(
+            listOf(FoodEntity("manual:keep", "يبقى", null, 100.0, 10.0, 10.0, 5.0, source = "MANUAL"))
+        )
+        val file = Backup.decode(repository.exportJson())
+        val partial = file.copy(tables = file.tables.filterNot { it.name == "weight_entry" })
+
+        val error = runCatching { repository.importJson(Backup.encode(partial)) }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error!!.message!!.contains("missing tables"))
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error!!.message!!.contains("weight_entry"))
+        assertEquals(listOf("manual:keep"), db.foodDao().all().map { it.id })
+    }
+
+    @Test
+    fun corruptCriticalValueIsRejectedBeforeAnyDelete() = runBlocking {
+        db.weightDao().insert(WeightEntryEntity("w-keep", 20000, 86.25))
+        val file = Backup.decode(repository.exportJson())
+        val corrupt = file.copy(tables = file.tables.map { table ->
+            if (table.name != "weight_entry") table else table.copy(rows = table.rows.map { row ->
+                row.mapIndexed { i, cell ->
+                    if (table.columns[i] == "weightKg") RawCellDto("real", "-5.0") else cell
+                }
+            })
+        })
+
+        val error = runCatching { repository.importJson(Backup.encode(corrupt)) }.exceptionOrNull()
+        assertTrue(error is IllegalArgumentException)
+        assertTrue(error!!.message!!.contains("weight_entry.weightKg"))
+        assertEquals(86.25, db.weightDao().all().single().weightKg, 0.0)
+    }
+
+    @Test
+    fun rawTablesWithWrongSchemaOrAppAreRejected() = runBlocking {
+        val file = Backup.decode(repository.exportJson())
+        assertTrue(runCatching { repository.importJson(Backup.encode(file.copy(schema = 3))) }
+            .exceptionOrNull() is IllegalArgumentException)
+        assertTrue(runCatching { repository.importJson(Backup.encode(file.copy(app = "other-app"))) }
+            .exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
     fun weeklyExternalBackupIsDueAfterSevenDays() {
         val now = 100L * ExternalBackup.weekMs
         assertTrue(ExternalBackup.isDue(null, now))

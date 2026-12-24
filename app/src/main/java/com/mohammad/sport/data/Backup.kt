@@ -8,6 +8,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 @Serializable
 data class ProfileDto(
@@ -102,10 +105,15 @@ object Backup {
 
     fun decode(text: String): BackupFile = json.decodeFromString<BackupFile>(text).also {
         require(it.schema in 1..backupFormatVersion) { "Unsupported backup format" }
+        require(it.app == "sport-system") { "Backup belongs to another app: ${it.app}" }
+        require(it.tables.isEmpty() || it.schema == backupFormatVersion) {
+            "Raw-table backup must declare schema $backupFormatVersion, was ${it.schema}"
+        }
     }
 
     internal suspend fun restore(db: AppDb, text: String, usualMeals: UsualMealStore? = null) {
         val file = decode(text)
+        if (file.tables.isEmpty()) validateLegacy(file)
         val replacement = file.usualMeal.takeIf { file.schema >= 3 }
         val previous = if (replacement != null) usualMeals?.backupItems() else null
         var mayHaveWritten = false
@@ -225,10 +233,19 @@ object Backup {
     private fun restoreRawTables(db: SupportSQLiteDatabase, tables: List<RawTableDto>) {
         val current = exportTables(db).associateBy { it.name }
         require(tables.map { it.name }.distinct().size == tables.size) { "Duplicate tables in backup" }
+        // DI-01: a raw restore replaces the whole database, so it must carry
+        // exactly the expected table set. Reject partial/extra sets before DELETE.
+        val missing = current.keys - tables.map { it.name }.toSet()
+        val extra = tables.map { it.name }.toSet() - current.keys
+        require(missing.isEmpty() && extra.isEmpty()) {
+            "Incomplete backup: missing tables ${missing.sorted()}, unknown tables ${extra.sorted()}; nothing was restored"
+        }
         for (table in tables) {
-            val existing = requireNotNull(current[table.name]) { "Unknown table in backup: ${table.name}" }
+            val existing = current.getValue(table.name)
             require(existing.columns == table.columns) { "Column mismatch for ${table.name}" }
             require(table.rows.all { it.size == table.columns.size }) { "Row width mismatch for ${table.name}" }
+            table.rows.forEach { row -> row.forEach { validateCell(table.name, it) } }
+            validateCriticalRows(table)
         }
         // FTS external-content tables rebuild via sync triggers when content rows change.
         val writable = tables.filterNot { it.name.endsWith("_fts") }
@@ -241,13 +258,137 @@ object Backup {
                 db.execSQL("INSERT INTO ${quote(table.name)} ($cols) VALUES ($marks)", row.map(::cellValue).toTypedArray())
             }
         }
+        db.query("PRAGMA foreign_key_check").use { c ->
+            require(!c.moveToFirst()) { "Backup violates foreign keys (${c.getString(0)}); restore rolled back" }
+        }
+    }
+
+    /** DI-02: every cell must be well-typed before any row is touched. */
+    private fun validateCell(table: String, cell: RawCellDto) {
+        when (cell.type) {
+            "null" -> Unit
+            "int" -> require(cell.value?.toLongOrNull() != null) { "Corrupt backup: $table int cell '${cell.value}'" }
+            "real" -> require(cell.value?.toDoubleOrNull()?.isFinite() == true) {
+                "Corrupt backup: $table real cell '${cell.value}'"
+            }
+            "blob" -> require(cell.bytes.all { it in 0..255 }) { "Corrupt backup: $table blob byte outside 0..255" }
+            "text" -> require(cell.value != null) { "Corrupt backup: $table text cell without value" }
+            else -> throw IllegalArgumentException("Corrupt backup: unknown cell type '${cell.type}' in $table")
+        }
+    }
+
+    private fun numeric(table: RawTableDto, row: List<RawCellDto>, column: String): Double? {
+        val i = table.columns.indexOf(column)
+        if (i < 0) return null
+        val cell = row[i]
+        if (cell.type == "null") return null
+        require(cell.type == "int" || cell.type == "real") {
+            "Corrupt backup: ${table.name}.$column must be numeric, was ${cell.type}"
+        }
+        return cell.value!!.toDouble()
+    }
+
+    private fun range(table: RawTableDto, column: String, min: Double, max: Double, required: Boolean = true) {
+        if (column !in table.columns) return
+        for (row in table.rows) {
+            val v = numeric(table, row, column)
+            require(v != null || !required) { "Corrupt backup: ${table.name}.$column is missing" }
+            if (v != null) require(v in min..max) {
+                "Corrupt backup: ${table.name}.$column=$v outside $min..$max; nothing was restored"
+            }
+        }
+    }
+
+    private fun jsonColumn(table: RawTableDto, column: String, array: Boolean) {
+        val i = table.columns.indexOf(column)
+        if (i < 0) return
+        for (row in table.rows) {
+            val cell = row[i]
+            if (cell.type == "null") continue
+            require(cell.type == "text" && cell.value != null) { "Corrupt backup: ${table.name}.$column must be JSON text" }
+            val parsed = runCatching { json.parseToJsonElement(cell.value!!) }.getOrNull()
+            val ok = if (array) parsed is JsonArray && parsed.all { it is JsonPrimitive && it.isString }
+                else parsed is JsonObject
+            require(ok) { "Corrupt backup: ${table.name}.$column is not valid ${if (array) "string-array" else "object"} JSON" }
+        }
+    }
+
+    /** Domain sanity for the tables whose corrupt values break screens/math. */
+    private fun validateCriticalRows(table: RawTableDto) {
+        when (table.name) {
+            "profile" -> {
+                range(table, "birthYear", 1900.0, 2100.0); range(table, "heightCm", 50.0, 300.0)
+                range(table, "targetKcalOverride", 0.0, 20000.0, required = false)
+            }
+            "food" -> {
+                range(table, "kcal100", 0.0, 2000.0); range(table, "protein100", 0.0, 200.0)
+                range(table, "carbs100", 0.0, 200.0); range(table, "fat100", 0.0, 200.0)
+                range(table, "defaultPortionGrams", 0.001, 10000.0, required = false)
+                jsonColumn(table, "aliasesAr", array = true)
+            }
+            "meal_entry" -> {
+                range(table, "dateEpochDay", 0.0, 100000.0); range(table, "grams", 0.001, 10000.0)
+                range(table, "loggedAt", 0.0, 4102444800000.0)
+                listOf("quantity_g", "kcal", "protein_g", "carbs_g", "fat_g")
+                    .forEach { range(table, it, 0.0, 100000.0, required = false) }
+            }
+            "weight_entry" -> {
+                range(table, "dateEpochDay", 0.0, 100000.0); range(table, "weightKg", 10.0, 500.0)
+                listOf("bodyFatPct", "musclePct", "waterPct").forEach { range(table, it, 0.0, 100.0, required = false) }
+                range(table, "boneKg", 0.0, 50.0, required = false)
+                range(table, "bmrKcal", 0.0, 10000.0, required = false)
+            }
+            "food_dataset" -> {
+                jsonColumn(table, "sourceDigestsJson", array = false)
+                jsonColumn(table, "needsReviewIds", array = true)
+            }
+            "water_entry" -> range(table, "amount_ml", 1.0, 10000.0)
+            "water_goal" -> range(table, "goal_ml", 100.0, 10000.0)
+            "fast_protocol" -> {
+                range(table, "fast_hours", 0.0, 48.0); range(table, "eat_hours", 0.0, 48.0)
+            }
+        }
+        // Duplicate primary keys in critical tables would silently REPLACE.
+        if (table.name in setOf("profile", "food", "meal_entry", "weight_entry") && table.columns.isNotEmpty()) {
+            val ids = table.rows.map { it.first().value }
+            require(ids.none { it.isNullOrBlank() } && ids.distinct().size == ids.size) {
+                "Corrupt backup: duplicate or blank id in ${table.name}"
+            }
+        }
+    }
+
+    /** Legacy DTO path gets the same sanity gate before merging anything. */
+    private fun validateLegacy(file: BackupFile) {
+        fun finite(v: Double, what: String, min: Double, max: Double) =
+            require(v.isFinite() && v in min..max) { "Corrupt backup: $what=$v outside $min..$max; nothing was restored" }
+        file.profile?.let {
+            require(it.birthYear in 1900..2100) { "Corrupt backup: profile birthYear ${it.birthYear}" }
+            finite(it.heightCm, "profile heightCm", 50.0, 300.0)
+        }
+        require(file.meals.map { it.id }.distinct().size == file.meals.size) { "Duplicate meals in backup" }
+        require(file.weights.map { it.id }.distinct().size == file.weights.size) { "Duplicate weights in backup" }
+        file.foods.forEach {
+            finite(it.kcal100, "food kcal100", 0.0, 2000.0); finite(it.protein100, "food protein100", 0.0, 200.0)
+            finite(it.carbs100, "food carbs100", 0.0, 200.0); finite(it.fat100, "food fat100", 0.0, 200.0)
+        }
+        file.meals.forEach {
+            require(it.dateEpochDay in 0..100000) { "Corrupt backup: meal date ${it.dateEpochDay}" }
+            finite(it.grams, "meal grams", 0.001, 10000.0)
+        }
+        file.weights.forEach {
+            require(it.dateEpochDay in 0..100000) { "Corrupt backup: weight date ${it.dateEpochDay}" }
+            finite(it.weightKg, "weightKg", 10.0, 500.0)
+        }
     }
 
     private fun cellValue(cell: RawCellDto): Any? = when (cell.type) {
         "null" -> null
-        "int" -> cell.value!!.toLong()
-        "real" -> cell.value!!.toDouble()
-        "blob" -> ByteArray(cell.bytes.size) { cell.bytes[it].toByte() }
+        "int" -> requireNotNull(cell.value) { "Corrupt backup: int cell without value" }.toLong()
+        "real" -> requireNotNull(cell.value) { "Corrupt backup: real cell without value" }.toDouble()
+        "blob" -> ByteArray(cell.bytes.size) {
+            require(cell.bytes[it] in 0..255) { "Corrupt backup: blob byte outside 0..255" }
+            cell.bytes[it].toByte()
+        }
         "text" -> cell.value
         else -> error("Unknown backup cell type: ${cell.type}")
     }
