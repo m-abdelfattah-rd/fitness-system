@@ -104,6 +104,7 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
     val profileLoad by vm.profileLoad.collectAsStateWithLifecycle()
     val meals by vm.meals.collectAsStateWithLifecycle()
     val foods by vm.foods.collectAsStateWithLifecycle()
+    val recentMeals by vm.recentMeals.collectAsStateWithLifecycle()
     val weights by vm.weights.collectAsStateWithLifecycle()
     val day by vm.todayEpochDay.collectAsStateWithLifecycle()
     val burned by vm.burnedTodayKcal.collectAsStateWithLifecycle()
@@ -524,6 +525,7 @@ fun AddFoodScreen(vm: AppViewModel) {
     val foodNames = remember(foods) { foods.associate { it.id to it.nameAr } }
     AddFoodForm(
         foods = foods,
+        recentMeals = recentMeals,
         onSaveFood = vm::addMeal,
         datasetVersion = dataset?.version,
         needsReview = dataset?.needsReviewIds.orEmpty().map { foodNames[it] ?: it },
@@ -538,6 +540,7 @@ fun AddFoodScreen(vm: AppViewModel) {
 @Composable
 fun AddFoodForm(
     foods: List<FoodEntity>,
+    recentMeals: List<com.mohammad.sport.data.MealEntryEntity> = emptyList(),
     datasetVersion: String? = null,
     needsReview: List<String> = emptyList(),
     datasetError: String? = null,
@@ -563,6 +566,9 @@ fun AddFoodForm(
     val sel = foods.firstOrNull { it.id == selectedFoodId }
     val state = AddFoodState(
         query = query,
+        recent = remember(recentMeals, foods, showArabicNames) {
+            recentFoods(recentMeals, foods, showArabicNames)
+        },
         candidates = candidates.map {
             CandidateUi(it.food.id, foodDisplayName(it.food, showArabicNames), it.food.kcal100.toInt(),
                 it.grams?.toInt(), it.food.sourceLabel, it.food.kcal100, it.grams)

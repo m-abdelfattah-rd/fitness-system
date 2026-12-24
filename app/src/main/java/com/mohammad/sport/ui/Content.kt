@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -322,6 +324,7 @@ private fun foodValueLabel(kind: String): String = when (kind) {
     else -> "قيمة مرجعية"
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddFoodContent(
     state: AddFoodState,
@@ -386,6 +389,22 @@ fun AddFoodContent(
                     onCreateManual(input)
                 }
             )
+        }
+        if (selected == null && state.query.isBlank() && state.recent.isNotEmpty() && !creatingManual) {
+            Text("أكلته قريب", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().testTag("food-recent")
+            ) {
+                state.recent.forEach { r ->
+                    AssistChip(
+                        onClick = { focusManager.clearFocus(); onPick(r) },
+                        label = { Text(r.name + " · " + foodNumber(r.exactGrams ?: 0.0) + " جم") },
+                        modifier = Modifier.testTag("food-recent-${r.id}")
+                    )
+                }
+            }
         }
         if (selected == null) {
             LazyColumn(
