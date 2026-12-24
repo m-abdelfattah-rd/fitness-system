@@ -29,7 +29,7 @@ import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
 import com.mohammad.sport.domain.AssistantSnapshot
 import com.mohammad.sport.domain.ExerciseCalories
-import com.mohammad.sport.domain.Macros
+import com.mohammad.sport.domain.CalorieEngine
 import com.mohammad.sport.domain.WaterGoal
 import com.mohammad.sport.domain.MappedFood
 import com.mohammad.sport.domain.Nutrition
@@ -255,13 +255,13 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun latestWeightKg(): Double? = weights.value.firstOrNull()?.weightKg
 
-    fun computedTarget(p: ProfileEntity, weightKg: Double): Pair<Int, Macros> {
-        val age = (Year.now().value - p.birthYear).coerceIn(12, 90)
-        val bmr = Nutrition.bmrMifflin(p.sex, weightKg, p.heightCm, age)
-        val tdee = Nutrition.tdee(bmr, p.activity)
-        val target = p.targetKcalOverride?.toDouble() ?: Nutrition.baseTargetKcal(tdee, p.goal)
-        return target.toInt() to Nutrition.macros(target, weightKg, p.goal)
-    }
+    /**
+     * Live target always goes through the engine: safety floor enforced on
+     * the computed path, missing/invalid profile inputs return
+     * [CalorieEngine.TargetResult.Missing] instead of silent defaults.
+     */
+    fun computedTarget(p: ProfileEntity, weightKg: Double): CalorieEngine.TargetResult =
+        CalorieEngine.dailyTargets(p, weightKg, currentYear = Year.now().value)
 
     fun consumedToday(): Double {
         val byId = foods.value.associateBy { it.id }
@@ -307,7 +307,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         val profile = (profileLoad.value as? ProfileLoadState.Loaded)?.profile
         val latestWeight = latestWeightKg()
         val target = if (profile != null && latestWeight != null)
-            runCatching { computedTarget(profile, latestWeight) }.getOrNull() else null
+            computedTarget(profile, latestWeight) as? CalorieEngine.TargetResult.Computed else null
         val water = repository.waterEntries(todayDate).first()
         val savedGoal = repository.waterGoal(todayDate)?.goalMl
         // No workout-history accessor exists on main's AppRepository yet, so
@@ -317,11 +317,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return AssistantSnapshot(
             consumedKcal = if (hasMeals) consumed.toInt() else null,
             burnedKcal = burned,
-            targetKcal = target?.first,
+            targetKcal = target?.targetKcal,
             proteinG = if (hasMeals) protein.toInt() else null,
             carbsG = if (hasMeals) carbs.toInt() else null,
             fatG = if (hasMeals) fat.toInt() else null,
-            targetProteinG = target?.second?.proteinG?.toInt(),
+            targetProteinG = target?.macros?.proteinG?.toInt(),
             waterMl = if (water.isEmpty()) null else water.sumOf { it.amountMl },
             waterGoalMl = WaterGoal.resolveGoalMl(savedGoal, latestWeight),
             weightHistoryKg = weights.value.sortedBy { it.dateEpochDay }.map { it.weightKg },
