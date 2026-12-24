@@ -82,6 +82,8 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
 
     fun mealsForDay(day: Long): Flow<List<MealEntryEntity>> = db.mealDao().flowForDay(day)
 
+    fun recentMeals(limit: Int = 60): Flow<List<MealEntryEntity>> = db.mealDao().flowRecent(limit)
+
     /** عدد الأيام اللي فيها أكل مسجل، بيتحرك لوحده لما يتسجل أو يتمسح أكل. */
     fun loggedDays(): Flow<Int> = db.mealDao().flowLoggedDays()
 
