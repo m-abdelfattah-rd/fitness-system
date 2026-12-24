@@ -2,6 +2,7 @@ package com.mohammad.sport.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -402,7 +403,7 @@ fun AddFoodContent(
                     }
                 }
                 items(state.candidates) { c ->
-                    Card(Modifier.fillMaxWidth().testTag("food-candidate-${c.id}").clickable {
+                    Card(Modifier.fillMaxWidth().testTag("food-candidate-${c.id}").clickable(role = Role.Button) {
                         focusManager.clearFocus()
                         onPick(c)
                     }) {
