@@ -94,6 +94,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         .flatMapLatest { repository.mealsForDay(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    /** أحدث وجبات عبر الأيام لقسم «أكلته قريب»؛ الاشتقاق النقي في recentFoods. */
+    val recentMeals: StateFlow<List<MealEntryEntity>> =
+        repository.recentMeals().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val foods: StateFlow<List<FoodEntity>> =
         repository.foods.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
