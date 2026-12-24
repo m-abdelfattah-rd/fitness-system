@@ -128,7 +128,7 @@ class MealEditTest {
         val today = LocalDate.now().toEpochDay()
         runBlocking {
             db.profileDao().upsert(
-                ProfileEntity(1, "MALE", 2003, 175.0, "LIGHT", "LOSE", targetKcalOverride = 1950)
+                ProfileEntity(1, "MALE", 2003, 175.0, "LIGHT", "CUT", targetKcalOverride = 1950)
             )
             db.weightDao().insert(WeightEntryEntity("diary-tab-weight", today, 92.4))
             db.foodDao().insertAll(
