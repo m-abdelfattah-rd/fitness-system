@@ -1,6 +1,7 @@
 package com.mohammad.sport.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -93,7 +94,7 @@ fun BulkFoodEditContent(
                 items(filtered, key = { it.id }) { food ->
                     val picked = food.id in selectedIds
                     Card(
-                        Modifier.fillMaxWidth().testTag("bulk-pick-${food.id}").clickable {
+                        Modifier.fillMaxWidth().testTag("bulk-pick-${food.id}").clickable(role = Role.Button) {
                             selectedIds = if (picked) selectedIds - food.id else selectedIds + food.id
                         }
                     ) {

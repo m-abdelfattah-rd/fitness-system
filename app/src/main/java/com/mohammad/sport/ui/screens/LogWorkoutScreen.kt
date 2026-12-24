@@ -1,6 +1,7 @@
 package com.mohammad.sport.ui.screens
 
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -142,7 +143,7 @@ fun LogWorkoutScreen(vm: AppViewModel, onDone: () -> Unit) {
                     items(exercises, key = { it.asset.id }) { exercise ->
                         Card(
                             Modifier.fillMaxWidth().testTag("log-workout-exercise-${exercise.asset.id}")
-                                .clickable { selectedId = exercise.asset.id }
+                                .clickable(role = Role.Button) { selectedId = exercise.asset.id }
                         ) {
                             Column(Modifier.padding(12.dp)) {
                                 Text(exercise.asset.name.ar, style = MaterialTheme.typography.titleSmall)

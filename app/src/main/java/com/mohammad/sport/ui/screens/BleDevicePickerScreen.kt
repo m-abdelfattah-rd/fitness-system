@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -257,7 +258,7 @@ fun BleDevicePickerScreen(onDone: () -> Unit = {}) {
 @Composable
 private fun DeviceRow(title: String, subtitle: String, selected: Boolean, tag: String, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).testTag(tag),
+        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).testTag(tag),
         colors = CardDefaults.cardColors(),
     ) {
         Column(Modifier.padding(10.dp)) {

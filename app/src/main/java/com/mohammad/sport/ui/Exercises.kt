@@ -9,6 +9,7 @@ import android.widget.VideoView
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -148,7 +149,7 @@ internal fun ExerciseLibraryContent(
                 item(key = "category-$key") { Text(label, style = MaterialTheme.typography.titleMedium) }
                 items(catalog.exercises.filter { it.asset.category == key }, key = { it.asset.id }) { exercise ->
                     Card(Modifier.fillMaxWidth().testTag("exercise-${exercise.asset.id}")
-                        .clickable { selectedId = exercise.asset.id }) {
+                        .clickable(role = Role.Button) { selectedId = exercise.asset.id }) {
                         Column(Modifier.padding(12.dp)) {
                             Text(exercise.asset.name.ar, style = MaterialTheme.typography.titleSmall)
                             Text(exercise.asset.muscles.ar, style = MaterialTheme.typography.bodySmall)

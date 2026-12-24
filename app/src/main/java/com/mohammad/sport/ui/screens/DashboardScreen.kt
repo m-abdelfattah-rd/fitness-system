@@ -3,6 +3,7 @@ package com.mohammad.sport.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -27,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.mohammad.sport.ui.TodayState
@@ -140,7 +143,9 @@ private fun CalorieRing(consumed: Int, target: Int, burned: Int = 0) {
     val remaining = max(0, target - consumed + burned)
     val track = MaterialTheme.colorScheme.surfaceVariant
     val accent = MaterialTheme.colorScheme.primary
-    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()) {
+    val pct = (fraction * 100).toInt()
+    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxWidth()
+        .semantics { contentDescription = "سعرات اليوم: $consumed من $target سعرة، $pct٪ من الهدف، فاضل $remaining" }) {
         Canvas(modifier = Modifier.size(180.dp).testTag("dashboard-calorie-ring")) {
             val stroke = 18.dp.toPx()
             drawArc(
@@ -189,7 +194,8 @@ private fun MacroCard(
 ) {
     val fraction = if (targetG <= 0) 0f else min(1f, valueG.toFloat() / targetG.toFloat())
     Card(
-        modifier = modifier.testTag(testTag),
+        modifier = modifier.testTag(testTag)
+            .semantics { contentDescription = "$label: $valueG جم من الهدف $targetG جم، ${(fraction * 100).toInt()}٪" },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(10.dp)) {
@@ -250,7 +256,7 @@ private fun ActionPill(text: String, onClick: () -> Unit, modifier: Modifier = M
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.primaryContainer)
-            .clickable(onClick = onClick)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(12.dp),
         contentAlignment = Alignment.Center
     ) {
