@@ -29,6 +29,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -133,6 +135,7 @@ fun SportProgressBar(
     val clamped = fraction.coerceIn(0f, 1f)
     Box(
         modifier
+            .semantics { contentDescription = "${(clamped * 100).toInt()}٪" }
             .fillMaxWidth()
             .height(barHeight)
             .clip(RoundedCornerShape(3.dp))
@@ -163,7 +166,8 @@ fun SportRing(
     content: @Composable () -> Unit = {}
 ) {
     val clamped = min(max(progress, 0f), 1f)
-    Box(contentAlignment = Alignment.Center, modifier = modifier) {
+    Box(contentAlignment = Alignment.Center, modifier = modifier
+        .semantics { contentDescription = "${(clamped * 100).toInt()}٪ من الهدف" }) {
         Canvas(modifier = Modifier.size(size)) {
             val stroke = strokeWidth.toPx()
             drawArc(
