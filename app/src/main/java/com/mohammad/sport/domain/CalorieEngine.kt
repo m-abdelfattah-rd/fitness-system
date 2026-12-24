@@ -10,10 +10,9 @@ import kotlin.math.roundToInt
  * BMR is Mifflin-St Jeor, the SparkyFitness default; activity multipliers are
  * SparkyFitness ACTIVITY_MULTIPLIERS (none 1.0, sedentary 1.2, light 1.375,
  * moderate 1.55, heavy 1.725, extra 1.9); the safety floor is max(RMR, 1200
- * kcal female / 1500 kcal male). On this standard path the floor is reported,
- * not enforced: a target below it sets [TargetResult.Computed.belowFloor] and
- * an explicit override is never auto-clamped (SparkyFitness clamps under
- * adaptive/weekly and warns under manual). Day totals sum the values stored
+ * kcal female / 1500 kcal male). A computed target below the floor is raised
+ * to it ([TargetResult.Computed.wasClampedToFloor] + belowFloor flag surfaced
+ * in UI); an explicit user override is never auto-clamped, only flagged. Day totals sum the values stored
  * at logging time: a meal entry's own stored columns when present, else its
  * nutrition snapshot (FoodDatasetUpgrade.snapshot), never the live food row.
  * Editing a food therefore never changes a past day's totals. Kept from the
@@ -89,14 +88,17 @@ object CalorieEngine {
         val bmr = Nutrition.bmrMifflin(profile.sex, weightKg, profile.heightCm, age)
         val rmr = if (usableMeasuredBmr(measuredBmrKcal, bmr)) measuredBmrKcal!!.toDouble() else bmr
         val tdee = Nutrition.tdee(bmr, profile.activity)
-        var target = profile.targetKcalOverride?.toDouble() ?: Nutrition.baseTargetKcal(tdee, profile.goal)
+        val override = profile.targetKcalOverride?.toDouble()
+        var target = override ?: Nutrition.baseTargetKcal(tdee, profile.goal)
         val floor = maxOf(rmr, clinicalMinimumKcal(profile.sex).toDouble()).roundToInt()
         val belowFloor = target < floor
-        // A non-positive target is never returned: it is raised to the
-        // recommended floor instead. An explicit override is manual and is
-        // reported against the floor, never auto-clamped.
+        // Safety floor is enforced on the computed path: a CUT target under
+        // max(RMR, clinical minimum) is raised to the floor and flagged, so
+        // the UI can say so instead of silently prescribing it. An explicit
+        // override is the user's manual choice: flagged, never auto-clamped
+        // (except a non-positive value, which is never a real target).
         var clamped = false
-        if (target <= 0.0) {
+        if (target < floor && (override == null || target <= 0.0)) {
             target = floor.toDouble()
             clamped = true
         }
