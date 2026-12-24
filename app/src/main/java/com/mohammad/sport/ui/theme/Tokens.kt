@@ -91,7 +91,7 @@ object SparkyColor {
 /** خريطة Material 3 الداكنة — كل شاشة بتورث منها تلقائيًا. */
 val SportDarkScheme = darkColorScheme(
     primary = SparkyColor.Accent,
-    onPrimary = Color(0xFFFFFFFF),        // لابل الزر الأساسي أبيض (DESIGN.md:295)
+    onPrimary = SparkyColor.OnAccent,    // تباين 4.66:1 على Accent (الأبيض 3.91:1 تحت AA)
     primaryContainer = SparkyColor.BgInfo,
     onPrimaryContainer = SparkyColor.TextInfo,
     secondary = SparkyColor.AccentMuted,
@@ -129,7 +129,7 @@ val SportDarkScheme = darkColorScheme(
 /** خريطة Material 3 الفاتحة — نفس الرموز، مش مفعّلة افتراضيًا. */
 val SportLightScheme = lightColorScheme(
     primary = SparkyColor.LightAccent,
-    onPrimary = Color(0xFFFFFFFF),
+    onPrimary = SparkyColor.OnAccent, // 5.33:1 على LightAccent (الأبيض 3.41:1)
     secondary = SparkyColor.LightAccent,
     onSecondary = Color(0xFFFFFFFF),
     secondaryContainer = Color(0xFFDCE9FF),
@@ -208,7 +208,7 @@ val SportDarkExtended = SportExtendedColors(
     divider = SparkyColor.BorderSubtle,
     chartTrack = SparkyColor.ProgressTrack,
     pillBackground = SparkyColor.Accent,
-    pillText = Color(0xFFFFFFFF),
+    pillText = SparkyColor.OnAccent, // نفس إصلاح تباين الزر الأساسي
     videoSurface = SparkyColor.Canvas,
     onVideoSurface = SparkyColor.TextPrimary
 )
@@ -230,7 +230,7 @@ val SportLightExtended = SportDarkExtended.copy(
     divider = Color(0xFFEFF1F6),
     chartTrack = Color(0xFFE5E9F1),
     pillBackground = SparkyColor.LightAccent,
-    pillText = Color(0xFFFFFFFF),
+    pillText = SparkyColor.OnAccent, // نفس إصلاح تباين الزر الأساسي
     videoSurface = Color(0xFFF2F4F7),
     onVideoSurface = Color(0xFF0F1729)
 )
