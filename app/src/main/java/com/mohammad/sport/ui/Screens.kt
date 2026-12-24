@@ -836,6 +836,17 @@ fun BackupScreen(vm: AppViewModel) {
             }
         }
     }
+    var csvSheet by remember { mutableStateOf("meals.csv") }
+    val csvExporter = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/csv")) { uri ->
+        if (uri == null) pending = false else scope.launch {
+            try {
+                state = withContext(Dispatchers.IO) {
+                    BackupIo.exportText({ vm.exportCsvBundle()[csvSheet].orEmpty() },
+                        { ctx.contentResolver.openOutputStream(uri) }, csvSheet)
+                }
+            } finally { pending = false }
+        }
+    }
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) {
             pending = false
@@ -876,7 +887,9 @@ fun BackupScreen(vm: AppViewModel) {
         onHuaweiImport = { showHuawei = true },
         lastAutoBackupAt = AutoBackup.lastRun(LocalContext.current),
         onPickWeeklyFolder = { folderPicker.launch(null) },
-        weeklyFolderPicked = weeklyFolderPicked
+        weeklyFolderPicked = weeklyFolderPicked,
+        onExportMealsCsv = { state = BackupState(); pending = true; csvSheet = "meals.csv"; csvExporter.launch("meals.csv") },
+        onExportWeightsCsv = { state = BackupState(); pending = true; csvSheet = "weights.csv"; csvExporter.launch("weights.csv") }
     )
 }
 // theme shell build against main db5287a
