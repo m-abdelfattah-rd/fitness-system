@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- اسم الويدجت اللي بيظهر في قائمة الويدجتات على الشاشة الرئيسية. -->
+    <string name="widget_today_label">كارت اليوم</string>
+</resources>
