@@ -33,6 +33,7 @@ import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
 import com.mohammad.sport.domain.AssistantSnapshot
 import com.mohammad.sport.domain.ExerciseCalories
+import androidx.glance.appwidget.updateAll
 import com.mohammad.sport.widget.TodayWidget
 import com.mohammad.sport.domain.Macros
 import com.mohammad.sport.domain.WaterGoal
