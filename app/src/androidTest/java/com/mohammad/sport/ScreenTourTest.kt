@@ -3,7 +3,6 @@ package com.mohammad.sport
 import android.graphics.Bitmap
 import android.os.Build
 import android.util.Log
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -105,6 +104,13 @@ class ScreenTourTest {
             composeRule.onAllNodes(hasSetTextAction())[0].performTextInput("80")
             composeRule.onNodeWithText("تأكيد وحفظ").performScrollTo().performClick()
             composeRule.waitUntil(20_000) { weightRows() > 0 }
+            // الكيبورد بيفضل مفتوح بعد الحفظ ويغطي الأزرار اللي تحت، والصورة كانت
+            // بتطلع نصها كيبورد. بنقفله (BACK بيقفل الكيبورد الأول) وبنزوّح لصف
+            // الأزرار عشان الصورة تورّي شاشة الوزن كاملة — ده إثبات #263.
+            instrumentation.uiAutomation.executeShellCommand("input keyevent 4").close()
+            settle()
+            runCatching { composeRule.onNodeWithTag("open-ble-devices").performScrollTo() }
+            composeRule.waitForIdle()
             shot("weight")
         }
 
@@ -117,14 +123,19 @@ class ScreenTourTest {
             // والضغط بالإحداثيات بيروح في الفراغ. بنجرب اللمس الأول (زي المستخدم)،
             // ولو الشاشة ما فتحتش بنستدعي onClick نفسه ونسجّل الخلل في التقرير
             // بدل ما نخبّيه — الشاشة موجودة وموصولة، بس الزرار نفسه مش مستوصَل.
-            val touched = runCatching {
-                composeRule.onNodeWithTag("open-ble-devices").performClick()
-                awaited("ble-scan-button", 6_000)
-            }.getOrDefault(false)
+            // الزرار ده رابع زرار في Row مش بيلف: على نافذة 900x1700 مركزه بيطلع
+            // على الحرف أو بره، فالضغط في النص بيضيع. بنجرب النص زي المستخدم، وبعده
+            // نقط جوّه الجزء الظاهر منه — كله لمس حقيقي، مفيش نداء مباشر للـonClick.
+            var touched = false
+            for (fraction in listOf(0.5f, 0.8f, 0.2f, 0.65f, 0.35f)) {
+                runCatching {
+                    composeRule.onNodeWithTag("open-ble-devices")
+                        .performTouchInput { click(percentOffset(fraction, 0.5f)) }
+                }
+                if (awaited("ble-scan-button", 5_000)) { touched = true; break }
+            }
             if (!touched) {
-                results["ble_device_picker_entry"] = "NOTE - the button is the fourth in an unwrapped Row on the weight screen, so its centre falls outside a 900x1700 window and a real tap misses it; the tour invoked the button onClick to reach the screen. Layout bug, fix separately."
-                composeRule.onNodeWithTag("open-ble-devices")
-                    .performSemanticsAction(SemanticsActions.OnClick)
+                results["ble_device_picker_entry"] = "NOTE - no tap inside the button opened the picker; the button is the fourth in an unwrapped Row in WeightContent and may fall outside the window."
             }
             awaitTag("ble-scan-button", 40_000)
             composeRule.onNodeWithText("الميزان والساعة").assertIsDisplayed()
