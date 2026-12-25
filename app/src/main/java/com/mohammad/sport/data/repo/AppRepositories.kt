@@ -405,6 +405,15 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
     suspend fun finishWorkout(sessionId: String, endedAt: Long) =
         gymRepository.finish(sessionId, endedAt)
 
+    // برنامج الأسبوع: تمارين كل يوم بترتيبها، والتمرينة بتتولّد منه.
+    suspend fun workoutProgramDay(weekday: Int): ProgramDayUi = gymRepository.programDay(weekday)
+
+    suspend fun saveWorkoutProgramDay(weekday: Int, exercises: List<String>): ProgramDayUi =
+        gymRepository.saveProgramDay(weekday, exercises)
+
+    suspend fun startWorkoutFromProgram(weekday: Int, startedAt: Long): String =
+        gymRepository.startFromProgram(weekday, startedAt)
+
     /** قراية اليوم من جدول القرايات (خطوات، نبض راحة، نوم). */
     fun dailyWellness(date: LocalDate): Flow<DailyWellnessEntity?> =
         dailyWellnessRepository.forDate(date)
