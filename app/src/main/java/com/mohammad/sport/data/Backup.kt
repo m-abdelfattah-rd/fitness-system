@@ -78,11 +78,12 @@ data class BackupFile(
     /** Schema 4: every Room table, raw. FTS virtual tables are exported too and
      * rebuilt by their sync triggers on restore, so their shadow tables are skipped. */
     val tables: List<RawTableDto> = emptyList(),
-    /** Schema 4: إعدادات المستخدم من DataStore (اختياري). ملف من غيرها بيسيب الإعدادات على قيمها الافتراضية. */
+    /** Schema 4: إعدادات المستخدم من DataStore (اختياري). ملف من غيرها بيسيب الإعدادات الحالية زي ما هي. */
     val settings: SettingsDto? = null
 )
 
-/** إعدادات المستخدم زي ما هي في DataStore، عشان النسخة ترجّعها مش ترجّع الجداول بس. */
+/** إعدادات المستخدم زي ما هي في DataStore، عشان النسخة ترجّعها مش ترجّع الجداول بس.
+ *  ملف من غير الحقل ده بيسيب الإعدادات الحالية زي ما هي، مش بيرجّعها لقيمها الافتراضية. */
 @Serializable
 data class SettingsDto(
     val showArabicNames: Boolean = true,
@@ -123,6 +124,15 @@ object Backup {
         settings: SettingsStore? = null
     ) {
         val file = decode(text)
+        // الإعدادات بتتحقق قبل أي كتابة: ملف بإزاحة هجرية غلط بيترفض كله، بدل ما يتكتب
+        // في DataStore وبعدها كل قراءة ترمي CorruptionException من AppSettingsSerializer.
+        val incomingSettings = file.settings?.let {
+            AppSettings(showArabicNames = it.showArabicNames, hijriYearOffsets = it.hijriYearOffsets)
+        }
+        require(incomingSettings == null || incomingSettings.hasValidHijriOffsets()) {
+            "Backup carries an invalid Hijri offset"
+        }
+        val previousSettings = if (incomingSettings != null) settings?.snapshot() else null
         val replacement = file.usualMeal.takeIf { file.schema >= 3 }
         val previous = if (replacement != null) usualMeals?.backupItems() else null
         var mayHaveWritten = false
@@ -171,13 +181,17 @@ object Backup {
             }
             throw e
         }
-        file.settings?.let { dto ->
-            settings?.replaceWith(
-                AppSettings(
-                    showArabicNames = dto.showArabicNames,
-                    hijriYearOffsets = dto.hijriYearOffsets
-                )
-            )
+        if (incomingSettings != null && settings != null && previousSettings != null) {
+            // الجداول بتتكتب في transaction، والإعدادات ليها نفس الضمان: لو الكتابة فشلت
+            // الإعدادات القديمة ترجع زي ما كانت بدل ما تسيب نص استعادة.
+            try {
+                settings.replaceWith(incomingSettings)
+            } catch (e: Exception) {
+                withContext(NonCancellable) {
+                    try { settings.replaceWith(previousSettings) } catch (rollback: Exception) { e.addSuppressed(rollback) }
+                }
+                throw e
+            }
         }
     }
 
