@@ -83,8 +83,23 @@ jobs:
 
       - name: Unit tests + Compose screenshots (Roborazzi)
         run: |
-          gradle :app:testDebugUnitTest --no-daemon --stacktrace
-          gradle :app:testDebugUnitTest --offline --rerun-tasks --no-daemon --stacktrace
+          set -o pipefail
+          gradle :app:testDebugUnitTest --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/unit-tests.log"
+          gradle :app:testDebugUnitTest --offline --rerun-tasks --no-daemon --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/unit-tests.log"
+
+      # لما البناء يقع قبل ما يطلّع أي نتيجة تست، الرن بيقول "مفيش نتائج" وبس،
+      # والسبب (خطأ كومبايل أو ربط موارد) بيفضل في اللوج اللي مش بيتقري من برّه.
+      # الخطوة دي بتحط آخر اللوج في ملخص الرن عشان السبب يبان من غير تنزيل لوجات.
+      - name: Failure excerpt in the job summary
+        if: failure()
+        run: |
+          {
+            echo "### Build failure excerpt"
+            echo ""
+            echo '```'
+            tail -n 150 "$RUNNER_TEMP/unit-tests.log" 2>/dev/null || echo "no log captured"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Assemble debug APK
         run: gradle :app:assembleDebug --no-daemon --stacktrace
