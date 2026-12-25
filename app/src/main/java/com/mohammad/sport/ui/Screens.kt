@@ -111,53 +111,14 @@ private fun rememberTodayState(vm: AppViewModel): TodayState? {
 
     val p = (profileLoad as? ProfileLoadState.Loaded)?.profile ?: return null
     val weight = weights.firstOrNull()?.weightKg ?: return null
-    val targetAndMacros = vm.computedTarget(p, weight)
-    val target = targetAndMacros.first
-    val macros = targetAndMacros.second
-    val byId = foods.associateBy { it.id }
-
-    var consumed = 0.0
-    var protein = 0.0
-    var carbs = 0.0
-    var fat = 0.0
-    for (e in meals) {
-        val f = byId[e.nutritionFoodId ?: e.foodId] ?: continue
-        val factor = e.grams / 100.0
-        consumed += f.kcal100 * factor
-        protein += f.protein100 * factor
-        carbs += f.carbs100 * factor
-        fat += f.fat100 * factor
-    }
-
-    // اقتراح محرك التغذية الأسبوعي: ميل الوزن من القياسات + عدد الأيام المسجلة.
-    val trend = Nutrition.weightTrendKgPerWeek(weights.map { it.dateEpochDay to it.weightKg })
-    val adjustment = Nutrition.weeklyAdjustmentKcal(trend, loggedDays)
-
-    return TodayState(
-        dateLabel = LocalDate.ofEpochDay(day).toString(),
-        consumedKcal = consumed.toInt(),
+    return buildTodayState(
+        profile = p,
+        weightKg = weight,
+        weights = weights,
+        meals = meals,
+        foods = foods,
+        dayEpochDay = day,
         burnedKcal = burned,
-        targetKcal = target,
-        proteinG = protein.toInt(),
-        carbsG = carbs.toInt(),
-        fatG = fat.toInt(),
-        targetProteinG = macros.proteinG.toInt(),
-        targetCarbsG = macros.carbsG.toInt(),
-        targetFatG = macros.fatG.toInt(),
-        meals = meals.map { e ->
-            val f = byId[e.nutritionFoodId ?: e.foodId]
-            MealRowUi(
-                id = e.id,
-                name = f?.nameAr ?: "صنف محذوف",
-                grams = e.grams.toInt(),
-                mealLabel = MEAL_OPTIONS.firstOrNull { it.first == e.meal }?.second ?: e.meal,
-                kcal = ((f?.kcal100 ?: 0.0) * e.grams / 100.0).toInt(),
-                mealKey = e.meal
-            )
-        },
-        currentWeightKg = weight,
-        weeklyAdjustmentKcal = adjustment,
-        weightTrendKgPerWeek = trend,
         loggedDays = loggedDays
     )
 }
