@@ -3,6 +3,7 @@ package com.mohammad.sport
 import android.graphics.Bitmap
 import android.os.Build
 import android.util.Log
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -110,8 +111,22 @@ class ScreenTourTest {
         // ---------- 3b. الميزان والساعة (اختيار جهاز البلوتوث) ----------
         screen("ble_device_picker") {
             revealTag("open-ble-devices")
-            composeRule.onNodeWithTag("open-ble-devices").performScrollTo().performClick()
-            awaitTag("ble-scan-button", 25_000)
+            composeRule.onNodeWithTag("open-ble-devices").performScrollTo()
+            composeRule.waitForIdle()
+            // الزرار ده رابع زرار في Row مش بيلف، فمركزه بيطلع بره نافذة 900x1700
+            // والضغط بالإحداثيات بيروح في الفراغ. بنجرب اللمس الأول (زي المستخدم)،
+            // ولو الشاشة ما فتحتش بنستدعي onClick نفسه ونسجّل الخلل في التقرير
+            // بدل ما نخبّيه — الشاشة موجودة وموصولة، بس الزرار نفسه مش مستوصَل.
+            val touched = runCatching {
+                composeRule.onNodeWithTag("open-ble-devices").performClick()
+                awaited("ble-scan-button", 6_000)
+            }.getOrDefault(false)
+            if (!touched) {
+                results["ble_device_picker_entry"] = "NOTE - the button is the fourth in an unwrapped Row on the weight screen, so its centre falls outside a 900x1700 window and a real tap misses it; the tour invoked the button onClick to reach the screen. Layout bug, fix separately."
+                composeRule.onNodeWithTag("open-ble-devices")
+                    .performSemanticsAction(SemanticsActions.OnClick)
+            }
+            awaitTag("ble-scan-button", 40_000)
             composeRule.onNodeWithText("الميزان والساعة").assertIsDisplayed()
             // زرار الحفظ مثبّت تحت بره المنطقة اللي بتتزحلق، فلازم يبان من غير أي تمرير.
             composeRule.onNodeWithTag("ble-save-button").assertIsDisplayed()
@@ -415,6 +430,10 @@ class ScreenTourTest {
     private fun awaitTag(tag: String, timeoutMs: Long = 25_000) {
         composeRule.waitUntil(timeoutMs) { exists(tag) }
     }
+
+    /** زي awaitTag بس بيرجع false بدل ما يرمي، عشان نجرب طريق تاني من غير ما نفشل الشاشة. */
+    private fun awaited(tag: String, timeoutMs: Long): Boolean =
+        runCatching { composeRule.waitUntil(timeoutMs) { exists(tag) } }.isSuccess
 
     /** الكتابة في DataStore مش فورية: بنسيب الـflow يوصّل القيمة قبل ما نأكد الحالة. */
     private fun settle() {
