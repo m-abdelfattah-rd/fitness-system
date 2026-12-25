@@ -1,16 +1,16 @@
 package com.mohammad.sport.ui
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -118,24 +119,26 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("برنامج الأسبوع", style = MaterialTheme.typography.titleMedium)
                         Text("اختار اليوم، رتّب تمارينه، وشغّل التمرينة منهم بضغطة.", fontSize = 12.sp)
-                        Row(
-                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        // كل أيام الأسبوع ظاهرة كاملة في صفين، مفيش سكرول ومفيش يوم مقصوص.
+                        Column(
+                            modifier = Modifier.fillMaxWidth().testTag("gym-program-days"),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
-                            (1..7).forEach { day ->
-                                TextButton(
-                                    onClick = { programDay = day },
-                                    modifier = Modifier.testTag("gym-program-day-$day")
+                            listOf(1..4, 5..7).forEachIndexed { rowIndex, days ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
                                 ) {
-                                    Text(
-                                        GymRepository.dayName(day),
-                                        fontWeight = if (day == programDay) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (day == programDay) {
-                                            MaterialTheme.colorScheme.primary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        }
-                                    )
+                                    days.forEach { day ->
+                                        ProgramDayChip(
+                                            day = day,
+                                            selected = day == programDay,
+                                            onClick = { programDay = day },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    // خلية فاضية بنفس العرض في الصف التاني عشان الأعمدة تفضل متراصة.
+                                    if (rowIndex == 1) Spacer(Modifier.weight(1f))
                                 }
                             }
                         }
@@ -423,3 +426,26 @@ private fun formatWorkoutTime(timestamp: Long): String =
 
 /** الأرقام بتتعرض لاتينية زي باقي الشاشات، والقارئ بيقبل العربي في الإدخال. */
 private fun Double.toPlainNumber(): String = toString().removeSuffix(".0")
+
+/** زر يوم واحد في برنامج الأسبوع: اليوم كله ظاهر، والنص بيلف لو المساحة ضاقت. */
+@Composable
+private fun ProgramDayChip(
+    day: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
+        modifier = modifier.testTag("gym-program-day-$day")
+    ) {
+        Text(
+            text = GymRepository.dayName(day),
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
