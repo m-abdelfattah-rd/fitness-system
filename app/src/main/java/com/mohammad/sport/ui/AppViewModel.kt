@@ -33,6 +33,7 @@ import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
 import com.mohammad.sport.domain.AssistantSnapshot
 import com.mohammad.sport.domain.ExerciseCalories
+import com.mohammad.sport.widget.TodayWidget
 import com.mohammad.sport.domain.Macros
 import com.mohammad.sport.domain.WaterGoal
 import com.mohammad.sport.domain.MappedFood
@@ -164,6 +165,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             val currentDay = LocalDate.now().toEpochDay()
             today.value = currentDay
             repository.addMeal(currentDay, meal, food, grams, System.currentTimeMillis(), UUID.randomUUID().toString())
+            refreshTodayWidget()
         }
     }
 
@@ -175,6 +177,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun addUsualMeal() = runUsual {
         val (day, meal) = repository.addUsualMeal()
         today.value = day
+        refreshTodayWidget()
         val label = MEAL_OPTIONS.first { it.first == meal }.second
         "أكلك المعتاد اتسجّل في $label."
     }
@@ -195,12 +198,18 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun deleteMeal(id: String) {
-        viewModelScope.launch { repository.deleteMeal(id) }
+        viewModelScope.launch {
+            repository.deleteMeal(id)
+            refreshTodayWidget()
+        }
     }
 
     /** تعديل سطر مسجل من اليوميات: وزن جديد و/أو وجبة تانية. */
     fun updateMeal(id: String, grams: Double, meal: String) {
-        viewModelScope.launch { repository.updateMeal(id, grams, meal) }
+        viewModelScope.launch {
+            repository.updateMeal(id, grams, meal)
+            refreshTodayWidget()
+        }
     }
 
     /**
@@ -258,6 +267,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun latestWeightKg(): Double? = weights.value.firstOrNull()?.weightKg
+
+    /**
+     * تحديث ويدجت الشاشة الرئيسية بعد أي تغيير في وجبات النهاردة (#242).
+     * من غير ويدجت مضاف على الشاشة الرئيسية النداء ده no-op، وفشله ما بيوقفش أي كتابة في الداتابيز.
+     */
+    private fun refreshTodayWidget() {
+        viewModelScope.launch {
+            runCatching { TodayWidget().updateAll(ctx) }
+        }
+    }
 
     fun computedTarget(p: ProfileEntity, weightKg: Double): Pair<Int, Macros> {
         val age = (Year.now().value - p.birthYear).coerceIn(12, 90)
@@ -368,7 +387,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
             loggedAt = System.currentTimeMillis(),
             mealId = UUID.randomUUID().toString()
         )
-        if (result is LogServingResult.Logged) today.value = currentDay
+        if (result is LogServingResult.Logged) {
+            today.value = currentDay
+            refreshTodayWidget()
+        }
         return result
     }
 
