@@ -25,6 +25,9 @@ import com.mohammad.sport.data.repo.RecipeDetailsUi
 import com.mohammad.sport.data.repo.LogServingReason
 import com.mohammad.sport.data.repo.LogServingResult
 import com.mohammad.sport.data.repo.ProgramDayUi
+import com.mohammad.sport.domain.GymSetPoint
+import com.mohammad.sport.domain.OneRmSummary
+import com.mohammad.sport.domain.StrengthTrends
 import com.mohammad.sport.data.repo.WorkoutSessionDetailsUi
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
@@ -408,6 +411,16 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun startWorkoutFromProgram(weekday: Int, startedAt: Long): String =
         repository.startWorkoutFromProgram(weekday, startedAt)
+
+    /** تقدير 1RM لكل تمرين من المجموعات المحفوظة، الأعلى تقدير الأول. */
+    suspend fun oneRmSummaries(): List<OneRmSummary> {
+        val points = repository.workoutHistory().flatMap { session ->
+            session.sets.map { set ->
+                GymSetPoint(set.exerciseName, set.reps, set.weightKg, set.loggedAt)
+            }
+        }
+        return StrengthTrends.oneRmSummaries(StrengthTrends.analyze(points))
+    }
 
     suspend fun logWater(amountMl: Int, timestamp: Long, source: String = "quick"): Long =
         repository.logWater(amountMl, timestamp, source)
