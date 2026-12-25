@@ -111,6 +111,7 @@ class TodayWidgetStateTest {
         val state = buildTodayState(
             profile = profile,
             weightKg = 80.0,
+            weights = emptyList(),
             meals = meals,
             foods = listOf(chicken, rice),
             dayEpochDay = 1000L,
