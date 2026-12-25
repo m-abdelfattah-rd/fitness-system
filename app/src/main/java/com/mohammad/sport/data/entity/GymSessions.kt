@@ -15,7 +15,9 @@ data class GymSessionEntity(
     val name: String,
     val startedAt: Long,
     val endedAt: Long? = null,
-    val status: String
+    val status: String,
+    /** يوم برنامج الأسبوع اللي التمرينة بدأت منه (1..7)، أو null لو بدأت يدوي. */
+    val programWeekday: Int? = null
 )
 
 /**
@@ -31,4 +33,16 @@ data class GymSessionSetEntity(
     val reps: Int,
     val weightKg: Double,
     val loggedAt: Long
+)
+
+/**
+ * برنامج أسبوعي محفوظ: لكل يوم في الأسبوع تمارينه بترتيبها.
+ * المفتاح (اليوم، الترتيب) فتمرين واحد في المكان ده، وإعادة حفظ اليوم بتحل محل ترتيبه القديم.
+ * weekday: 1 = الاثنين … 7 = الأحد (ISO-8601).
+ */
+@Entity(tableName = "workout_program_item", primaryKeys = ["weekday", "position"])
+data class WorkoutProgramItemEntity(
+    val weekday: Int,
+    val position: Int,
+    val exerciseName: String
 )

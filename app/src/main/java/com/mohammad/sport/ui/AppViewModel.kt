@@ -24,6 +24,7 @@ import com.mohammad.sport.data.repo.FoodSearchUi
 import com.mohammad.sport.data.repo.RecipeDetailsUi
 import com.mohammad.sport.data.repo.LogServingReason
 import com.mohammad.sport.data.repo.LogServingResult
+import com.mohammad.sport.data.repo.ProgramDayUi
 import com.mohammad.sport.data.repo.WorkoutSessionDetailsUi
 import com.mohammad.sport.data.repo.WaterEntryUi
 import com.mohammad.sport.data.repo.WaterGoalUi
@@ -399,6 +400,14 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     suspend fun finishWorkout(sessionId: String, endedAt: Long) =
         repository.finishWorkout(sessionId, endedAt)
+
+    suspend fun workoutProgramDay(weekday: Int): ProgramDayUi = repository.workoutProgramDay(weekday)
+
+    suspend fun saveWorkoutProgramDay(weekday: Int, exercises: List<String>): ProgramDayUi =
+        repository.saveWorkoutProgramDay(weekday, exercises)
+
+    suspend fun startWorkoutFromProgram(weekday: Int, startedAt: Long): String =
+        repository.startWorkoutFromProgram(weekday, startedAt)
 
     suspend fun logWater(amountMl: Int, timestamp: Long, source: String = "quick"): Long =
         repository.logWater(amountMl, timestamp, source)

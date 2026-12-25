@@ -39,3 +39,16 @@ interface GymSessionSetDao {
     )
     suspend fun countForExercise(sessionId: String, exerciseName: String): Int
 }
+
+/** برنامج الأسبوع: قراية اليوم بترتيبه، ومسح اليوم قبل ما يتحفظ من جديد. */
+@Dao
+interface WorkoutProgramDao {
+    @Query("SELECT * FROM workout_program_item WHERE weekday = :weekday ORDER BY position ASC")
+    suspend fun forDay(weekday: Int): List<WorkoutProgramItemEntity>
+
+    @Query("DELETE FROM workout_program_item WHERE weekday = :weekday")
+    suspend fun clearDay(weekday: Int)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertAll(items: List<WorkoutProgramItemEntity>)
+}

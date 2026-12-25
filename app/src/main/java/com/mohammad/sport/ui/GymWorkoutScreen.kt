@@ -3,7 +3,9 @@ package com.mohammad.sport.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,14 +29,18 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mohammad.sport.data.repo.GymRepository
 import com.mohammad.sport.data.repo.WorkoutSessionDetailsUi
 import com.mohammad.sport.domain.parseLocalizedDecimal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -49,6 +55,9 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
     var exerciseName by rememberSaveable { mutableStateOf("") }
     var repsText by rememberSaveable { mutableStateOf("") }
     var weightText by rememberSaveable { mutableStateOf("") }
+    var programDay by rememberSaveable { mutableStateOf(LocalDate.now().dayOfWeek.value) }
+    var programExercises by remember { mutableStateOf<List<String>>(emptyList()) }
+    var programExercise by rememberSaveable { mutableStateOf("") }
     var error by remember { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -69,6 +78,15 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
     }
 
     LaunchedEffect(vm) { reload() }
+    LaunchedEffect(vm, programDay) {
+        programExercises = try {
+            vm.workoutProgramDay(programDay).exercises
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            emptyList()
+        }
+    }
     BackHandler(onBack = onBack)
     val reps = parseLocalizedDecimal(repsText)?.takeIf {
         it.isFinite() && it % 1.0 == 0.0 && it in 1.0..1000.0
@@ -96,6 +114,129 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
         if (loading) {
             item { Text("بنحمّل سجل الجيم...") }
         } else if (active == null) {
+            item {
+                Card(Modifier.fillMaxWidth().testTag("gym-program-card")) {
+                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("برنامج الأسبوع", style = MaterialTheme.typography.titleMedium)
+                        Text("اختار اليوم، رتّب تمارينه، وشغّل التمرينة منهم بضغطة.", fontSize = 12.sp)
+                        // كل أيام الأسبوع ظاهرة كاملة في صفين، مفيش سكرول ومفيش يوم مقصوص.
+                        Column(
+                            modifier = Modifier.fillMaxWidth().testTag("gym-program-days"),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            listOf(1..4, 5..7).forEachIndexed { rowIndex, days ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                                ) {
+                                    days.forEach { day ->
+                                        ProgramDayChip(
+                                            day = day,
+                                            selected = day == programDay,
+                                            onClick = { programDay = day },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                    // خلية فاضية بنفس العرض في الصف التاني عشان الأعمدة تفضل متراصة.
+                                    if (rowIndex == 1) Spacer(Modifier.weight(1f))
+                                }
+                            }
+                        }
+                        if (programExercises.isEmpty()) {
+                            Text(
+                                "مفيش تمارين محفوظة لليوم ده لسه.",
+                                fontSize = 12.sp,
+                                modifier = Modifier.testTag("gym-program-empty")
+                            )
+                        } else {
+                            programExercises.forEachIndexed { index, name ->
+                                Text(
+                                    "${index + 1}. $name",
+                                    modifier = Modifier.testTag("gym-program-item-$index")
+                                )
+                            }
+                        }
+                        OutlinedTextField(
+                            value = programExercise,
+                            onValueChange = { programExercise = it },
+                            label = { Text("تمرين للبرنامج") },
+                            modifier = Modifier.fillMaxWidth().testTag("gym-program-input")
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    val name = programExercise.trim()
+                                    if (busy || name.isEmpty()) return@OutlinedButton
+                                    busy = true
+                                    scope.launch {
+                                        try {
+                                            programExercises = vm.saveWorkoutProgramDay(
+                                                programDay,
+                                                programExercises + name
+                                            ).exercises
+                                            programExercise = ""
+                                            error = null
+                                            message = "التمرين اتضاف لبرنامج اليوم."
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (failure: Exception) {
+                                            error = "ما قدرناش نحفظ البرنامج."
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                },
+                                enabled = !busy && programExercise.isNotBlank(),
+                                modifier = Modifier.weight(1f).testTag("gym-program-add")
+                            ) { Text("أضف للبرنامج") }
+                            OutlinedButton(
+                                onClick = {
+                                    if (busy) return@OutlinedButton
+                                    busy = true
+                                    scope.launch {
+                                        try {
+                                            programExercises =
+                                                vm.saveWorkoutProgramDay(programDay, emptyList()).exercises
+                                            error = null
+                                            message = "اليوم اتمسح من البرنامج."
+                                        } catch (cancelled: CancellationException) {
+                                            throw cancelled
+                                        } catch (failure: Exception) {
+                                            error = "ما قدرناش نمسح اليوم."
+                                        } finally {
+                                            busy = false
+                                        }
+                                    }
+                                },
+                                enabled = !busy && programExercises.isNotEmpty(),
+                                modifier = Modifier.weight(1f).testTag("gym-program-clear")
+                            ) { Text("امسح اليوم") }
+                        }
+                        Button(
+                            onClick = {
+                                if (busy || programExercises.isEmpty()) return@Button
+                                busy = true
+                                scope.launch {
+                                    try {
+                                        vm.startWorkoutFromProgram(programDay, System.currentTimeMillis())
+                                        error = null
+                                        message = "بدأت التمرينة من برنامج اليوم."
+                                        reload()
+                                    } catch (cancelled: CancellationException) {
+                                        throw cancelled
+                                    } catch (failure: Exception) {
+                                        error = "ما قدرناش نبدأ من البرنامج."
+                                    } finally {
+                                        busy = false
+                                    }
+                                }
+                            },
+                            enabled = !busy && programExercises.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth().testTag("gym-program-start")
+                        ) { Text("ابدأ من برنامج اليوم") }
+                    }
+                }
+            }
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -138,6 +279,13 @@ fun GymWorkoutScreen(vm: AppViewModel, onBack: () -> Unit) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(current.name, style = MaterialTheme.typography.titleMedium)
                         Text("بدأ ${formatWorkoutTime(current.startedAt)} · ${current.sets.size} مجموعة")
+                        if (current.plannedExercises.isNotEmpty()) {
+                            Text(
+                                "برنامج اليوم: " + current.plannedExercises.joinToString(" ← "),
+                                fontSize = 12.sp,
+                                modifier = Modifier.testTag("gym-session-plan")
+                            )
+                        }
                         OutlinedTextField(
                             value = exerciseName,
                             onValueChange = { exerciseName = it },
@@ -278,3 +426,26 @@ private fun formatWorkoutTime(timestamp: Long): String =
 
 /** الأرقام بتتعرض لاتينية زي باقي الشاشات، والقارئ بيقبل العربي في الإدخال. */
 private fun Double.toPlainNumber(): String = toString().removeSuffix(".0")
+
+/** زر يوم واحد في برنامج الأسبوع: اليوم كله ظاهر، والنص بيلف لو المساحة ضاقت. */
+@Composable
+private fun ProgramDayChip(
+    day: Int,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    TextButton(
+        onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 4.dp),
+        modifier = modifier.testTag("gym-program-day-$day")
+    ) {
+        Text(
+            text = GymRepository.dayName(day),
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
