@@ -670,11 +670,31 @@ fun WeightContent(
         OutlinedTextField(state.water, onWater, label = { Text("المياه (٪)") }, modifier = Modifier.fillMaxWidth().testTag("weight-water"))
         OutlinedTextField(state.bone, onBone, label = { Text("العظم كجم") }, modifier = Modifier.fillMaxWidth().testTag("weight-bone"))
         OutlinedTextField(state.bmr, onBmr, label = { Text("\u2066BMR\u2069 من التقرير") }, modifier = Modifier.fillMaxWidth().testTag("weight-bmr"))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onPickImage, modifier = Modifier.testTag("weight-pick-report")) { Text("صورة تقرير هواوي") }
-            OutlinedButton(onClick = onTakePhoto, modifier = Modifier.testTag("weight-take-report")) { Text("تصوير التقرير") }
-            Button(onClick = onSave) { Text("تأكيد وحفظ") }
-            Button(onClick = onOpenDevices, modifier = Modifier.testTag("open-ble-devices")) { Text("الميزان والساعة") }
+        // أربع أزرار في صف واحد كانت بتطلع بره الشاشة على عرض تليفون (#263):
+        // الصف الرابع «الميزان والساعة» كان بيتقص عند الحرف. صفّين، كل زرار بياخد
+        // نص العرض، فالكل بيفضل جوه الشاشة في العربي RTL وفي أي عرض.
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Button(
+                onClick = onPickImage,
+                modifier = Modifier.weight(1f).testTag("weight-pick-report"),
+            ) { Text("صورة تقرير هواوي") }
+            OutlinedButton(
+                onClick = onTakePhoto,
+                modifier = Modifier.weight(1f).testTag("weight-take-report"),
+            ) { Text("تصوير التقرير") }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Button(onClick = onSave, modifier = Modifier.weight(1f)) { Text("تأكيد وحفظ") }
+            Button(
+                onClick = onOpenDevices,
+                modifier = Modifier.weight(1f).testTag("open-ble-devices"),
+            ) { Text("الميزان والساعة") }
         }
         state.note?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
         HorizontalDivider()
