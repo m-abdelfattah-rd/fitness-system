@@ -45,7 +45,10 @@ class CsvExportTest {
     @Test
     fun weightsKeepNullsEmpty() {
         assertTrue(CsvExport.weights(file).contains("2026-12-18,80.5,,,,,,MANUAL"))
-        assertEquals(setOf("meals.csv", "weights.csv"), CsvExport.bundle(file).keys)
+        assertEquals(
+            setOf("meals.csv", "weights.csv", "gym_sets.csv", "fasting.csv", "water.csv"),
+            CsvExport.bundle(file).keys
+        )
     }
 
     @Test
