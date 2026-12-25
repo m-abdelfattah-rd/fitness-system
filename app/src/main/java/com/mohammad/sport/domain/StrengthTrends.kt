@@ -8,6 +8,14 @@ data class GymSetPoint(val exerciseName: String, val reps: Int, val weightKg: Do
 
 enum class TrendDirection { UP, FLAT, DOWN, NOT_ENOUGH_DATA }
 
+/** ملخص تقدير 1RM لتمرين واحد زي ما شاشة التقدم بتعرضه. */
+data class OneRmSummary(
+    val exerciseName: String,
+    val bestKg: Double?,
+    val latestKg: Double?,
+    val direction: TrendDirection
+)
+
 data class ExerciseTrend(
     val exerciseName: String,
     val sessions: Int,
@@ -28,6 +36,15 @@ object StrengthTrends {
         reps == 1 -> weightKg
         else -> weightKg * (1.0 + reps / 30.0)
     }
+
+    /** التمارين اللي ليها تقدير 1RM، الأعلى تقدير الأول. */
+    fun oneRmSummaries(trends: List<ExerciseTrend>): List<OneRmSummary> = emptyList()
+
+    /** سطر واحد للعرض بأرقام غربية وتسميات عربية. */
+    fun oneRmLine(summary: OneRmSummary): String = ""
+
+    /** كلمة الاتجاه بالعربي. */
+    fun directionLabel(direction: TrendDirection): String = ""
 
     fun analyze(sets: List<GymSetPoint>): List<ExerciseTrend> =
         sets.filter { it.exerciseName.isNotBlank() && it.reps in 1..1000 && it.weightKg.isFinite() && it.weightKg >= 0.0 && it.loggedAtMillis >= 0L }
