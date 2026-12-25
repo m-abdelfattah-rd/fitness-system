@@ -4,6 +4,8 @@ name: screen-tour
 # صورة لكل شاشة + تقرير PASS/UNREACHABLE/FAIL من جوّه التطبيق.
 # الوركفلو منفصل عن android.yml عشان مايتعارضش مع أي شغل تاني على الملف الأساسي.
 # بيشتغل على main بعد كل ميرج (عشان يمسك شاشة بتتكسر بعد الدمج)، وعلى كل PR، وباليد.
+# الرن بيبقى أحمر لو أي شاشة من الـ22 ناقصة: الاختبار بيقارن نفسه بقايمة
+# expectedScreens، والخطوة الأخيرة بتتأكد من الصور نفسها، ومفيش `exit 0` بيبلع الفشل.
 on:
   push:
     branches:
@@ -105,7 +107,8 @@ jobs:
           mkdir -p app/build/outputs/androidTest-results/connected
           echo "gradle exit: $status"
           echo "status=$status" >> "$GITHUB_OUTPUT"
-          exit 0
+          # كود الخروج بتاع gradle هو كود الخطوة: جولة ناقصة = رن أحمر، مش 0.
+          exit "$status"
 
       - name: Collect screenshots and the report
         if: always()
@@ -146,6 +149,28 @@ jobs:
             echo "PNG count: $(find "$evidence" -name '*.png' | wc -l)"
           } >> "$GITHUB_STEP_SUMMARY"
           ls -la "$evidence"
+
+      - name: Fail when a screen capture is missing
+        if: always()
+        run: |
+          set -uo pipefail
+          evidence="$PWD/app/build/screen-tour-evidence"
+          # نفس الـ22 شاشة اللي في expectedScreens جوه ScreenTourTest.kt.
+          missing=0
+          for name in onboarding weight ble-device-picker today more dashboard diary goals \
+                      assistant settings backup huawei-import add-food exercises \
+                      exercise-detail exercise-credits log-workout gym-session progress \
+                      water fasting recipes; do
+            if ! test -s "$evidence/$name.png"; then
+              echo "::error::missing screen capture: $name.png"
+              missing=$((missing + 1))
+            fi
+          done
+          echo "captures present: $((22 - missing)) of 22"
+          if [ "$missing" != '0' ]; then
+            echo "::error::$missing of 22 screen captures are missing"
+            exit 1
+          fi
 
       - name: Upload screen tour evidence
         if: always()
