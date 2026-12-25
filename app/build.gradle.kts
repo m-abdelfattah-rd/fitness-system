@@ -111,6 +111,8 @@ dependencies {
     implementation("androidx.room:room-runtime:2.6.1")
     implementation("androidx.room:room-ktx:2.6.1")
     implementation("androidx.datastore:datastore:1.1.7")
+    // ويدجت الشاشة الرئيسية (#242): Glance، أوفلاين، RemoteViews من غير أي شبكة.
+    implementation("androidx.glance:glance-appwidget:1.1.1")
     ksp("androidx.room:room-compiler:2.6.1")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
     // ML Kit OCR بالموديل المدمج: بيشتغل من غير Play Services (الهواوي من غير GMS).
