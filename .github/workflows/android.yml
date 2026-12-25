@@ -96,8 +96,16 @@ jobs:
           {
             echo "### Build failure excerpt"
             echo ""
+            echo '### Errors'
+            echo ""
             echo '```'
-            tail -n 150 "$RUNNER_TEMP/unit-tests.log" 2>/dev/null || echo "no log captured"
+            grep -nE "^e: |error:|FAILURE:|What went wrong|Caused by:|> Task .*FAILED" "$RUNNER_TEMP/unit-tests.log" 2>/dev/null | head -80 || echo "no matching error lines"
+            echo '```'
+            echo ""
+            echo '### Log tail'
+            echo ""
+            echo '```'
+            tail -n 40 "$RUNNER_TEMP/unit-tests.log" 2>/dev/null || echo "no log captured"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
