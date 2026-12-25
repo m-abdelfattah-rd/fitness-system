@@ -31,6 +31,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.mohammad.sport.domain.OneRmSummary
+import com.mohammad.sport.domain.StrengthTrends
 import com.mohammad.sport.domain.parseLocalizedDecimal
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -46,8 +48,19 @@ fun ProgressScreen(vm: AppViewModel) {
     val activityDays by vm.activityDays.collectAsStateWithLifecycle()
     val note by vm.activityNote.collectAsStateWithLifecycle()
     var sleepHours by rememberSaveable { mutableStateOf("") }
+    var oneRm by remember { mutableStateOf<List<OneRmSummary>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(vm) {
+        oneRm = try {
+            vm.oneRmSummaries()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            emptyList()
+        }
+    }
 
     LaunchedEffect(selectedDate, wellness?.updatedAt) {
         sleepHours = wellness?.sleepMinutes?.let { formatHoursArabic(it) }.orEmpty()
@@ -162,8 +175,41 @@ fun ProgressScreen(vm: AppViewModel) {
             fontSize = 12.sp,
             modifier = Modifier.testTag("progress-day-activities")
         )
+        OneRmCard(oneRm)
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
         note?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp) }
+    }
+}
+
+/**
+ * كارت تقدير 1RM. منفصل عن الشاشة عشان تيست الروبورازي يصوّره بأرقام حقيقية،
+ * مش بحالة فاضية بس.
+ */
+@Composable
+internal fun OneRmCard(oneRm: List<OneRmSummary>, modifier: Modifier = Modifier) {
+    Card(modifier.fillMaxWidth().testTag("progress-one-rm")) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("تقدير 1RM", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "أعلى تقدير من أفضل مجموعة سجّلتها، وآخر جلسة، والاتجاه — من بياناتك المحفوظة.",
+                fontSize = 12.sp
+            )
+            if (oneRm.isEmpty()) {
+                Text(
+                    "سجّل مجموعات في الجيم عشان يظهر التقدير.",
+                    fontSize = 12.sp,
+                    modifier = Modifier.testTag("progress-one-rm-empty")
+                )
+            } else {
+                oneRm.forEachIndexed { index, summary ->
+                    Text(
+                        StrengthTrends.oneRmLine(summary),
+                        fontSize = 13.sp,
+                        modifier = Modifier.testTag("progress-one-rm-$index")
+                    )
+                }
+            }
+        }
     }
 }
 

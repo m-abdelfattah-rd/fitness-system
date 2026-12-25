@@ -8,6 +8,14 @@ data class GymSetPoint(val exerciseName: String, val reps: Int, val weightKg: Do
 
 enum class TrendDirection { UP, FLAT, DOWN, NOT_ENOUGH_DATA }
 
+/** ملخص تقدير 1RM لتمرين واحد زي ما شاشة التقدم بتعرضه. */
+data class OneRmSummary(
+    val exerciseName: String,
+    val bestKg: Double?,
+    val latestKg: Double?,
+    val direction: TrendDirection
+)
+
 data class ExerciseTrend(
     val exerciseName: String,
     val sessions: Int,
@@ -27,6 +35,45 @@ object StrengthTrends {
         !weightKg.isFinite() || weightKg <= 0.0 || reps !in 1..12 -> null
         reps == 1 -> weightKg
         else -> weightKg * (1.0 + reps / 30.0)
+    }
+
+    /** التمارين اللي ليها تقدير 1RM، الأعلى تقدير الأول. */
+    fun oneRmSummaries(trends: List<ExerciseTrend>): List<OneRmSummary> =
+        trends.mapNotNull { trend ->
+            trend.bestEstimatedOneRmKg?.let { best ->
+                OneRmSummary(
+                    exerciseName = trend.exerciseName,
+                    bestKg = best,
+                    latestKg = trend.latestEstimatedOneRmKg,
+                    direction = trend.direction
+                )
+            }
+        }.sortedByDescending { it.bestKg ?: 0.0 }
+
+    /** سطر واحد للعرض: أعلى تقدير، وآخر جلسة، والاتجاه — أرقام غربية وتسميات عربية. */
+    fun oneRmLine(summary: OneRmSummary): String {
+        val best = summary.bestKg?.let { formatKg(it) } ?: "—"
+        val latest = summary.latestKg?.let { formatKg(it) } ?: "—"
+        return "${summary.exerciseName}: أعلى تقدير $best كجم · آخر جلسة $latest كجم · " +
+            directionLabel(summary.direction)
+    }
+
+    /** كلمة الاتجاه بالعربي. */
+    fun directionLabel(direction: TrendDirection): String = when (direction) {
+        TrendDirection.UP -> "في تحسن"
+        TrendDirection.FLAT -> "ثابت"
+        TrendDirection.DOWN -> "في نزول"
+        TrendDirection.NOT_ENOUGH_DATA -> "محتاج بيانات أكتر"
+    }
+
+    /** عدد عشري واحد على الأكثر، والأرقام لاتينية زي باقي الشاشات. */
+    private fun formatKg(value: Double): String {
+        val rounded = kotlin.math.round(value * 10.0) / 10.0
+        return if (rounded == rounded.toLong().toDouble()) {
+            rounded.toLong().toString()
+        } else {
+            rounded.toString()
+        }
     }
 
     fun analyze(sets: List<GymSetPoint>): List<ExerciseTrend> =
