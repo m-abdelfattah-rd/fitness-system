@@ -9,7 +9,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /** إصدار المخطط الحالي — أي كود أو تيست بيقارن الإصدار بيقرا من هنا، مش رقم مكتوب. */
-const val APP_DB_SCHEMA_VERSION = 6
+const val APP_DB_SCHEMA_VERSION = 7
 
 @Database(
     entities = [
@@ -49,7 +49,8 @@ const val APP_DB_SCHEMA_VERSION = 6
         com.mohammad.sport.data.entity.GoalsEntity::class,
         com.mohammad.sport.data.entity.DailyWellnessEntity::class,
         com.mohammad.sport.data.entity.GymSessionEntity::class,
-        com.mohammad.sport.data.entity.GymSessionSetEntity::class
+        com.mohammad.sport.data.entity.GymSessionSetEntity::class,
+        com.mohammad.sport.data.entity.WorkoutProgramItemEntity::class
     ],
     version = APP_DB_SCHEMA_VERSION,
     exportSchema = true
@@ -80,6 +81,7 @@ abstract class AppDb : RoomDatabase() {
     abstract fun dailyWellnessDao(): com.mohammad.sport.data.entity.DailyWellnessDao
     abstract fun gymSessionDao(): com.mohammad.sport.data.entity.GymSessionDao
     abstract fun gymSessionSetDao(): com.mohammad.sport.data.entity.GymSessionSetDao
+    abstract fun workoutProgramDao(): com.mohammad.sport.data.entity.WorkoutProgramDao
 
     companion object {
         val MIGRATION_1_2 = object : Migration(1, 2) {
@@ -623,8 +625,28 @@ abstract class AppDb : RoomDatabase() {
             }
         }
 
+        /**
+         * v7 — برنامج الجيم الأسبوعي (#240): جدول تمارين اليوم بترتيبها، وعمود اختياري على
+         * الجلسة بيقول اليوم اللي التمرينة بدأت منه. مفيش صف موجود بيتغيّر، والعمود بيبدأ NULL.
+         */
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """CREATE TABLE IF NOT EXISTS `workout_program_item` (
+                        `weekday` INTEGER NOT NULL,
+                        `position` INTEGER NOT NULL,
+                        `exerciseName` TEXT NOT NULL,
+                        PRIMARY KEY(`weekday`, `position`)
+                    )"""
+                )
+                db.execSQL("ALTER TABLE `gym_sessions` ADD COLUMN `programWeekday` INTEGER")
+            }
+        }
+
         /** كل الميجريشنز بالترتيب — التيستات بتستخدمها عشان تفضل شغالة مع كل إصدار جديد. */
-        val MIGRATIONS = arrayOf(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
+        val MIGRATIONS = arrayOf(
+            MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7
+        )
 
         private fun createFtsSyncTriggers(
             db: SupportSQLiteDatabase,
