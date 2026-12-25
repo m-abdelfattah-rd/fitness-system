@@ -24,6 +24,9 @@ import com.mohammad.sport.ui.BackupContent
 import com.mohammad.sport.ui.BackupState
 import com.mohammad.sport.ui.CandidateUi
 import com.mohammad.sport.ui.MealRowUi
+import com.mohammad.sport.domain.OneRmSummary
+import com.mohammad.sport.domain.TrendDirection
+import com.mohammad.sport.ui.OneRmCard
 import com.mohammad.sport.ui.OnboardingContent
 import com.mohammad.sport.ui.OnboardingState
 import com.mohammad.sport.ui.ProfileGate
@@ -331,4 +334,16 @@ class ScreenshotTest {
     fun fiveTabBarTheme() = shot("22-five-tab-bar") {
         AppNavBar(selectedTab = "today", onSelect = {})
     }
+
+    @Test
+    fun oneRmCardWithNumbers() = shot("one-rm-card") {
+        OneRmCard(
+            listOf(
+                OneRmSummary("بنش", bestKg = 116.7, latestKg = 120.0, direction = TrendDirection.UP),
+                OneRmSummary("سكوات", bestKg = 140.0, latestKg = 135.0, direction = TrendDirection.DOWN),
+                OneRmSummary("ديدليفت", bestKg = 180.0, latestKg = 180.0, direction = TrendDirection.FLAT)
+            )
+        )
+    }
+
 }
