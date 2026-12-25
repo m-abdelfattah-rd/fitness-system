@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -72,5 +73,60 @@ class BackupSettingsTest {
 
         assertTrue("showArabicNames مش في نص النسخة", exported.contains("\"showArabicNames\""))
         assertTrue("hijriYearOffsets مش في نص النسخة", exported.contains("\"hijriYearOffsets\""))
+    }
+
+    /**
+     * ملف بإزاحة هجرية غلط (تعديل يدوي أو نسخة تالفة) لازم يترفض كله قبل أي كتابة:
+     * الإعدادات ما تتغيّرش، والجداول ما تتلمسش.
+     */
+    @Test
+    fun backupWithInvalidHijriOffsetIsRejectedBeforeAnyWrite() = runBlocking {
+        val settings = SettingsStore.get(context)
+        settings.setShowArabicNames(false)
+        settings.setHijriOffset(1447, -1)
+        val exported = repository.exportJson()
+
+        // صف اتكتب بعد ما النسخة اتعملت: لو الاستعادة كتبت أي حاجة، الصف ده يختفي.
+        db.weightDao().insert(WeightEntryEntity("w-after-backup", 20_000L, 81.5))
+
+        val damaged = exported.replace("\"offsetDays\": -1", "\"offsetDays\": 9")
+        assertTrue("النسخة المعدّلة لازم تكون مختلفة عن السليمة", damaged != exported)
+
+        val rejected = try {
+            repository.importJson(damaged)
+            null
+        } catch (e: IllegalArgumentException) {
+            e
+        }
+        assertNotNull("ملف بإزاحة هجرية غلط لازم يترفض", rejected)
+
+        val after = settings.data.first()
+        assertFalse("الإعدادات ما اتغيّرتش", after.showArabicNames)
+        assertEquals("الإزاحة القديمة زي ما هي", -1, after.offsetForYear(1447))
+        assertEquals(
+            "الجداول ما اتغيّرتش",
+            listOf("w-after-backup"),
+            db.weightDao().all().map { it.id }
+        )
+    }
+
+    /** ملف نسخة قديم من غير حقل `settings` بيتقرا عادي، وبيسيب إعدادات المستخدم زي ما هي. */
+    @Test
+    fun oldBackupWithoutSettingsLeavesCurrentSettingsUntouched() = runBlocking {
+        val settings = SettingsStore.get(context)
+        settings.setShowArabicNames(false)
+        settings.setHijriOffset(1447, -1)
+
+        val exported = repository.exportJson()
+        val withoutSettings = Backup.encode(Backup.decode(exported).copy(settings = null))
+            .replace(Regex(",\\s*\"settings\"\\s*:\\s*null"), "")
+        assertFalse("النص لازم يبقى من غير حقل settings", withoutSettings.contains("settings"))
+        Backup.decode(withoutSettings)
+
+        repository.importJson(withoutSettings)
+
+        val after = settings.data.first()
+        assertFalse("ملف من غير إعدادات ما يمسحش إعدادات المستخدم", after.showArabicNames)
+        assertEquals("الإزاحة تفضل زي ما هي", -1, after.offsetForYear(1447))
     }
 }
