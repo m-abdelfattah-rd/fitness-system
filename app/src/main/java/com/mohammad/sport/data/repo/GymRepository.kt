@@ -13,10 +13,20 @@ data class WorkoutSessionDetailsUi(
     val startedAt: Long,
     val endedAt: Long?,
     val status: String,
-    val sets: List<GymSessionSetEntity>
+    val sets: List<GymSessionSetEntity>,
+    /** يوم البرنامج اللي التمرينة بدأت منه، أو null لو بدأت يدوي. */
+    val programWeekday: Int? = null,
+    /** تمارين برنامج اليوم بترتيبها، أو قائمة فاضية لو التمرينة مش من برنامج. */
+    val plannedExercises: List<String> = emptyList()
 ) {
     val isActive: Boolean get() = status == GymRepository.ACTIVE
 }
+
+/** برنامج يوم واحد: تمارينه بترتيبها. */
+data class ProgramDayUi(
+    val weekday: Int,
+    val exercises: List<String>
+)
 
 /**
  * منطق جلسة الجيم: جلسة شغالة واحدة في نفس الوقت، ومجموعاتها بتتسجل باسم التمرين
@@ -29,6 +39,17 @@ class GymRepository(private val db: AppDb) {
 
     suspend fun history(): List<WorkoutSessionDetailsUi> =
         db.gymSessionDao().all().map { details(it) }
+
+    /** برنامج اليوم بترتيبه. يوم فاضي بيرجع قائمة فاضية، مش استثناء. */
+    suspend fun programDay(weekday: Int): ProgramDayUi = TODO("programDay not implemented yet (#240)")
+
+    /** حفظ برنامج اليوم: بيمسح اليوم ويحط التمارين بترتيبها الجديد. */
+    suspend fun saveProgramDay(weekday: Int, exercises: List<String>): ProgramDayUi =
+        TODO("saveProgramDay not implemented yet (#240)")
+
+    /** تشغيل تمرينة من برنامج اليوم: جلسة مربوطة باليوم وتمارينه بترتيبها. */
+    suspend fun startFromProgram(weekday: Int, startedAt: Long): String =
+        TODO("startFromProgram not implemented yet (#240)")
 
     suspend fun start(name: String, startedAt: Long): String {
         val trimmed = name.trim()
