@@ -77,7 +77,17 @@ data class BackupFile(
     val usualMeal: List<UsualMealItemDto>? = null,
     /** Schema 4: every Room table, raw. FTS virtual tables are exported too and
      * rebuilt by their sync triggers on restore, so their shadow tables are skipped. */
-    val tables: List<RawTableDto> = emptyList()
+    val tables: List<RawTableDto> = emptyList(),
+    /** Schema 4: إعدادات المستخدم من DataStore (اختياري). ملف من غيرها بيسيب الإعدادات الحالية زي ما هي. */
+    val settings: SettingsDto? = null
+)
+
+/** إعدادات المستخدم زي ما هي في DataStore، عشان النسخة ترجّعها مش ترجّع الجداول بس.
+ *  ملف من غير الحقل ده بيسيب الإعدادات الحالية زي ما هي، مش بيرجّعها لقيمها الافتراضية. */
+@Serializable
+data class SettingsDto(
+    val showArabicNames: Boolean = true,
+    val hijriYearOffsets: List<HijriYearOffset> = emptyList()
 )
 
 @Serializable
@@ -91,6 +101,9 @@ data class RawTableDto(
 )
 
 object Backup {
+    /** 4 لسه: الحقل الجديد اختياري (null = قيم افتراضية)، فملف جديد يتقري على نسخة أقدم
+     *  من غير ما ترفضه، وملف قديم يتقري هنا ويسيب الإعدادات على قيمها. رفع الرقم كان
+     *  هيخلي أي APK أقدم يرفض النسخة كلها. */
     const val backupFormatVersion = 4
     private val json = Json {
         prettyPrint = true
@@ -104,8 +117,22 @@ object Backup {
         require(it.schema in 1..backupFormatVersion) { "Unsupported backup format" }
     }
 
-    internal suspend fun restore(db: AppDb, text: String, usualMeals: UsualMealStore? = null) {
+    internal suspend fun restore(
+        db: AppDb,
+        text: String,
+        usualMeals: UsualMealStore? = null,
+        settings: SettingsStore? = null
+    ) {
         val file = decode(text)
+        // الإعدادات بتتحقق قبل أي كتابة: ملف بإزاحة هجرية غلط بيترفض كله، بدل ما يتكتب
+        // في DataStore وبعدها كل قراءة ترمي CorruptionException من AppSettingsSerializer.
+        val incomingSettings = file.settings?.let {
+            AppSettings(showArabicNames = it.showArabicNames, hijriYearOffsets = it.hijriYearOffsets)
+        }
+        require(incomingSettings == null || incomingSettings.hasValidHijriOffsets()) {
+            "Backup carries an invalid Hijri offset"
+        }
+        val previousSettings = if (incomingSettings != null) settings?.snapshot() else null
         val replacement = file.usualMeal.takeIf { file.schema >= 3 }
         val previous = if (replacement != null) usualMeals?.backupItems() else null
         var mayHaveWritten = false
@@ -154,6 +181,18 @@ object Backup {
             }
             throw e
         }
+        if (incomingSettings != null && settings != null && previousSettings != null) {
+            // الجداول بتتكتب في transaction، والإعدادات ليها نفس الضمان: لو الكتابة فشلت
+            // الإعدادات القديمة ترجع زي ما كانت بدل ما تسيب نص استعادة.
+            try {
+                settings.replaceWith(incomingSettings)
+            } catch (e: Exception) {
+                withContext(NonCancellable) {
+                    try { settings.replaceWith(previousSettings) } catch (rollback: Exception) { e.addSuppressed(rollback) }
+                }
+                throw e
+            }
+        }
     }
 
     fun build(
@@ -164,13 +203,15 @@ object Backup {
         weights: List<WeightEntryEntity>,
         datasetVersion: String? = null,
         usualMeal: List<UsualMealItemDto>? = null,
-        tables: List<RawTableDto> = emptyList()
+        tables: List<RawTableDto> = emptyList(),
+        settings: SettingsDto? = null
     ): BackupFile = BackupFile(
         schema = backupFormatVersion,
         exportedAt = now,
         datasetVersion = datasetVersion,
         usualMeal = usualMeal,
         tables = tables,
+        settings = settings,
         profile = profile?.let {
             ProfileDto(it.sex, it.birthYear, it.heightCm, it.activity, it.goal, it.targetKcalOverride)
         },

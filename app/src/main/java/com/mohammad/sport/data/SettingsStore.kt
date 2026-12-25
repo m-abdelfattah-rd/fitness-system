@@ -9,6 +9,7 @@ import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -80,6 +81,14 @@ class SettingsStore private constructor(
 
     suspend fun setShowArabicNames(value: Boolean) {
         store.updateData { it.withShowArabicNames(value) }
+    }
+
+    /** الإعدادات الحالية كقيمة واحدة، للنسخة الاحتياطية. */
+    suspend fun snapshot(): AppSettings = store.data.first()
+
+    /** استعادة إعدادات النسخة كوحدة واحدة، مش مفتاح مفتاح. */
+    suspend fun replaceWith(settings: AppSettings) {
+        store.updateData { settings }
     }
 
     companion object {

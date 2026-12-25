@@ -21,6 +21,8 @@ import com.mohammad.sport.data.RecipeEntity
 import com.mohammad.sport.data.RecipeIngredientEntity
 import com.mohammad.sport.data.RecipeStepEntity
 import com.mohammad.sport.data.SearchCacheEntity
+import com.mohammad.sport.data.SettingsDto
+import com.mohammad.sport.data.SettingsStore
 import com.mohammad.sport.data.UsualMealStore
 import com.mohammad.sport.data.WaterEntryEntity
 import com.mohammad.sport.data.WeightEntryEntity
@@ -65,6 +67,7 @@ data class BulkFoodNutritionResult(
 
 class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)) {
     private val usualMeals = UsualMealStore(context.applicationContext, db)
+    private val settings = SettingsStore.get(context.applicationContext)
     private val barcodeRepository = BarcodeRepository(db)
     private val foodSearchRepository = FoodSearchRepository(db)
     private val offSearchRepository = OffSearchRepository(db, HttpUrlTransport())
@@ -295,13 +298,16 @@ class AppRepository(context: Context, private val db: AppDb = AppDb.get(context)
                 weights = db.weightDao().all(),
                 datasetVersion = db.foodDatasetDao().get()?.version,
                 usualMeal = usualMeals.backupItems(),
-                tables = Backup.exportTables(db.openHelper.readableDatabase)
+                tables = Backup.exportTables(db.openHelper.readableDatabase),
+                settings = settings.snapshot().let {
+                    SettingsDto(it.showArabicNames, it.hijriYearOffsets)
+                }
             )
         )
     }
 
     suspend fun importJson(text: String) {
-        Backup.restore(db, text, usualMeals)
+        Backup.restore(db, text, usualMeals, settings)
     }
 
     suspend fun findBarcode(barcode: String): MappedFood? = barcodeRepository.find(barcode)
