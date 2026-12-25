@@ -175,32 +175,41 @@ fun ProgressScreen(vm: AppViewModel) {
             fontSize = 12.sp,
             modifier = Modifier.testTag("progress-day-activities")
         )
-        Card(Modifier.fillMaxWidth().testTag("progress-one-rm")) {
-            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("تقدير 1RM", style = MaterialTheme.typography.titleMedium)
+        OneRmCard(oneRm)
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+        note?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp) }
+    }
+}
+
+/**
+ * كارت تقدير 1RM. منفصل عن الشاشة عشان تيست الروبورازي يصوّره بأرقام حقيقية،
+ * مش بحالة فاضية بس.
+ */
+@Composable
+internal fun OneRmCard(oneRm: List<OneRmSummary>, modifier: Modifier = Modifier) {
+    Card(modifier.fillMaxWidth().testTag("progress-one-rm")) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("تقدير 1RM", style = MaterialTheme.typography.titleMedium)
+            Text(
+                "أعلى تقدير من أفضل مجموعة سجّلتها، وآخر جلسة، والاتجاه — من بياناتك المحفوظة.",
+                fontSize = 12.sp
+            )
+            if (oneRm.isEmpty()) {
                 Text(
-                    "أعلى تقدير من أفضل مجموعة سجّلتها، وآخر جلسة، والاتجاه — من بياناتك المحفوظة.",
-                    fontSize = 12.sp
+                    "سجّل مجموعات في الجيم عشان يظهر التقدير.",
+                    fontSize = 12.sp,
+                    modifier = Modifier.testTag("progress-one-rm-empty")
                 )
-                if (oneRm.isEmpty()) {
+            } else {
+                oneRm.forEachIndexed { index, summary ->
                     Text(
-                        "سجّل مجموعات في الجيم عشان يظهر التقدير.",
-                        fontSize = 12.sp,
-                        modifier = Modifier.testTag("progress-one-rm-empty")
+                        StrengthTrends.oneRmLine(summary),
+                        fontSize = 13.sp,
+                        modifier = Modifier.testTag("progress-one-rm-$index")
                     )
-                } else {
-                    oneRm.forEachIndexed { index, summary ->
-                        Text(
-                            StrengthTrends.oneRmLine(summary),
-                            fontSize = 13.sp,
-                            modifier = Modifier.testTag("progress-one-rm-$index")
-                        )
-                    }
                 }
             }
         }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-        note?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 12.sp) }
     }
 }
 
