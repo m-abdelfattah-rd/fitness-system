@@ -1,6 +1,8 @@
 package com.mohammad.sport.data
 
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.Locale
 
 /**
@@ -15,7 +17,10 @@ object CsvExport {
 
     fun bundle(file: BackupFile): Map<String, String> = linkedMapOf(
         "meals.csv" to meals(file),
-        "weights.csv" to weights(file)
+        "weights.csv" to weights(file),
+        "gym_sets.csv" to gymSets(file),
+        "fasting.csv" to fasting(file),
+        "water.csv" to water(file)
     )
 
     fun meals(file: BackupFile): String {
@@ -46,6 +51,79 @@ object CsvExport {
             )
         }
     )
+
+    /** مجموعات الجيم: صف لكل مجموعة، مرتبة بوقت التسجيل. التاريخ والوقت بـUTC. */
+    fun gymSets(file: BackupFile): String {
+        val header = listOf("date", "session_id", "exercise", "set_number", "reps", "weight_kg", "logged_at_utc")
+        val table = raw(file, "gym_session_sets") ?: return csv(header, emptyList())
+        val rows = table.rows.sortedBy { cell(it, table, "loggedAt")?.toLongOrNull() ?: 0L }.map { row ->
+            val loggedAt = cell(row, table, "loggedAt")
+            listOf(
+                utcDate(loggedAt),
+                cell(row, table, "sessionId") ?: "",
+                cell(row, table, "exerciseName") ?: "",
+                cell(row, table, "setNumber") ?: "",
+                cell(row, table, "reps") ?: "",
+                num(cell(row, table, "weightKg")?.toDoubleOrNull()),
+                utcInstant(loggedAt)
+            )
+        }
+        return csv(header, rows)
+    }
+
+    /** الصيام: صف لكل جلسة صيام، مرتبة بوقت البداية. */
+    fun fasting(file: BackupFile): String {
+        val header = listOf(
+            "date", "protocol_id", "started_at_utc", "ended_at_utc", "planned_minutes", "status", "notes"
+        )
+        val table = raw(file, "fasting_logs") ?: return csv(header, emptyList())
+        val rows = table.rows.sortedBy { cell(it, table, "startedAt")?.toLongOrNull() ?: 0L }.map { row ->
+            val startedAt = cell(row, table, "startedAt")
+            listOf(
+                utcDate(startedAt),
+                cell(row, table, "protocolId") ?: "",
+                utcInstant(startedAt),
+                utcInstant(cell(row, table, "endedAt")),
+                cell(row, table, "plannedMinutes") ?: "",
+                cell(row, table, "status") ?: "",
+                cell(row, table, "notes") ?: ""
+            )
+        }
+        return csv(header, rows)
+    }
+
+    /** الماء: صف لكل تسجيل، والتاريخ هو يوم المستخدم المحفوظ مش يوم UTC. */
+    fun water(file: BackupFile): String {
+        val header = listOf("date", "amount_ml", "logged_at_utc")
+        val table = raw(file, "water_intake") ?: return csv(header, emptyList())
+        val rows = table.rows.sortedBy { cell(it, table, "loggedAt")?.toLongOrNull() ?: 0L }.map { row ->
+            listOf(
+                cell(row, table, "localDate") ?: "",
+                cell(row, table, "amountMl") ?: "",
+                utcInstant(cell(row, table, "loggedAt"))
+            )
+        }
+        return csv(header, rows)
+    }
+
+    private fun raw(file: BackupFile, name: String): RawTableDto? =
+        file.tables.firstOrNull { it.name == name }
+
+    /** قيمة عمود في صف خام، أو null لو العمود مش في الجدول أو القيمة فاضية. */
+    private fun cell(row: List<RawCellDto>, table: RawTableDto, column: String): String? {
+        val index = table.columns.indexOf(column)
+        if (index < 0) return null
+        return row.getOrNull(index)?.value
+    }
+
+    /** يوم UTC من مللي ثانية، عشان الملف يبقى واحد مهما كانت منطقة الجهاز. */
+    private fun utcDate(millis: String?): String =
+        millis?.toLongOrNull()?.let {
+            Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate().toString()
+        } ?: ""
+
+    private fun utcInstant(millis: String?): String =
+        millis?.toLongOrNull()?.let { Instant.ofEpochMilli(it).toString() } ?: ""
 
     private fun csv(header: List<String>, rows: List<List<String>>): String =
         BOM + (listOf(header) + rows).joinToString("\r\n") { r -> r.joinToString(",") { escape(it) } } + "\r\n"
