@@ -38,6 +38,37 @@ class ScreenTourTest {
     /** كل شاشة: اسمها، وحالتها، وسببها لو مش ظاهرة. */
     private val results = LinkedHashMap<String, String>()
 
+    /**
+     * البوابة: كل شاشة في القايمة دي لازم تخلص PASS ومعاها صورة على الجهاز.
+     * الجولة بترجع صفر بس لما الـ22 كلهم يتصوّروا؛ أي شاشة ناقصة = فشل الاختبار.
+     * الشاشات اللي فتحت من «المزيد» بعد #226 مالهاش تاب في الشريط السفلي،
+     * فالجولة بتفتح الـhub الأول (more-tab) وبعدها بتضغط مفتاح الشاشة جواه.
+     */
+    private val expectedScreens = linkedMapOf(
+        "onboarding" to "onboarding",
+        "weight" to "weight",
+        "ble_device_picker" to "ble-device-picker",
+        "today" to "today",
+        "more_hub" to "more",
+        "dashboard" to "dashboard",
+        "diary" to "diary",
+        "goals" to "goals",
+        "assistant" to "assistant",
+        "settings" to "settings",
+        "backup" to "backup",
+        "huawei_import" to "huawei-import",
+        "add_food" to "add-food",
+        "exercises" to "exercises",
+        "exercise_detail" to "exercise-detail",
+        "exercise_credits" to "exercise-credits",
+        "log_workout" to "log-workout",
+        "gym_session" to "gym-session",
+        "progress" to "progress",
+        "water" to "water",
+        "fasting" to "fasting",
+        "recipes" to "recipes"
+    )
+
     @Test
     fun everyScreenIsReachableAndRenders() {
         // شاشة الميزان والساعة بتطلب إذن البلوتوث أول ما تفتح. بنمنحه من التيست
@@ -104,16 +135,29 @@ class ScreenTourTest {
             shot("today")
         }
 
-        // ---------- 5. اللوحة ----------
+        // ---------- 5. «المزيد»: الـhub نفسه ----------
+        screen("more_hub") {
+            openMore()
+            composeRule.onNodeWithTag("dashboard-tab").assertIsDisplayed()
+            composeRule.onNodeWithTag("diary-tab").assertExists()
+            composeRule.onNodeWithTag("goals-tab").assertExists()
+            composeRule.onNodeWithTag("assistant-tab").assertExists()
+            composeRule.onNodeWithTag("settings-tab").assertExists()
+            shot("more")
+        }
+
+        // ---------- 6. اللوحة (من «المزيد») ----------
         screen("dashboard") {
+            openMore()
             composeRule.onNodeWithTag("dashboard-tab").performClick()
             awaitTag("dashboard-screen")
             composeRule.onNodeWithTag("dashboard-screen").assertIsDisplayed()
             shot("dashboard")
         }
 
-        // ---------- 6. اليوميات ----------
+        // ---------- 7. اليوميات (من «المزيد») ----------
         screen("diary") {
+            openMore()
             composeRule.onNodeWithTag("diary-tab").performClick()
             awaitTag("diary-screen")
             composeRule.onNodeWithTag("diary-screen").assertIsDisplayed()
@@ -121,8 +165,9 @@ class ScreenTourTest {
             shot("diary")
         }
 
-        // ---------- 7. الأهداف ----------
+        // ---------- 8. الأهداف (من «المزيد») ----------
         screen("goals") {
+            openMore()
             composeRule.onNodeWithTag("goals-tab").performClick()
             awaitTag("goals-screen")
             composeRule.onNodeWithTag("goals-screen").assertIsDisplayed()
@@ -143,6 +188,33 @@ class ScreenTourTest {
             awaitTag("exercise-list", 30_000)
             composeRule.onNodeWithTag("exercise-list").assertIsDisplayed()
             shot("exercises")
+        }
+
+        // ---------- 9b. تفاصيل تمرين (الفيديو جوه الشاشة نفسها) ----------
+        screen("exercise_detail") {
+            composeRule.onNodeWithTag("exercise-list")
+                .performScrollToNode(hasTestTag("exercise-barbell-back-squat"))
+            composeRule.onNodeWithTag("exercise-barbell-back-squat").performClick()
+            awaitTag("exercise-detail", 25_000)
+            composeRule.onNodeWithTag("exercise-detail").assertIsDisplayed()
+            shot("exercise-detail")
+        }
+
+        // ---------- 9c. المصادر والتراخيص (من تفاصيل التمرين) ----------
+        screen("exercise_credits") {
+            composeRule.onNodeWithTag("exercise-detail")
+                .performScrollToNode(hasTestTag("exercise-detail-credits"))
+            composeRule.onNodeWithTag("exercise-detail-credits").performClick()
+            awaitTag("exercise-credits", 25_000)
+            composeRule.onNodeWithTag("exercise-credits").assertIsDisplayed()
+            composeRule.onNodeWithTag("credits-wger").assertExists()
+            shot("exercise-credits")
+            composeRule.onNodeWithTag("exercise-credits-back").performClick()
+            awaitTag("exercise-detail", 20_000)
+            composeRule.onNodeWithTag("exercise-detail")
+                .performScrollToNode(hasText("رجوع للتمارين"))
+            composeRule.onNodeWithText("رجوع للتمارين").performClick()
+            awaitTag("exercise-list", 20_000)
         }
 
         // ---------- 10. تسجيل تمرين ----------
@@ -167,6 +239,20 @@ class ScreenTourTest {
             shot("gym-session")
             composeRule.onNodeWithText("رجوع للتمارين").performClick()
             awaitTag("exercise-list", 20_000)
+        }
+
+        // ---------- 10c. النوم والإنجازات (من «اليوم») ----------
+        screen("progress") {
+            clickTab("اليوم")
+            awaitToday()
+            revealTag("open-progress")
+            composeRule.onNodeWithTag("open-progress").performClick()
+            awaitTag("progress-sleep-hours", 25_000)
+            composeRule.onNodeWithTag("progress-selected-date").assertIsDisplayed()
+            composeRule.onNodeWithTag("progress-calendar").assertExists()
+            shot("progress")
+            clickTab("اليوم")
+            awaitToday()
         }
 
         // ---------- 11. الماء ----------
@@ -204,18 +290,18 @@ class ScreenTourTest {
             awaitToday()
         }
 
-        // ---------- 14. المساعد ----------
+        // ---------- 9. المساعد (من «المزيد») ----------
         screen("assistant") {
+            openMore()
             composeRule.onNodeWithTag("assistant-tab").performClick()
             awaitText("مساعدك", 20_000)
             composeRule.onNodeWithText("مساعدك").assertIsDisplayed()
             shot("assistant")
         }
 
-        // ---------- 15. الإعدادات ----------
+        // ---------- 10. الخيارات (من «المزيد») ----------
         screen("settings") {
-            composeRule.onNodeWithTag("settings-tab").performClick()
-            awaitTag("settings-screen")
+            openSettings()
             composeRule.onNodeWithTag("settings-screen").assertIsDisplayed()
             shot("settings")
         }
@@ -239,8 +325,7 @@ class ScreenTourTest {
             shot("add-food-english-names")
 
             // ونرجّعه تاني ونتأكد إن العربي رجع.
-            composeRule.onNodeWithTag("settings-tab").performClick()
-            awaitTag("settings-screen")
+            openSettings()
             composeRule.onNodeWithTag("settings-arabic-names-switch").assertIsOff()
             composeRule.onNodeWithTag("settings-arabic-names-switch").performClick()
             settle()
@@ -254,8 +339,7 @@ class ScreenTourTest {
             composeRule.onNodeWithText("Egyptian fava bean taameya, deep-fried").assertDoesNotExist()
             shot("add-food-arabic-names")
 
-            composeRule.onNodeWithTag("settings-tab").performClick()
-            awaitTag("settings-screen")
+            openSettings()
         }
 
         // ---------- 16. النسخ الاحتياطي (من الإعدادات زي المستخدم) ----------
@@ -268,8 +352,7 @@ class ScreenTourTest {
 
         // ---------- 16b. صف الاستيراد في الإعدادات ----------
         screen("settings_import_opens_backup") {
-            composeRule.onNodeWithTag("settings-tab").performClick()
-            awaitTag("settings-screen")
+            openSettings()
             composeRule.onNodeWithTag("settings-import").performScrollTo().performClick()
             awaitText("النسخ الاحتياطي")
             composeRule.onNodeWithText("استيراد نسخة").assertIsDisplayed()
@@ -289,9 +372,13 @@ class ScreenTourTest {
 
         val report = writeReport()
         val failed = results.filterValues { it.startsWith("FAIL") }
+        val notPassed = expectedScreens.keys.filter { results[it] != "PASS" }
+        val missingShots = expectedScreens.values.filter { shotMissing(it) }
+        val captured = expectedScreens.count { results[it.key] == "PASS" && !shotMissing(it.value) }
         assertTrue(
-            "جولة الشاشات فشلت في: ${failed.keys}\n$report",
-            failed.isEmpty()
+            "جولة الشاشات: ${expectedScreens.size} شاشة متوقعة، اتصرّف منهم $captured. " +
+                "فشل=${failed.keys} مش PASS=${notPassed} صور ناقصة=${missingShots}\n$report",
+            failed.isEmpty() && notPassed.isEmpty() && missingShots.isEmpty()
         )
     }
 
@@ -349,6 +436,21 @@ class ScreenTourTest {
         }
     }
 
+    /**
+     * «المزيد» هو المدخل الوحيد للوحة/اليوميات/الأهداف/المساعد/الخيارات بعد #226.
+     * الضغط على more-tab من أي شاشة جوه الـhub بيرجّع للـhub نفسه.
+     */
+    private fun openMore() {
+        composeRule.onNodeWithTag("more-tab").performClick()
+        awaitTag("dashboard-tab")
+    }
+
+    private fun openSettings() {
+        openMore()
+        composeRule.onNodeWithTag("settings-tab").performClick()
+        awaitTag("settings-screen")
+    }
+
     /** تاب الشريط السفلي بالنص (اليوم/أكل/الجسم مالهمش testTag). */
     private fun clickTab(label: String) {
         composeRule.onNode(hasText(label) and hasClickAction()).performClick()
@@ -386,6 +488,13 @@ class ScreenTourTest {
         File(artifacts(), "$name.png").outputStream().use { stream ->
             assertTrue("كتابة صورة $name فشلت", requireNotNull(bitmap).compress(Bitmap.CompressFormat.PNG, 100, stream))
         }
+        // الملف نفسه هو الدليل: صورة مش مكتوبة = الشاشة مش متصوّرة.
+        assertTrue("ملف صورة $name.png مش موجود أو فاضي", !shotMissing(name))
+    }
+
+    private fun shotMissing(name: String): Boolean {
+        val file = File(artifacts(), "$name.png")
+        return !file.isFile || file.length() == 0L
     }
 
     private fun writeReport(): String {
@@ -400,6 +509,12 @@ class ScreenTourTest {
             appendLine("installed apk bytes: ${apk.length()}")
             appendLine()
             results.forEach { (name, result) -> appendLine("$name: $result") }
+            appendLine()
+            appendLine("screens expected: ${expectedScreens.size}")
+            appendLine("screens captured: ${expectedScreens.count { results[it.key] == "PASS" && !shotMissing(it.value) }}")
+            for ((screenName, shotName) in expectedScreens) {
+                if (results[screenName] != "PASS" || shotMissing(shotName)) appendLine("MISSING $screenName ($shotName.png)")
+            }
             appendLine()
             appendLine("PASS: ${results.values.count { it == "PASS" }}")
             appendLine("UNREACHABLE: ${results.values.count { it.startsWith("UNREACHABLE") }}")
