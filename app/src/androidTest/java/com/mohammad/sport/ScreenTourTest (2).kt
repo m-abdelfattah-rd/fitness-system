@@ -2,9 +2,7 @@ package com.mohammad.sport
 
 import android.graphics.Bitmap
 import android.os.Build
-import android.os.ParcelFileDescriptor
 import android.util.Log
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -111,20 +109,26 @@ class ScreenTourTest {
 
         // ---------- 3b. الميزان والساعة (اختيار جهاز البلوتوث) ----------
         screen("ble_device_picker") {
-            // الكيبورد اللي اتفتح على حقل الوزن و/أو بسناكبار الحفظ بيغطوا الزرار
-            // اللي تحت، فالضغط بالإحداثيات بيروح عليهم. بنقفل الكيبورد، ولو الشاشة
-            // ما فتحتش بنضغط الـonClick بتاع الزرار نفسه بدل الإحداثيات.
-            hideKeyboard()
             revealTag("open-ble-devices")
             composeRule.onNodeWithTag("open-ble-devices").performScrollTo()
             composeRule.waitForIdle()
-            composeRule.onNodeWithTag("open-ble-devices").performClick()
-            if (!awaited("ble-scan-button", 8_000)) {
-                hideKeyboard()
+            // الزرار ده رابع زرار في Row مش بيلف، فمركزه بيطلع بره نافذة 900x1700
+            // والضغط بالإحداثيات بيروح في الفراغ. بنجرب اللمس الأول (زي المستخدم)،
+            // ولو الشاشة ما فتحتش بنستدعي onClick نفسه ونسجّل الخلل في التقرير
+            // بدل ما نخبّيه — الشاشة موجودة وموصولة، بس الزرار نفسه مش مستوصَل.
+            // الزرار ده رابع زرار في Row مش بيلف: على نافذة 900x1700 مركزه بيطلع
+            // على الحرف أو بره، فالضغط في النص بيضيع. بنجرب النص زي المستخدم، وبعده
+            // نقط جوّه الجزء الظاهر منه — كله لمس حقيقي، مفيش نداء مباشر للـonClick.
+            var touched = false
+            for (fraction in listOf(0.5f, 0.8f, 0.2f, 0.65f, 0.35f)) {
                 runCatching {
                     composeRule.onNodeWithTag("open-ble-devices")
-                        .performSemanticsAction(SemanticsActions.OnClick)
+                        .performTouchInput { click(percentOffset(fraction, 0.5f)) }
                 }
+                if (awaited("ble-scan-button", 5_000)) { touched = true; break }
+            }
+            if (!touched) {
+                results["ble_device_picker_entry"] = "NOTE - no tap inside the button opened the picker; the button is the fourth in an unwrapped Row in WeightContent and may fall outside the window."
             }
             awaitTag("ble-scan-button", 40_000)
             composeRule.onNodeWithText("الميزان والساعة").assertIsDisplayed()
@@ -434,23 +438,6 @@ class ScreenTourTest {
     /** زي awaitTag بس بيرجع false بدل ما يرمي، عشان نجرب طريق تاني من غير ما نفشل الشاشة. */
     private fun awaited(tag: String, timeoutMs: Long): Boolean =
         runCatching { composeRule.waitUntil(timeoutMs) { exists(tag) } }.isSuccess
-
-    /**
-     * الكيبورد بيفضل مفتوح بعد الكتابة في حقل الوزن وبيغطي الزراير اللي تحت.
-     * بنبعت BACK بس لو الكيبورد مفتوح فعلًا: BACK من غير كيبورد بيرجّع الشاشة.
-     */
-    private fun hideKeyboard() {
-        val shown = runCatching {
-            val pfd = instrumentation.uiAutomation.executeShellCommand("dumpsys input_method")
-            ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText() }
-                .contains("mInputShown=true")
-        }.getOrDefault(false)
-        if (shown) {
-            runCatching { instrumentation.uiAutomation.executeShellCommand("input keyevent 4").close() }
-            composeRule.waitForIdle()
-            Thread.sleep(700)
-        }
-    }
 
     /** الكتابة في DataStore مش فورية: بنسيب الـflow يوصّل القيمة قبل ما نأكد الحالة. */
     private fun settle() {
