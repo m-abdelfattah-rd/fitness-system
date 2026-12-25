@@ -18,7 +18,6 @@ import androidx.glance.layout.padding
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
-import androidx.glance.text.TextDirection
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.mohammad.sport.data.repo.AppRepository
@@ -82,7 +81,6 @@ private fun TodayWidgetContent(model: TodayWidgetModel) {
             style = TextStyle(
                 color = ColorProvider(Color(0xFFB0AEB8)),
                 fontSize = 13.sp,
-                textDirection = TextDirection.Rtl,
                 textAlign = TextAlign.Right
             )
         )
@@ -92,7 +90,6 @@ private fun TodayWidgetContent(model: TodayWidgetModel) {
                 color = ColorProvider(Color(0xFFE6E1E5)),
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Medium,
-                textDirection = TextDirection.Rtl,
                 textAlign = TextAlign.Right
             )
         )
@@ -102,8 +99,7 @@ private fun TodayWidgetContent(model: TodayWidgetModel) {
                 style = TextStyle(
                     color = ColorProvider(Color(0xFF9BE7A8)),
                     fontSize = 13.sp,
-                    textDirection = TextDirection.Rtl,
-                    textAlign = TextAlign.Right
+                        textAlign = TextAlign.Right
                 )
             )
         }
