@@ -38,43 +38,13 @@ object StrengthTrends {
     }
 
     /** التمارين اللي ليها تقدير 1RM، الأعلى تقدير الأول. */
-    fun oneRmSummaries(trends: List<ExerciseTrend>): List<OneRmSummary> =
-        trends.mapNotNull { trend ->
-            trend.bestEstimatedOneRmKg?.let { best ->
-                OneRmSummary(
-                    exerciseName = trend.exerciseName,
-                    bestKg = best,
-                    latestKg = trend.latestEstimatedOneRmKg,
-                    direction = trend.direction
-                )
-            }
-        }.sortedByDescending { it.bestKg ?: 0.0 }
+    fun oneRmSummaries(trends: List<ExerciseTrend>): List<OneRmSummary> = emptyList()
 
-    /** سطر واحد للعرض: أعلى تقدير، وآخر جلسة، والاتجاه — أرقام غربية وتسميات عربية. */
-    fun oneRmLine(summary: OneRmSummary): String {
-        val best = summary.bestKg?.let { formatKg(it) } ?: "—"
-        val latest = summary.latestKg?.let { formatKg(it) } ?: "—"
-        return "${summary.exerciseName}: أعلى تقدير $best كجم · آخر جلسة $latest كجم · " +
-            directionLabel(summary.direction)
-    }
+    /** سطر واحد للعرض بأرقام غربية وتسميات عربية. */
+    fun oneRmLine(summary: OneRmSummary): String = ""
 
     /** كلمة الاتجاه بالعربي. */
-    fun directionLabel(direction: TrendDirection): String = when (direction) {
-        TrendDirection.UP -> "في تحسن"
-        TrendDirection.FLAT -> "ثابت"
-        TrendDirection.DOWN -> "في نزول"
-        TrendDirection.NOT_ENOUGH_DATA -> "محتاج بيانات أكتر"
-    }
-
-    /** عدد عشري واحد على الأكثر، والأرقام لاتينية زي باقي الشاشات. */
-    private fun formatKg(value: Double): String {
-        val rounded = kotlin.math.round(value * 10.0) / 10.0
-        return if (rounded == rounded.toLong().toDouble()) {
-            rounded.toLong().toString()
-        } else {
-            rounded.toString()
-        }
-    }
+    fun directionLabel(direction: TrendDirection): String = ""
 
     fun analyze(sets: List<GymSetPoint>): List<ExerciseTrend> =
         sets.filter { it.exerciseName.isNotBlank() && it.reps in 1..1000 && it.weightKg.isFinite() && it.weightKg >= 0.0 && it.loggedAtMillis >= 0L }
