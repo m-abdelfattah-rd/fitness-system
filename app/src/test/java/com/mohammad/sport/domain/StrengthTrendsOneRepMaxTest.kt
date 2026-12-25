@@ -45,11 +45,14 @@ class StrengthTrendsOneRepMaxTest {
     fun noEstimateForBodyweightOrLongSets() {
         val sets = listOf(
             GymSetPoint("عقلة", 8, 0.0, 0L),
-            GymSetPoint("سكوات", 20, 50.0, 0L)
+            GymSetPoint("سكوات", 20, 50.0, 0L),
+            // الوحيد اللي ليه تقدير: القايمة لازم تطلع فيه هو بس، مش فاضية.
+            GymSetPoint("بنش", 5, 100.0, 0L)
         )
-        assertTrue(
-            "مفيش تقدير لوزن الجسم ولا لأكتر من 12 عدة، فمفيش سطور",
-            StrengthTrends.oneRmSummaries(StrengthTrends.analyze(sets)).isEmpty()
+        assertEquals(
+            "مفيش تقدير لوزن الجسم ولا لأكتر من 12 عدة، واللي ليه تقدير بيفضل",
+            listOf("بنش"),
+            StrengthTrends.oneRmSummaries(StrengthTrends.analyze(sets)).map { it.exerciseName }
         )
     }
 
