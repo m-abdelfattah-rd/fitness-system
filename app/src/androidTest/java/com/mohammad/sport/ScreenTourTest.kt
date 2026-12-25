@@ -277,6 +277,10 @@ class ScreenTourTest {
             composeRule.onNodeWithTag("progress-selected-date").assertIsDisplayed()
             composeRule.onNodeWithTag("progress-calendar").assertExists()
             shot("progress")
+            // كارت 1RM في آخر الشاشة: بنسكرول ليه وب نصوّره، عشان الإيفيدنس يبان فيه الرقم.
+            revealTag("progress-one-rm")
+            composeRule.onNodeWithTag("progress-one-rm").assertExists()
+            shot("progress-one-rm")
             clickTab("اليوم")
             awaitToday()
         }
