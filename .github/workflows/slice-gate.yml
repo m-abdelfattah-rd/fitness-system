@@ -1,0 +1,29 @@
+name: slice-gate
+
+# (#272) سقف حجم الشريحة: أكبر من 400 سطر أو 15 ملف = أحمر.
+# الرقمين من docs/process/operating-model-v2.md §4 (slice size) و§6.1 G4.
+# مفيش override: الشريحة الكبيرة تتقسم، مش تتعمّى.
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, edited ]
+
+permissions:
+  contents: read
+
+jobs:
+  size:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # العدّ نفسه لازم يكون قابل للفشل: 400/401 سطر، 15/16 ملف، وملف ثنائي.
+      - name: The counter can fail (self-test)
+        run: bash .github/scripts/slice-gate.sh --self-test
+
+      - name: The slice stays within 400 lines and 15 files
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash .github/scripts/slice-gate.sh --check
