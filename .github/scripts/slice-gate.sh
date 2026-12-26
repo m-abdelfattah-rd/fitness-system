@@ -12,6 +12,11 @@ summary() {
   return 0
 }
 
+# exemption_reason <body> → نص السبب المكتوب في «Slice-exemption: ...» (فاضي لو مفيش)
+exemption_reason() {
+  if printf '%s\n' "${1:-}" | grep -qiE '^[[:space:]]*slice-exemption:'; then printf 'معفى\n'; fi
+}
+
 # measure <numstat> <name-only> → "أسطر ملفات"
 # الأسطر = مجموع الإضافات والحذف من numstat. الملف الثنائي بيطلع «-» فيطلع صفر سطر.
 measure() {
@@ -26,12 +31,21 @@ measure() {
   printf '%s %s\n' "$lines" "$files"
 }
 
-# verdict <أسطر> <ملفات> → 0 مسموح، 1 مرفوض
-verdict() {
+# oversize <أسطر> <ملفات> → 0 جوه الحد، 1 أكبر من الحد
+oversize() {
   local lines="$1" files="$2"
-  [ "$lines" -gt "$MAX_LINES" ] && return 1
-  [ "$files" -gt "$MAX_FILES" ] && return 1
-  return 0
+  [ "$lines" -gt "$MAX_LINES" ] && return 0
+  [ "$files" -gt "$MAX_FILES" ] && return 0
+  return 1
+}
+
+# verdict <أسطر> <ملفات> [سبب الإعفاء] → 0 مسموح، 1 مرفوض
+# الشريحة الكبيرة بتعدّي بس بإعفاء مكتوب سببه؛ إعفاء من غير سبب = مرفوض.
+verdict() {
+  local lines="$1" files="$2" reason="${3:-}"
+  if ! oversize "$lines" "$files"; then return 0; fi
+  [ -n "$reason" ] && return 0
+  return 1
 }
 
 self_test() {
@@ -39,13 +53,22 @@ self_test() {
   ok() { echo "ok   $1"; report="${report}- ok: $1"$'\n'; }
   bad() { echo "FAIL $1"; report="${report}- **FAIL**: $1"$'\n'; fails=$((fails + 1)); }
 
-  # expect <الاسم> <numstat> <names> <allow|deny>
+  # expect <الاسم> <numstat> <names> <allow|deny> [نص الإعفاء] [used|unused]
   expect() {
-    local got lines files
+    local got lines files reason state
     read -r lines files <<< "$(measure "$2" "$3")"
+    reason=$(exemption_reason "${5:-}")
     got=deny
-    if verdict "$lines" "$files"; then got=allow; fi
-    if [ "$got" = "$4" ]; then ok "$1 ($lines سطر، $files ملف)"; else bad "$1 (متوقع $4، طلع $got — $lines سطر، $files ملف)"; fi
+    if verdict "$lines" "$files" "$reason"; then got=allow; fi
+    state=unused
+    if oversize "$lines" "$files" && [ -n "$reason" ]; then state=used; fi
+    if [ "$got" != "$4" ]; then
+      bad "$1 (متوقع $4، طلع $got — $lines سطر، $files ملف)"
+    elif [ -n "${6:-}" ] && [ "$state" != "$6" ]; then
+      bad "$1 (متوقع الإعفاء $6، طلع $state)"
+    else
+      ok "$1 ($lines سطر، $files ملف، إعفاء $state)"
+    fi
   }
 
   local i n400 n401 f15 f16
@@ -63,6 +86,10 @@ self_test() {
   expect "ملف ثنائي مش بيتحسب أسطر" $'-\t-\timage.png' "image.png" allow
   expect "مجموع ملفات بيعدّي 400" $'250\t0\ta.txt\n0\t200\tb.txt' $'a.txt\nb.txt' deny
   expect "حذف كتير بيعدّي 400" $'0\t401\ta.txt' "a.txt" deny
+  expect "شريحة كبيرة بإعفاء مكتوب مسموحة" "$n401" "f.txt" allow "Slice-exemption: 50 ملف skill جديد، شريحة واحدة متفق عليها" used
+  expect "شريحة كبيرة من غير إعفاء مرفوضة" "$n401" "f.txt" deny "" unused
+  expect "Slice-exemption من غير سبب مرفوض" "$n401" "f.txt" deny "Slice-exemption:" unused
+  expect "إعفاء من غير شريحة كبيرة = مش مستخدم" "$n400" "f.txt" allow "Slice-exemption: سبب" unused
 
   summary "### slice-gate · self-test"$'\n'"$report"
   if [ "$fails" -gt 0 ]; then
@@ -88,10 +115,26 @@ check() {
   fi
 
   read -r lines files <<< "$(measure "$numstat" "$names")"
+  local reason exempted=0
+  reason=$(exemption_reason "${PR_BODY:-}")
   echo "الشريحة: $lines سطر · $files ملف (الحد $MAX_LINES سطر · $MAX_FILES ملف)"
   summary "### slice-gate"$'\n'"- أسطر: $lines (الحد $MAX_LINES)"$'\n'"- ملفات: $files (الحد $MAX_FILES)"
 
-  if ! verdict "$lines" "$files"; then
+  if oversize "$lines" "$files" && [ -n "$reason" ]; then
+    exempted=1
+    echo "إعفاء مكتوب: $reason"
+    echo "::notice::الشريحة معفاة بسبب مكتوب: $reason"
+    summary "- **إعفاء مستخدم**: نعم"$'\n'"- السبب: $reason"$'\n'"- الزيادة: $((lines > MAX_LINES ? lines - MAX_LINES : 0)) سطر، $((files > MAX_FILES ? files - MAX_FILES : 0)) ملف"
+  elif oversize "$lines" "$files"; then
+    echo "الشريحة كبيرة ومفيش «Slice-exemption:» بسبب مكتوب في وصف الـPR."
+    summary "- إعفاء مستخدم: لا"
+  else
+    [ -n "$reason" ] && summary "- إعفاء مكتوب بس مش مستخدم (الشريحة جوه الحد)"
+  fi
+  echo "شرائح معفاة في الرن ده: $exempted"
+  summary "- عدد الشرائح المعفاة في الرن: $exempted"
+
+  if ! verdict "$lines" "$files" "$reason"; then
     if [ "$lines" -gt "$MAX_LINES" ]; then
       echo "::error::الشريحة $lines سطر — أكبر من $MAX_LINES بـ $((lines - MAX_LINES))."
     fi
