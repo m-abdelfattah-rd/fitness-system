@@ -1,0 +1,44 @@
+name: repo-hygiene
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  repo-root:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      # بوابة الجذر (#244): أي مدخل جديد في جذر الريبو لازم يتضاف للقائمة صراحةً،
+      # والقائمة هي اللي بيقراها RepoLayoutTest كمان، فمفيش نسختين من القاعدة.
+      - name: Only the known entries at the repo root
+        run: |
+          set -euo pipefail
+          list=".github/repo-root-allowlist.txt"
+          if [ ! -f "$list" ]; then
+            echo "::error::missing $list"
+            exit 1
+          fi
+          exact=$(grep -vE '^[[:space:]]*(#|$)' "$list" | grep -v '^re:' || true)
+          regex=$(grep -E '^re:' "$list" | sed 's/^re://' || true)
+          bad=""
+          while IFS= read -r name; do
+            [ -z "$name" ] && continue
+            if printf '%s\n' "$exact" | grep -Fxq -- "$name"; then
+              continue
+            fi
+            if [ -n "$regex" ] && printf '%s\n' "$name" | grep -Eq -- "$regex"; then
+              continue
+            fi
+            bad="${bad}${name}"$'\n'
+          done < <(ls -A)
+          if [ -n "$bad" ]; then
+            echo "::error::جذر الريبو فيه مدخلات مش في $list"
+            printf '%s' "$bad"
+            exit 1
+          fi
+          echo "جذر الريبو نضيف: $(ls -A | wc -l) مدخل، كلهم في القائمة."
