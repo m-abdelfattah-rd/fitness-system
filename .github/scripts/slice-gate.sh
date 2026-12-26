@@ -16,7 +16,12 @@ summary() {
 # الأسطر = مجموع الإضافات والحذف من numstat. الملف الثنائي بيطلع «-» فيطلع صفر سطر.
 measure() {
   local numstat="${1:-}" names="${2:-}" lines files
-  lines=0
+  lines=$(printf '%s\n' "$numstat" | awk -F'\t' '
+    NF >= 3 {
+      if ($1 ~ /^[0-9]+$/) l += $1
+      if ($2 ~ /^[0-9]+$/) l += $2
+    }
+    END { print l + 0 }')
   files=$(printf '%s\n' "$names" | grep -c . || true)
   printf '%s %s\n' "$lines" "$files"
 }
