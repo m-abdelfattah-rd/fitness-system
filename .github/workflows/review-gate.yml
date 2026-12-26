@@ -1,0 +1,35 @@
+name: review-gate
+
+# (#275) المراجعة المستقلة قبل الدمج — شروط §5.2 الأربعة، بعلامات الوكلاء في التعليقات.
+# ليه مش GitHub reviews: كل الكوميتات بتتكتب بحساب واحد، فالحساب مش بيقول مين راجع.
+# العلامات: REVIEWER: <agent-id> · REVIEW: <agent-id> APPROVE + 8 بنود PASS/FAIL · MERGED-BY: <agent-id>
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, edited ]
+  issue_comment:
+    types: [ created, edited ]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  independence:
+    if: github.event_name == 'pull_request' || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: The marker reader and the verdict can fail (self-test)
+        run: bash .github/scripts/review-gate.sh --self-test
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: The review is independent and complete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number || github.event.issue.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: bash .github/scripts/review-gate.sh --check
