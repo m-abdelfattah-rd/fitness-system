@@ -1,0 +1,28 @@
+name: test-count
+
+# (#273) عدد التستات ما ينقصش، وملف تست ما يخسرش assertions.
+# القاعدة من docs/process/operating-model-v2.md §4 (test integrity)، §6.1 G3 و§5.3 البند 4.
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, edited ]
+
+permissions:
+  contents: read
+
+jobs:
+  integrity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # العدّ والحكم نفسهم لازم يكونوا قابلين للفشل.
+      - name: The counter can fail (self-test)
+        run: bash .github/scripts/test-count.sh --self-test
+
+      - name: No test is deleted, ignored or emptied
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: bash .github/scripts/test-count.sh --check
