@@ -1,0 +1,18 @@
+# جذر الريبو: المسموح بس (#244). سطر لكل اسم مطابق بالحرف، أو "re:" بعده تعبير نمطي.
+# نفس الملف بيقراه .github/workflows/repo-hygiene.yml و RepoLayoutTest، فالقاعدة واحدة.
+.git
+.github
+.gradle
+.idea
+app
+build
+docs
+team
+gradle
+AGENTS.md
+README.md
+build.gradle.kts
+settings.gradle.kts
+gradle.properties
+local.properties
+re:0[0-9]-.*\.md
