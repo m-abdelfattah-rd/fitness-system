@@ -13,6 +13,26 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # (#285) التسمية: على pull_request بـactions/checkout بتنزل على refs/pull/<n>/merge،
+      # يعني التستات دي على نتيجة الدمج مش على رأس الـPR. السطور دي بتقول أي شجرة اتجرّبت،
+      # عشان الفشل ما يتلبسش على الرأس.
+      - name: Say which tree is under test
+        run: |
+          set -euo pipefail
+          {
+            echo "### Which tree android tested"
+            echo ""
+            echo "- commit under test: $(git rev-parse HEAD)"
+            if [ "${{ github.event_name }}" = "pull_request" ]; then
+              echo "- PR head: ${{ github.event.pull_request.head.sha }}"
+              echo "- base: ${{ github.event.pull_request.base.sha }}"
+              echo ""
+              echo "الرن ده على نتيجة الدمج (refs/pull/${{ github.event.pull_request.number }}/merge)، مش على رأس الـPR."
+            else
+              echo "- push to: ${{ github.ref_name }}"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
       # بوابة الملفات المكرّرة: صفحة الرفع في GitHub بتحفظ التحميل التاني باسم
       # "name (2).ext" وده بيكسر البيلد بإعادة تعريف class في نفس الـpackage.
       - name: Guard against browser duplicate filenames

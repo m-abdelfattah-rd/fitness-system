@@ -9,6 +9,24 @@ summary() {
   return 0
 }
 
+# test_removal_reason <body> → نص سبب حذف ملف تست من «Test-removal: ...» (فاضي لو مفيش)
+test_removal_reason() {
+  printf '%s\n' "${1:-}" \
+    | grep -iE '^[[:space:]]*test-removal:' \
+    | head -1 \
+    | sed -E 's/^[[:space:]]*[Tt][Ee][Ss][Tt]-[Rr][Ee][Mm][Oo][Vv][Aa][Ll]:[[:space:]]*//' \
+    | sed -E 's/[[:space:]]+$//' || true
+}
+
+# removal_allowed <total-base> <total-head> <reason> → 0 مسموح
+# حذف ملف تست بيعدّي بس بسبب مكتوب، وبشرط إن إجمالي التستات ما نزلش (فيه بديل مكانه).
+removal_allowed() {
+  local base="$1" head="$2" reason="${3:-}"
+  [ -n "$reason" ] || return 1
+  [ "$head" -ge "$base" ] || return 1
+  return 0
+}
+
 # counts <نص الملف> → "تستات فعالة assertions"
 # الفعال = @Test ناقص @Ignore/@Disabled، لأن تعطيل تست موجود تناقص.
 counts() {
@@ -77,6 +95,17 @@ fun c() { assertNull(null) }'
   expect "ملف تست جديد مسموح" "" "$one" allow
   expect "assertions أكتر مسموحة" "$one" "$two" allow
 
+  # rt <الاسم> <base> <head> <سبب> <allow|deny>
+  rt() {
+    local got=deny
+    if removal_allowed "$2" "$3" "$4"; then got=allow; fi
+    if [ "$got" = "$5" ]; then ok "$1"; else bad "$1 (متوقع $5، طلع $got)"; fi
+  }
+  rt "حذف ملف تست بسبب والإجمالي ثابت مسموح" 423 423 "مجسّ مؤقت بيتشال والحارس الجديد بيغطي" allow
+  rt "حذف ملف تست بسبب والإجمالي زاد مسموح" 423 424 "مجسّ مؤقت بيتشال والحارس الجديد بيغطي" allow
+  rt "حذف ملف تست من غير سبب مرفوض" 423 423 "" deny
+  rt "حذف ملف تست بسبب والإجمالي نزل مرفوض" 423 422 "سبب" deny
+
   summary "### test-count · self-test"$'\n'"$report"
   if [ "$fails" -gt 0 ]; then
     echo "self-test: $fails فشل — المنطق مش سليم."
@@ -115,14 +144,21 @@ check() {
     fi
   done < <(find app/src/test -name '*.kt' -type f | sort)
 
-  # ملف تست اتشال بالكامل
+  # ملف تست اتشال بالكامل — بيعدّي بس بسبب مكتوب وإجمالي ما نزلش
+  local removal_reason
+  removal_reason=$(test_removal_reason "${PR_BODY:-}")
   while IFS= read -r f; do
     [ -z "$f" ] && continue
     if [ ! -f "$f" ]; then
       read -r bt ba <<< "$(counts "$(git show "$base:$f")")"
       if [ "$bt" -gt 0 ]; then
-        echo "::error file=$f::ملف تست اتشال وفيه $bt تست."
-        lines="${lines}- \`$f\`: الملف اتشال (كان فيه $bt تست)"$'\n'; bad=$((bad + 1))
+        if removal_allowed "$total_base" "$total_head" "$removal_reason"; then
+          echo "::notice file=$f::ملف تست اتشال بسبب مكتوب، والإجمالي ما نزلش: $removal_reason"
+          lines="${lines}- \`$f\`: الملف اتشال (كان فيه $bt تست) — **سبب معلن**: $removal_reason"$'\n'
+        else
+          echo "::error file=$f::ملف تست اتشال وفيه $bt تست، ومفيش سبب معلن كافي."
+          lines="${lines}- \`$f\`: الملف اتشال (كان فيه $bt تست)"$'\n'; bad=$((bad + 1))
+        fi
       fi
     fi
   done < <(git diff --name-only --diff-filter=D "$base...HEAD" -- 'app/src/test/**/*.kt' || true)
