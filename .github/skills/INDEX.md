@@ -6,6 +6,18 @@ GitHub Copilot reads these files automatically. **Before writing code in an area
 
 Skills marked ⛔ depend on Firebase, Google Play Services, ML Kit, Play Billing or another Google-provided runtime. **Do not use them here** — this app has no `INTERNET` permission and no Google Play Services. They stay in the repo for reference only.
 
+## Three skill libraries, one precedence
+
+This repo now carries three libraries. Read them in this order of authority:
+
+1. `.github/copilot-instructions.md` — outranks every skill.
+2. **This file** — wins on any conflict inside the reference library below.
+3. `team/skills-curated/` — 50 skills for finishing and releasing this app. A curated skill wins over the `team/skills/` skill it names, on the topic it names.
+4. `team/skills/` — the repo's own documents. These win over the reference skills below on this repo's specifics.
+5. `.github/skills/` (this library) — third-party reference material: use it for API detail and technique, never for a decision that conflicts with 1-4.
+
+Start at [`team/skills-curated/INDEX.md`](../../team/skills-curated/INDEX.md): it places all 245 skills in one picture, gives the read-first order for the work this app needs, and maps the 11 places where two skills look alike and says which one wins. Where a curated skill extends one below, it says so in its own text.
+
 | Category | Skills |
 |---|---|
 | [ui](#ui) | 28 |
