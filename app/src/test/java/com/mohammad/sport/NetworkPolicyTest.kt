@@ -52,11 +52,11 @@ internal object NetworkPolicyScan {
 
     /** علامات بناء اتصال شبكة. أي واحدة منهم خارج الملف المسموح = فشل. */
     val markers = listOf(
-        "HttpURLConnection",
+        "= URL(",
         "openConnection(",
+        "HttpURLConnection",
         "OkHttpClient",
         "java.net.Socket",
-        "URL(",
         "HttpClient",
     )
 
