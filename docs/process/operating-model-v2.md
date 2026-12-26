@@ -177,6 +177,12 @@ REVIEW <agent-id> <APPROVE|REQUEST CHANGES> blockers=<n> nits=<n>
 
 **G4 detail — `android` is the only gate that runs the tests.** `apk-proof` assembles the debug APK and boots an emulator; it never runs `:app:testDebugUnitTest`. So `apk-proof` green **never** authorises a merge on its own, and "green on apk-proof" is not evidence that the tests pass — the only test evidence is the `android` job's run id with its test count and failure count. Two PRs on 19 December (#120, #123) showed `apk-proof` successful beside `android / build` failing, which is exactly the reading error this line exists to prevent. The evidence block (`.github/PULL_REQUEST_TEMPLATE.md`, #128) is exactly two lines: `android run: <run id> · job build · <tests> tests, <failures> failures · <conclusion>` then `apk-proof run: <run id> · <APK bytes> · <sha256>`.
 
+**`android` يشغّل التستات على نتيجة الدمج، مش على رأس الـPR.** على `pull_request`، `actions/checkout` بتنزل
+افتراضياً على `refs/pull/<n>/merge`، فالشجرة اللي `android` بيختبرها هي الدمج مع الـbase وقت الرن. اللي كان
+ناقص هو التسمية: من #285 الرن بيكتب في ملخصه الـcommit اللي تحت الاختبار وPR head والـbase، فالفشل بيقول
+«الدمج هو اللي كسر» بدل ما القارئ يستنتجه. النتيجة العملية: بوابة `merge-result` منفصلة مش لازمة — #274
+اتقفل على كده بعد تجربة أثبتت إن الرأس والشجرة المدموجة بيفشلوا مع بعض على نفس السبب.
+
 **6.2 Weekly SLOs.** Baseline measured from the repo on 19 December 2026 at `836240f`.
 
 | Metric | Baseline | Target |
