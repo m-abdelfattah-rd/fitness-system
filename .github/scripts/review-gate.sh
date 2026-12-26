@@ -22,6 +22,15 @@ marker() {
     | sed -E 's/[[:space:]]+$//' || true
 }
 
+# review_exemption_reason <body> → سبب إعفاء معلن من «Review-exemption: ...» (فاضي لو مفيش)
+review_exemption_reason() {
+  printf '%s\n' "${1:-}" \
+    | grep -iE '^[[:space:]]*review-exemption:' \
+    | head -1 \
+    | sed -E 's/^[[:space:]]*[Rr][Ee][Vv][Ii][Ee][Ww]-[Ee][Xx][Ee][Mm][Pp][Tt][Ii][Oo][Nn]:[[:space:]]*//' \
+    | sed -E 's/[[:space:]]+$//' || true
+}
+
 # checklist_counts <text> → "العدد الكلي للبنود، عدد الـFAIL"
 # البنود بتتكتب «1. PASS — ...» أو «3. FAIL — ...» جوه بلوك الحكم.
 checklist_counts() {
@@ -34,9 +43,25 @@ checklist_counts() {
 # judge <claim-author> <reviewer> <verdict> <items> <fails> <merged-by> <has-claim>
 # → 0 مسموح، 1 مرفوض. السبب في STDOUT.
 judge() {
-  local claim="$1" reviewer="$2" verdict="$3" items="$4" fails="$5" merged="$6" hasclaim="$7"
+  local claim="$1" reviewer="$2" verdict="$3" items="$4" fails="$5" merged="$6" hasclaim="$7" exempt="${8:-}"
+  if [ "$hasclaim" != "yes" ]; then echo "مفيش CLAIM على الـissue — تحذير مش حكم"; return 0; fi
+  # اللي مينفعش يتعفى أبداً: مراجع هو المؤلف، أو بند FAIL، أو دامج هو المؤلف.
+  if [ -n "$reviewer" ] && [ "$reviewer" = "$claim" ]; then echo "المراجع هو نفسه صاحب الـCLAIM ($claim)"; return 1; fi
+  if [ "$fails" -gt 0 ]; then echo "فيه $fails بند FAIL — الدمج ممنوع"; return 1; fi
+  if [ -n "$merged" ] && [ "$merged" = "$claim" ]; then echo "الدامج هو نفسه المؤلف ($claim)"; return 1; fi
+  if [ -z "$reviewer" ] || [ -z "$verdict" ] || [ "$items" -lt 8 ]; then
+    if [ -n "$exempt" ]; then echo "إعفاء معلن (السبب: $exempt) — المراجعة المستقلة لسه مش موجودة"; return 0; fi
+  fi
   if [ -z "$reviewer" ]; then echo "مفيش REVIEWER: على الـPR"; return 1; fi
-  echo "فيه مراجع معلن: $reviewer"
+  if [ -z "$verdict" ]; then echo "مفيش REVIEW: <agent-id> APPROVE"; return 1; fi
+  case "$verdict" in
+    *APPROVE) ;;
+    *) echo "الحكم مش APPROVE: $verdict"; return 1 ;;
+  esac
+  local vwho="${verdict%% *}"
+  if [ "$vwho" != "$reviewer" ]; then echo "الحكم مكتوب باسم $vwho والمراجع المعلن $reviewer"; return 1; fi
+  if [ "$items" -lt 8 ]; then echo "بنود المراجعة $items من 8 — لازم الثمانية"; return 1; fi
+  echo "المراجعة مستقلة وسليمة: $reviewer راجع شغل $claim"
   return 0
 }
 
@@ -53,6 +78,14 @@ self_test() {
     if [ "$got" = "$9" ]; then ok "$1"; else bad "$1 (متوقع $9، طلع $got: $out)"; fi
   }
 
+  # expect_ex <الاسم> <claim> <reviewer> <verdict> <items> <fails> <merged> <hasclaim> <سبب> <allow|deny>
+  expect_ex() {
+    local out rc got
+    rc=0; out=$(judge "$2" "$3" "$4" "$5" "$6" "$7" "$8" "$9") || rc=$?
+    got=allow; [ "$rc" -ne 0 ] && got=deny
+    if [ "$got" = "${10}" ]; then ok "$1"; else bad "$1 (متوقع ${10}، طلع $got: $out)"; fi
+  }
+
   expect "مراجع مستقل وحكم سليم" "instinct2" "muse-1" "muse-1 APPROVE" 8 0 "" yes allow
   expect "من غير REVIEWER" "instinct2" "" "" 0 0 "" yes deny
   expect "المراجع هو المؤلف" "instinct2" "instinct2" "instinct2 APPROVE" 8 0 "" yes deny
@@ -64,6 +97,9 @@ self_test() {
   expect "الدامج هو المؤلف" "instinct2" "muse-1" "muse-1 APPROVE" 8 0 "instinct2" yes deny
   expect "لسه مش مدموج — مسموح" "instinct2" "muse-1" "muse-1 APPROVE" 8 0 "" yes allow
   expect "PR من غير CLAIM = تحذير" "" "" "" 0 0 "" no allow
+  expect_ex "إعفاء معلن بيغطي غياب المراجع" "instinct2" "" "" 0 0 "" yes "البوابة نفسها" allow
+  expect_ex "إعفاء مش بيغطي بند FAIL" "instinct2" "muse-1" "muse-1 APPROVE" 8 1 "" yes "سبب" deny
+  expect_ex "إعفاء مش بيغطي مراجع = المؤلف" "instinct2" "instinct2" "instinct2 APPROVE" 8 0 "" yes "سبب" deny
 
   # قراءة العلامات من نص حقيقي
   local text='REVIEWER: muse-1
@@ -106,15 +142,17 @@ check() {
     [ -n "$claim" ] && { hasclaim=yes; break; }
   done
 
+  local exempt
+  exempt=$(review_exemption_reason "${PR_BODY:-}")
   reviewer=$(marker "$text" REVIEWER)
   verdict=$(marker "$text" REVIEW)
   merged=$(marker "$text" MERGED-BY)
   read -r items fails <<< "$(checklist_counts "$text")"
 
   echo "المؤلف (CLAIM): ${claim:-—} · المراجع: ${reviewer:-—} · الحكم: ${verdict:-—} · بنود: $items (FAIL: $fails) · الدامج: ${merged:-—}"
-  summary "### review-gate"$'\n'"- المؤلف (CLAIM): ${claim:-—}"$'\n'"- المراجع: ${reviewer:-—}"$'\n'"- الحكم: ${verdict:-—}"$'\n'"- بنود المراجعة: $items (FAIL: $fails)"$'\n'"- الدامج: ${merged:-—}"
+  summary "### review-gate"$'\n'"- إعفاء معلن: ${exempt:-—}"$'\n'"- المؤلف (CLAIM): ${claim:-—}"$'\n'"- المراجع: ${reviewer:-—}"$'\n'"- الحكم: ${verdict:-—}"$'\n'"- بنود المراجعة: $items (FAIL: $fails)"$'\n'"- الدامج: ${merged:-—}"
 
-  rc=0; out=$(judge "$claim" "$reviewer" "$verdict" "$items" "$fails" "$merged" "$hasclaim") || rc=$?
+  rc=0; out=$(judge "$claim" "$reviewer" "$verdict" "$items" "$fails" "$merged" "$hasclaim" "$exempt") || rc=$?
   echo "$out"
   summary "- النتيجة: $out"
   if [ "$rc" -ne 0 ]; then
