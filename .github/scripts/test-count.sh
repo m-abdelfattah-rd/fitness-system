@@ -10,10 +10,13 @@ summary() {
 }
 
 # counts <نص الملف> → "تستات فعالة assertions"
+# الفعال = @Test ناقص @Ignore/@Disabled، لأن تعطيل تست موجود تناقص.
 counts() {
-  local text="${1:-}" tests
+  local text="${1:-}" tests ignored asserts
   tests=$(printf '%s\n' "$text" | grep -cE '(^|[[:space:]])@Test([[:space:](]|$)' || true)
-  printf '%s %s\n' "$tests" 0
+  ignored=$(printf '%s\n' "$text" | grep -cE '(^|[[:space:]])@(Ignore|Disabled)([[:space:](]|$)' || true)
+  asserts=$(printf '%s\n' "$text" | grep -oE '\b(assert[A-Za-z]*|assertThat|fail|shouldBe|expect|verify)\s*\(' | wc -l)
+  printf '%s %s\n' "$((tests - ignored))" "$asserts"
 }
 
 # judge <base-text> <head-text> → 0 مسموح، 1 مرفوض، 2 مرفوض بسبب assertions
