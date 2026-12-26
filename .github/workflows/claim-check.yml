@@ -1,0 +1,34 @@
+name: claim-check
+
+# (#239) بوابة الأسطح: الـPR لازم يعلن الملفات اللي بيلمسها، وأي ملف بره الإعلان بيخرّجه أحمر.
+# الأسطح بتتقرا من «Surfaces:» في وصف الـPR، أو من CLAIM comment على الـissue اللي الـPR بيقفلها.
+# PR من غير إعلان = تحذير مش أحمر، لحد ما النموذج يبقى معتمد (وإلا كل الـPRs القديمة هتبقى حمرا).
+on:
+  pull_request:
+    types: [ opened, synchronize, reopened, edited ]
+
+permissions:
+  contents: read
+  pull-requests: read
+  issues: read
+
+jobs:
+  surfaces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # المنطق نفسه لازم يكون قابل للفشل: لو المطابقة بقت بترفض أو بتقبل غلط، البوابة دي بتحمر.
+      - name: The matcher can fail (self-test)
+        run: bash .github/scripts/claim-check.sh --self-test
+
+      - name: Every changed file is inside the declared surfaces
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.base_ref }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: bash .github/scripts/claim-check.sh --check
