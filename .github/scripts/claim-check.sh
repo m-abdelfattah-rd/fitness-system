@@ -4,6 +4,12 @@
 #   --check      بيقارن الأسطح المعلنة بتغييرات الـPR الحقيقية.
 set -euo pipefail
 
+# summary <text> → سطر في ملخص الرن (لو شغالين في Actions)
+summary() {
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then printf '%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; fi
+  return 0
+}
+
 # extract_surfaces <text> → مسار في كل سطر
 # بياخد «Surfaces: a, b» من وصف الـPR، أو «... surfaces: a, b» من CLAIM comment.
 extract_surfaces() {
@@ -20,15 +26,20 @@ covered() {
   local f="$1" s
   while IFS= read -r s; do
     [ -z "$s" ] && continue
+    s="${s%/}"
     [ "$f" = "$s" ] && return 0
+    case "$f" in "$s"/*) return 0 ;; esac
+    case "$s" in
+      *'*'*) case "$f" in $s) return 0 ;; esac ;;
+    esac
   done <<< "${2:-}"
   return 1
 }
 
 self_test() {
-  local fails=0
-  ok() { echo "ok   $1"; }
-  bad() { echo "FAIL $1"; fails=$((fails + 1)); }
+  local fails=0 report=""
+  ok() { echo "ok   $1"; report="${report}- ok: $1"$'\n'; }
+  bad() { echo "FAIL $1"; report="${report}- **FAIL**: $1"$'\n'; fails=$((fails + 1)); }
 
   # expect <name> <file> <surfaces> <yes|no>
   expect() {
@@ -56,11 +67,14 @@ self_test() {
   st "surfaces: في CLAIM comment" "CLAIM instinct2 #239 2026-12-24T17:51:36Z surfaces: a.kt, b/c.kt" $'a.kt\nb/c.kt'
   st "من غير إعلان" $'## Summary\nمفيش حاجة' ""
 
+  summary "### claim-check · self-test"$'\n'"$report"
   if [ "$fails" -gt 0 ]; then
     echo "self-test: $fails فشل — المنطق مش سليم."
+    summary "**النتيجة:** $fails فشل — البوابة مش سليمة."
     exit 1
   fi
   echo "self-test: كله نجح."
+  summary "**النتيجة:** كله نجح."
 }
 
 check() {
@@ -84,6 +98,7 @@ check() {
 
   echo "الأسطح المعلنة:"
   printf '%s\n' "$surfaces" | sed 's/^/  - /'
+  summary "### claim-check · الأسطح المعلنة"$'\n'"$(printf '%s\n' "$surfaces" | sed 's/^/- /')"
 
   if [ -z "$issues" ]; then
     echo "::error::الـPR معلن أسطحه بس مش مربوط بـCloses #n — الشريحة لازم تقفل الـissue بتاعتها."
@@ -105,9 +120,11 @@ check() {
   done <<< "$changed"
 
   echo "ملفات متغيّرة: $(printf '%s\n' "$changed" | grep -c .) · بره الأسطح: ${#bad[@]}"
+  summary "### claim-check · النتيجة"$'\n'"- ملفات متغيّرة: $(printf '%s\n' "$changed" | grep -c .)"$'\n'"- بره الأسطح: ${#bad[@]}"
   if [ "${#bad[@]}" -gt 0 ]; then
     for f in "${bad[@]}"; do
       echo "::error file=$f::الملف ده بره الأسطح المعلنة — يا يتشال من الـPR يا يتضاف للسطح المعلن في الـissue."
+      summary "- بره الأسطح: \`$f\`"
     done
     exit 1
   fi
