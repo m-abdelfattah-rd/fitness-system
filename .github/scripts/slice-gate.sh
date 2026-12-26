@@ -14,7 +14,11 @@ summary() {
 
 # exemption_reason <body> → نص السبب المكتوب في «Slice-exemption: ...» (فاضي لو مفيش)
 exemption_reason() {
-  if printf '%s\n' "${1:-}" | grep -qiE '^[[:space:]]*slice-exemption:'; then printf 'معفى\n'; fi
+  printf '%s\n' "${1:-}" \
+    | grep -iE '^[[:space:]]*slice-exemption:' \
+    | head -1 \
+    | sed -E 's/^[[:space:]]*[Ss][Ll][Ii][Cc][Ee]-[Ee][Xx][Ee][Mm][Pp][Tt][Ii][Oo][Nn]:[[:space:]]*//' \
+    | sed -E 's/[[:space:]]+$//' || true
 }
 
 # measure <numstat> <name-only> → "أسطر ملفات"
