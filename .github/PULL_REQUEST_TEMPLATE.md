@@ -1,12 +1,17 @@
-## Summary
+## Slice
 
-<!-- What changed and why. Link the issue: Closes #<issue> -->
+Closes #<issue>
+
+Surfaces: <exact paths or directory prefixes ending in /, matching the winning CLAIM>
 
 ## Evidence
 
-```
-android run: <run id> · job build · <tests> tests, <failures> failures · <conclusion>
-apk-proof run: <run id> · <APK bytes> · <sha256>
-```
+- Red: <failing test / run link before the fix>
+- Green: android run: <run id>
+- Tests: <pass/fail counts, new test names>
 
-<!-- Test counts come from the android run only; apk-proof never runs unit tests. Add a screenshot for UI changes. -->
+## Notes
+
+- [ ] Diff stays inside declared surfaces (claim-check)
+- [ ] ≤400 lines, ≤15 files
+- [ ] No test deleted or weakened
