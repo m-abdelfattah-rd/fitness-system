@@ -1,0 +1,112 @@
+#!/usr/bin/env bash
+# slice-gate (#272): الشريحة أكبر من 400 سطر أو 15 ملف = أحمر.
+#   --self-test  بيختبر منطق العدّ والحكم نفسه، وممكن يفشل (وده المطلوب).
+#   --check      بيقيس تغييرات الـPR الحقيقية مقابل الـbase.
+set -euo pipefail
+
+MAX_LINES=400
+MAX_FILES=15
+
+summary() {
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then printf '%s\n' "$1" >> "$GITHUB_STEP_SUMMARY"; fi
+  return 0
+}
+
+# measure <numstat> <name-only> → "أسطر ملفات"
+# الأسطر = مجموع الإضافات والحذف من numstat. الملف الثنائي بيطلع «-» فيطلع صفر سطر.
+measure() {
+  local numstat="${1:-}" names="${2:-}" lines files
+  lines=$(printf '%s\n' "$numstat" | awk -F'\t' '
+    NF >= 3 {
+      if ($1 ~ /^[0-9]+$/) l += $1
+      if ($2 ~ /^[0-9]+$/) l += $2
+    }
+    END { print l + 0 }')
+  files=$(printf '%s\n' "$names" | grep -c . || true)
+  printf '%s %s\n' "$lines" "$files"
+}
+
+# verdict <أسطر> <ملفات> → 0 مسموح، 1 مرفوض
+verdict() {
+  local lines="$1" files="$2"
+  [ "$lines" -gt "$MAX_LINES" ] && return 1
+  [ "$files" -gt "$MAX_FILES" ] && return 1
+  return 0
+}
+
+self_test() {
+  local fails=0 report=""
+  ok() { echo "ok   $1"; report="${report}- ok: $1"$'\n'; }
+  bad() { echo "FAIL $1"; report="${report}- **FAIL**: $1"$'\n'; fails=$((fails + 1)); }
+
+  # expect <الاسم> <numstat> <names> <allow|deny>
+  expect() {
+    local got lines files
+    read -r lines files <<< "$(measure "$2" "$3")"
+    got=deny
+    if verdict "$lines" "$files"; then got=allow; fi
+    if [ "$got" = "$4" ]; then ok "$1 ($lines سطر، $files ملف)"; else bad "$1 (متوقع $4، طلع $got — $lines سطر، $files ملف)"; fi
+  }
+
+  local i n400 n401 f15 f16
+  n400=""
+  for i in $(seq 1 400); do n400="${n400}1	0	f.txt"$'\n'; done
+  n401="${n400}1	0	f.txt"$'\n'
+  f15=""
+  for i in $(seq 1 15); do f15="${f15}1	0	f${i}.txt"$'\n'; done
+  f16="${f15}1	0	f16.txt"$'\n'
+
+  expect "400 سطر بالظبط مسموح" "$n400" "f.txt" allow
+  expect "401 سطر مرفوض" "$n401" "f.txt" deny
+  expect "15 ملف بالظبط مسموح" "$f15" "$(printf 'f%s.txt\n' $(seq 1 15))" allow
+  expect "16 ملف مرفوض" "$f16" "$(printf 'f%s.txt\n' $(seq 1 16))" deny
+  expect "ملف ثنائي مش بيتحسب أسطر" $'-\t-\timage.png' "image.png" allow
+  expect "مجموع ملفات بيعدّي 400" $'250\t0\ta.txt\n0\t200\tb.txt' $'a.txt\nb.txt' deny
+  expect "حذف كتير بيعدّي 400" $'0\t401\ta.txt' "a.txt" deny
+
+  summary "### slice-gate · self-test"$'\n'"$report"
+  if [ "$fails" -gt 0 ]; then
+    echo "self-test: $fails فشل — المنطق مش سليم."
+    summary "**النتيجة:** $fails فشل."
+    exit 1
+  fi
+  echo "self-test: كله نجح."
+  summary "**النتيجة:** كله نجح."
+}
+
+check() {
+  : "${BASE_REF:?BASE_REF مطلوب}"
+  git fetch --no-tags --quiet origin "$BASE_REF"
+  local range="origin/$BASE_REF...HEAD" numstat names lines files
+  numstat=$(git diff --numstat "$range")
+  names=$(git diff --name-only "$range")
+
+  if [ -z "$names" ]; then
+    echo "مفيش ملفات متغيّرة."
+    summary "### slice-gate"$'\n'"مفيش ملفات متغيّرة."
+    exit 0
+  fi
+
+  read -r lines files <<< "$(measure "$numstat" "$names")"
+  echo "الشريحة: $lines سطر · $files ملف (الحد $MAX_LINES سطر · $MAX_FILES ملف)"
+  summary "### slice-gate"$'\n'"- أسطر: $lines (الحد $MAX_LINES)"$'\n'"- ملفات: $files (الحد $MAX_FILES)"
+
+  if ! verdict "$lines" "$files"; then
+    if [ "$lines" -gt "$MAX_LINES" ]; then
+      echo "::error::الشريحة $lines سطر — أكبر من $MAX_LINES بـ $((lines - MAX_LINES))."
+    fi
+    if [ "$files" -gt "$MAX_FILES" ]; then
+      echo "::error::الشريحة $files ملف — أكبر من $MAX_FILES بـ $((files - MAX_FILES))."
+    fi
+    summary "**النتيجة:** مرفوضة — تتقسم لشرائح أصغر."
+    exit 1
+  fi
+  echo "الشريحة جوه الحد."
+  summary "**النتيجة:** مسموحة."
+}
+
+case "${1:---check}" in
+  --self-test) self_test ;;
+  --check) check ;;
+  *) echo "usage: $0 --self-test|--check" >&2; exit 2 ;;
+esac
