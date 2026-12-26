@@ -4,6 +4,7 @@
 .github
 .gradle
 .idea
+.kotlin
 app
 build
 docs
